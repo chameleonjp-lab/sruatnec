@@ -1,0 +1,73 @@
+// Feed the actual race/preview controller deliberate cancellations, replay
+// during the white-out, a slow display, a rotation, and a non-player win.
+import {createCanvas,loadActor} from './headless.mjs'
+import {createRace} from '../dist/js/race/race.js'
+import {coats} from '../dist/js/ui.js'
+import {trial} from '../dist/js/race/diagnostic.js'
+import assert from 'node:assert/strict'
+const el=()=>({hidden:false,style:{},classList:{toggle(){},remove(){}},dataset:{},append(){},insertAdjacentHTML(){}})
+let writes=0,side=false,back=0
+const all={'#reveal':createCanvas(1,1)},$=s=>all[s]??=el()
+const veil=all['#reveal']
+veil.clientWidth=240;veil.clientHeight=340
+globalThis.document={createElement:n=>n==='canvas'?createCanvas(1,1):el(),querySelector:$}
+globalThis.window={addEventListener(){},matchMedia(){return {matches:side}}}
+globalThis.localStorage={getItem(){return null},setItem(){writes++}}
+const panel=$('#racePanel')
+panel.clientHeight=874;panel.firstElementChild={offsetTop:630}
+let seen=[],colors=[]
+const renderer={render(scene,camera){
+ seen=[];colors=[]
+ scene.traverseVisible(o=>{
+  if(!o.isSkinnedMesh)return
+  seen.push(o.name)
+  colors.push(o.material.userData.tone.shift.value.toArray())
+ })
+ assert(camera.projectionMatrix.elements.every(Number.isFinite))
+}}
+let race=createRace(renderer,()=>back++)
+const untilReady=async()=>{
+ for(let i=0;$('#againFilm').disabled&&i<800;i++)await new Promise(r=>setTimeout(r,20))
+ assert(!$('#againFilm').disabled)
+}
+const expect=(names,color)=>{
+ assert.deepEqual(seen.slice().sort(),names.slice().sort())
+ if(color>=0)for(const tone of colors)assert.deepEqual(tone,coats[color][3])
+}
+const before=['Ruatnec','Centaur'],after=['Horse','Human']
+race.resize(402/874)
+race.open(0,true)
+race.frame(.1);$('#back').onclick()
+race.open(3,true)
+await untilReady()
+for(let color of [3,1,2,4,5,0]){
+ if(color!==3)race.open(color,true)
+ race.frame(.01);expect(before,color)
+ for(let i=0;i<52;i++)race.frame(.12)
+ expect(after,color);assert(!veil.hidden)
+ const pixels=veil.getContext('2d').getImageData(0,0,veil.width,veil.height).data
+ for(let k=3;k<pixels.length;k+=4)assert(pixels[k]===255)
+ $('#againFilm').onclick();race.frame(.02);assert(veil.hidden)
+ expect(before,color)
+ side=!side
+ race.resize(side?874/402:402/874)
+ for(let i=0;i<80;i++)race.frame(.71)
+ expect(after,color);assert(veil.hidden)
+ $('#back').onclick()
+}
+assert.equal(writes,0);assert.equal(back,7)
+side=false;race.resize(402/874)
+Math.random=trial()
+race.open(1);$('#begin').onclick()
+for(let j=0;j<19000&&panel.hidden;j++)race.frame(.025)
+assert(!panel.hidden&&panel.innerHTML.includes('1,600 m')&&!panel.innerHTML.includes('優勝！'))
+race.frame(.012)
+const marker=coats.findIndex(x=>$('#sceneLine').textContent.includes(x[0]+'の選手'))
+assert(marker>=0&&marker!==1)
+expect(before,marker)
+for(let j=0;j<100;j++)race.frame(.092)
+expect(after,marker)
+assert.equal(writes,1)
+$('#begin').onclick();race.frame(.1)
+expect(Array(6).fill('Ruatnec'),-1);assert(veil.hidden)
+console.log('PASS interrupt, replay, opacity at swap, resize, 6 coats, no preview records, CPU win, restart')

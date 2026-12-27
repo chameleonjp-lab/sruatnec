@@ -1,0 +1,352 @@
+import {takeoffTime} from './pace.js'
+import * as T from '../../vendor/three/three.module.min.js'
+import {restore,champion,ceremonyCamera,change,magic,captionAt} from '../actors/celebrate.js'
+import {pilot,trial,Meter} from './diagnostic.js'
+import {CUE,sections,labels,offset,laneAt} from '../world/circuit.js'
+import {warmups} from '../actors/motion.js'
+import {actor,packRacers} from '../actors/actor.js'
+import {arena} from '../world/arena.js'
+import {Meet,LENGTH,course,safeLane,canStrike,strikePose,leapTime} from './meet.js'
+import {$,icon,coats} from '../ui.js'
+export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{}){
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.13,106)
+ const showAhead=arena(scene,renderer.soft)
+ const subjects=Array.from({length:6},(_,i)=>actor(i,true))
+ const pack=packRacers(scene,subjects,renderer.capabilities?.maxVertexUniforms||0)
+ let playerTag=document.createElement('div');playerTag.id='you';playerTag.textContent='YOU';$('#hud').append(playerTag)
+ const ring=new T.Mesh(new T.RingGeometry(.44,.51,40),new T.MeshBasicMaterial({color:0xffde82,side:T.DoubleSide}))
+ ring.rotation.x=-Math.PI/2;scene.add(ring)
+ let game,mode='away',previous='ready',message=0,countdown=0,clock=0,selected=0,hold={}
+ const hud=$('#hud'),sheet=$('#racePanel'),caption=$('#banner'),cue=$('#cue'),attack=$('#butt'),bump=$('#shove'),leap=$('#leap'),point=new T.Vector3()
+ const place=$('#place'),length=$('#length'),progress=$('#progress')
+ const brake=$('#brake'),passed=$('#passed'),route=$('#route'),landmark=$('#landmark'),lanes=$('#lanes')
+ const laneTags=Array.from({length:6},()=>{let el=document.createElement('span');lanes.append(el);return el})
+ const total=course.length,metres=LENGTH.toLocaleString('ja-JP')+' m'
+ const effects=Array.from({length:6},()=>{const el=document.createElement('div');el.className='burst';el.hidden=true;el.innerHTML=icon('burst');hud.append(el);return el})
+ const setText=(el,text)=>{if(el.textContent!==text)el.textContent=text}
+ const meter=new Meter(renderer),veil=$('#reveal'),phases=new Float64Array(6)
+ let diagnostic=false,pair,arrival,request=0,winner,results='',savedMetrics='',showTime=0
+ let endRequested=false,preview=false
+ let effectsCtx,space=.65,title,finishLabel
+ function updateSpace(){
+  const height=sheet.clientHeight,top=sheet.firstElementChild?.offsetTop
+  space=height>0&&top>0?T.MathUtils.clamp((top-8)/height,.43,.94):.64
+ }
+ const cardSize=typeof ResizeObserver==='function'?new ResizeObserver(()=>{if(mode==='finish')updateSpace()}):null
+ function clearGlow(){
+  veil.hidden=true
+  if(veil.width>1)veil.width=veil.height=1
+ }
+ function illuminate(){
+  if(showTime<5.08||showTime>8.42){if(!veil.hidden)clearGlow();return}
+  veil.hidden=false
+  const width=veil.clientWidth||402,height=veil.clientHeight||874
+  const ratio=Math.min(globalThis.devicePixelRatio||1.5,2,Math.sqrt(1280000/(width*height)))
+  const w=Math.round(width*ratio),h=Math.round(height*ratio)
+  if(veil.width!==w||veil.height!==h){veil.width=w;veil.height=h}
+  effectsCtx??=veil.getContext('2d')
+  effectsCtx.clearRect(0,0,w,h)
+  magic(effectsCtx,w,h,showTime,cam,-LENGTH)
+ }
+ function stageResult(){
+  title=$('#sceneLine')
+  cardSize?.observe(sheet.firstElementChild)
+  const details=sheet.querySelector?.('details')
+  if(details)details.ontoggle=updateSpace
+  updateSpace()
+  prepareVictory()
+ }
+ function completed(){
+  if(mode==='run'){
+   meter.sample();meter.segment(renderedDistance)
+   if(endRequested){endRequested=false;finish()}
+  }
+ }
+ let renderedDistance=0
+ if(renderer.soft)renderer.onPresent=completed
+ const speedText=()=>meter.text()
+ const clearEnd=()=>{
+  cardSize?.disconnect();pair?.hide();clearGlow();sheet.classList.remove('result');request++
+  if(cam.view?.enabled)cam.clearViewOffset()
+  cam.fov=cam.aspect<.85?62:51;cam.updateProjectionMatrix()
+ }
+ const home=()=>{if(mode==='ready')return;mode='away';renderer.cancel?.();clearEnd();sheet.hidden=hud.hidden=true;hold={};leave(selected)}
+ function page(kicker,title,copy,label,action,start=false,restart=false){
+  sheet.hidden=false;sheet.classList.toggle('start',start)
+  sheet.innerHTML='<div class="panel"><div class="eyebrow">'+kicker+'</div><h2>'+title+'</h2><p>'+copy+'</p><button id="begin" class="primary">'+icon('flag')+label+'</button>'+(restart?'<button class="sub" id="again">初めから走る</button>　':'')+'<button id="back" class="sub">出走画面へ</button></div>'
+  $('#begin').onclick=action;$('#back').onclick=home
+  if(restart)$('#again').onclick=startRace
+ }
+ function reset(){
+  renderer.cancel?.();endRequested=false;clearEnd();meter.reset()
+  game=new Meet(diagnostic?trial():Math.random);if(diagnostic)game.pilot=pilot
+  message=0;hold={};cue.textContent=caption.textContent='';ring.visible=true
+  subjects.forEach((a,i)=>{a.coat((selected+i)%6);a.group.visible=a.group.matrixWorldAutoUpdate=true})
+  updateHUD()
+ }
+ function open(style,watch=false){
+
+  selected=style;mode='ready';diagnostic=false;reset();hud.hidden=true;sheet.className=''
+  preview=watch
+  if(preview){
+   mode='finish';note('preview');ring.visible=false;renderer.stopPool?.()
+   winner=game.me;winner.d=LENGTH;showTime=0
+   sheet.hidden=false;sheet.className='result'
+   sheet.innerHTML='<div class="panel watch"><div class="eyebrow">RUATNEC　 /　 優勝シーン</div><div id="sceneLine" class="honour" aria-live="polite">お迎えの準備中…</div><div class="endingButtons"><button class="primary" id="againFilm">読込中</button><button class="sub" id="back">出走画面へ</button></div></div>'
+   $('#back').onclick=home;stageResult()
+   return
+  }
+  renderer.warm?.(subjects[0].mesh)
+  const swatches=coats.map(([name,c,d],i)=>'<button type="button" data-coat="'+i+'" aria-label="'+name+'" aria-pressed="'+(i===selected)+'" style="--start:'+c+';--end:'+d+'"><span>'+icon('check')+'</span></button>').join('')
+  sheet.hidden=false;sheet.className='start'
+  sheet.innerHTML='<header class="mast"><div class="crest"><img src="./assets/images/mark.svg" alt=""><span>RUATNEC</span></div><h1>スロウケンタ</h1><p>優勝して、馬と人間に戻ろう。</p></header>'+
+   '<section class="panel gridMenu"><h2>神殿の障害物レース</h2>'+
+   '<div class="courseInfo"><b>'+metres+'</b><i></i><span>障害 '+total+' 種</span><i></i><span>6 匹</span></div>'+
+   '<div class="selectRow"><div><small>あなたの毛色</small><strong id="coatName">'+coats[selected][0]+'</strong></div><div id="pickCoat" role="group" aria-label="毛色を選ぶ">'+swatches+'</div></div>'+
+   '<p>左右で列を選び、金色の合図でジャンプ。<br>跳ぶと2秒間減速。緑の列は走って通過。</p>'+
+   '<button id="begin" class="primary">'+icon('flag')+'レース開始</button>'+
+   '<div class="links"><button class="sub" id="testRun">'+metres+' 自動走行</button><button id="how" class="sub" aria-haspopup="dialog">遊び方</button></div></section>'
+  const options=sheet.querySelectorAll?.('[data-coat]')||[]
+  for(const button of options)button.onclick=()=>{
+   if(mode!=='ready')return
+   selected=Number(button.dataset.coat)
+   remember(selected)
+   for(const opt of options)opt.setAttribute('aria-pressed',String(opt===button))
+   setText($('#coatName'),coats[selected][0])
+   subjects.forEach((a,i)=>a.coat((selected+i)%6))
+  }
+  $('#begin').onclick=()=>startRace(false)
+  $('#how').onclick=()=>$('#guide').showModal()
+  $('#testRun').onclick=()=>startRace(true)
+  if(interrupted){
+   const msg=document.createElement('small');msg.className='fps';msg.textContent=interrupted
+   $('#begin').before(msg);interrupted=''
+  }
+ }
+ function startRace(auto=false){
+  preview=false;note('count');diagnostic=auto===true
+  const fresh=mode==='ready'
+  phases.forEach((_,j)=>phases[j]=fresh?(clock/warmups[j][2]+j*.156)%1:0)
+  reset();mode='count';sheet.hidden=true;hud.hidden=false;renderer.warm?.(subjects[0].mesh);countdown=3.0;caption.className='counting';caption.textContent='3'
+  $('#gameButtons').style.opacity=diagnostic?'.25':'.68'
+  $('#hud').classList.toggle('test',diagnostic)
+  playerTag.textContent=diagnostic?'自動走行':'YOU'
+  playerTag.hidden=true
+ }
+ function pause(){
+  if(mode!=='run'&&mode!=='count')return
+  previous=mode;mode='paused';note('paused');meter.stop();renderer.cancel?.();hold={};hud.hidden=true
+  page('RUATNEC','一時停止',Math.floor(game.me.d)+' m　／　'+metres+'　通過 '+game.me.obs+' / '+total+'<br>上の6マスは各列の通り方です。白枠が選んだ列です。左右を長押しすると続けて移動します。<br>走・門は走り抜け、壁は左右に避けます。ほかは金色の合図でジャンプ。踏み切りから2秒間は最大12％減速します。相手の後ろを追うと少し加速します。'+speedText(),'再開する',()=>{hud.hidden=false;sheet.hidden=true;mode=previous;if(mode==='run')meter.start();renderer.idle?.()},false,true)
+ }
+ $('#pauseRace').onclick=pause
+ function prepareVictory(){
+  const key=++request
+  $('#againFilm').disabled=true
+  const ready=p=>{
+   if(mode==='closed')return
+   pair=p
+   if(key!==request||mode!=='finish')return
+   pair.setCoat((selected+winner.i)%6);showTime=0
+   $('#againFilm').textContent=preview?'もう一度見る':'再会を再生'
+   $('#againFilm').disabled=false;$('#againFilm').onclick=()=>{showTime=0;pair.hide();clearGlow()}
+  }
+  if(pair){ready(pair);return}
+  arrival??=restore(scene,renderer)
+  arrival.then(ready).catch(()=>{
+   arrival=null
+   if(key!==request||mode!=='finish')return
+   setText(title,'モデルを読み込めませんでした');$('#againFilm').textContent='再読み込み';$('#againFilm').disabled=false;$('#againFilm').onclick=prepareVictory
+  })
+ }
+ function finish(){
+  // Stop transferring old race frames before the post-race models are decoded.
+  meter.segment(LENGTH);meter.stop();savedMetrics=meter.text()
+  note('finish');mode='finish';showTime=0;hud.hidden=true;hold={}
+  renderer.cancel?.();renderer.stopPool?.();ring.visible=false
+  const me=game.me,rank=game.rank(),winnerId=game.finishers[0].i
+  winner=game.finishers[0]
+  const t=me.finish.toFixed(2)
+  let pb=false
+  if(!diagnostic)try{let old=Number(localStorage.getItem('ruatnec.time.slow2.'+LENGTH));if(!old||old>me.finish){localStorage.setItem('ruatnec.time.slow2.'+LENGTH,me.finish);pb=true}}catch{}
+  const mark=coats[(selected+winnerId)%6][0]
+  finishLabel=rank===1?'あなた':mark+'の選手'
+  results='<div class="eyebrow">'+(diagnostic?'自動走行　':'')+metres+'　 '+Math.floor(t/60)+'分'+(t%60).toFixed(2).padStart(5,'0')+'秒'+(pb?'　自己ベスト':'')+'</div><h2>'+(rank===1?'優勝！':'第 '+rank+' 位　／　6 匹')+'</h2><div id="sceneLine" class="honour">'+finishLabel+'を迎えに来ます</div><div class="counts">障害 '+me.clears+' / '+total+'　 頭突き '+me.butts+' / '+me.attempts+'　 体当たり '+(me.strikes-me.butts)+' 回</div>'
+  sheet.hidden=false;sheet.className='result'
+  sheet.innerHTML='<div class="panel">'+results+'<details '+(diagnostic?'open':'')+'><summary>走行中の速さを確認</summary>'+(savedMetrics||'計測中の表示回数が不足しています')+'</details><div class="endingButtons"><button class="primary" id="begin">もう一度走る</button><button class="sub" id="againFilm">準備中</button><button class="sub" id="back">出走画面へ</button></div></div>'
+  $('#begin').onclick=()=>startRace(false);$('#back').onclick=home
+  stageResult()
+ }
+ function act(key){
+  if(mode!=='run'||diagnostic)return
+  let r=game.me
+  if(key==='left'||key==='right')game.move(r,key==='left'?-1:1)
+  if(key==='leap')game.jump(r)
+  if(key==='shove')game.push(r)
+  if(key==='butt')game.headbutt(r)
+ }
+ for(let key of ['left','right','butt','shove','leap']){
+  let b=$('#'+key)
+  b.onpointerdown=e=>{e.preventDefault();if(mode!=='run')return;b.setPointerCapture(e.pointerId);act(key);if(key==='left'||key==='right')hold[key]=.32}
+  b.onpointercancel=b.onpointerup=b.onlostpointercapture=()=>delete hold[key]
+  b.onclick=e=>{if(e.detail===0)act(key)}
+ }
+ let keys={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',Space:'leap',ArrowUp:'leap',KeyJ:'butt',KeyX:'shove'}
+ window.addEventListener('keydown',e=>{
+  if(mode==='away'||mode==='ready'||$('#guide').open)return
+  if(e.code==='Escape'){if(mode==='paused')$('#begin').click();else if(mode==='finish')home();else pause();return}
+  if(mode==='run'&&keys[e.code]){e.preventDefault();if(!e.repeat){let k=keys[e.code];act(k);if(k==='left'||k==='right')hold[k]=.32}}
+ })
+ window.addEventListener('keyup',e=>delete hold[keys[e.code]])
+ window.addEventListener('blur',()=>{hold={};pause()})
+ function updateHUD(){
+  let r=game.me
+  const slows=r.slow>0
+  if(brake.hidden===slows)brake.hidden=!slows
+  if(slows)setText(brake,'減速 '+(Math.ceil(r.slow/10)/10).toFixed(1)+'秒')
+  setText(place,game.rank()+'位')
+  setText(length,Math.floor(r.d)+' / '+LENGTH+' m')
+  progress.style.transform='scaleX('+r.d/LENGTH+')'
+  setText(passed,'通過 '+r.obs+' / '+total)
+  const o=game.course[r.obs],show=o&&o.d-r.d<=CUE&&!r.fault
+  let go=false,info=''
+  if(show){
+   const l=r.l,k=o.lanes[l],dist=o.d+offset(k)-r.d,eta=takeoffTime(r,dist)
+   for(let j=0;j<6;j++){
+    const cell=laneTags[j],v=o.lanes[j],style='way-'+v+(j===l?' chosen':'')
+    if(cell.className!==style)cell.className=style
+    setText(cell,labels[v])
+   }
+   setText(landmark,o.id+'　'+o.name+'　'+Math.max(0,Math.ceil(dist))+' m')
+   if(k==='X')info=safeLane(o,l)>l?'右へ移動':'左へ移動'
+   else if(r.mark&&dist<-.15)info='通過中'
+   else if(k==='U')info='跳ばずに通過'
+   else if(k==='.')info=laneAt(r.x)===l?'そのまま走る':'移動中'
+   else{
+    go=eta<=.640&&eta>(r.v<6.45?.412:.36)&&r.jump<0&&r.hit<.23&&r.fail<.26&&(!r.attack||r.attack.t>.415)
+    info=go?'今、ジャンプ！':r.jump>=0?'飛越中':eta<=.36?'着地に備える':k==='S'?'浅瀬を跳ぶ':k==='F'?'早めに跳ぶ':k==='B'?'奥で跳ぶ':k==='H'?'高い柵を跳ぶ':k==='W'?'幅を越える':'ジャンプ準備'
+   }
+  }else setText(landmark,!o?'ラストスパート！':sections[o.section].name+(r.draft>.12?'　追走中':''))
+  if(route.hidden===!!show)route.hidden=!show
+  setText(cue,info);cue.classList.toggle('go',go);leap.classList.toggle('go',go)
+  const ready=canStrike(r)
+  attack.classList.toggle('ready',ready&&!!game.near(r))
+  bump.classList.toggle('ready',ready&&!!game.near(r,true))
+  if(attack.disabled===ready)attack.disabled=bump.disabled=!ready
+  let wait=r.cd>0?Math.max(.1,r.cd).toFixed(1):''
+  if(attack.dataset.wait!==wait)attack.dataset.wait=wait
+  const lock=!!(r.attack&&r.attack.t<=.415)||r.jump>=0||r.hit>.23||r.fail>.26
+  if(leap.disabled!==lock)leap.disabled=lock
+ }
+ function advance(dt){
+  if(mode==='count'){
+   countdown-=dt
+   setText(caption,String(Math.ceil(countdown)))
+   if(countdown<=0){dt=-countdown;mode='run';meter.start();caption.textContent='GO!';message=.62;$('#gameButtons').style.opacity=diagnostic?'.25':'1'}
+  }
+  if(mode==='run'){
+   for(let k in hold)if((hold[k]-=dt)<=0){act(k);hold[k]=.285}
+   game.advance(dt);message-=dt
+   if(message<=0&&caption.textContent){caption.textContent='';caption.className=''}
+   while(game.events.length){let [txt,t]=game.events.shift();caption.className='';caption.textContent=txt;message=t}
+   updateHUD()
+   if(game.done&&!renderer.pending)endRequested=true
+  }
+  if(mode==='finish'&&pair)showTime+=Math.min(.12,dt)
+ }
+ function resize(aspect){if(cam.view?.enabled)cam.clearViewOffset();cam.aspect=aspect;cam.fov=aspect<.85?62:51;cam.updateProjectionMatrix();if(mode==='finish')updateSpace()}
+ const frustum=new T.Frustum(),bounds=new T.Sphere(),clip=new T.Matrix4()
+ function draw(dt){
+  let r=game.me,ready=mode==='ready',finish=mode==='finish',portrait=cam.aspect<.86
+  let cd=mode==='count'
+  renderedDistance=r.d
+  const sidePanel=typeof window.matchMedia==='function'&&(ready?window.matchMedia('(min-aspect-ratio: 6/5) and (min-width: 560px)').matches:finish&&window.matchMedia('(orientation:landscape) and (max-height:520px)').matches)
+  if(ready){
+   const w=cam.aspect*1000
+   const top=sidePanel?-.091:cam.aspect>.66?.135:.10
+   if(!cam.view?.enabled)cam.setViewOffset(w,1000,sidePanel?w*.225:0,top*1000,w,1000)
+  }else if(!finish&&cam.view?.enabled)cam.clearViewOffset()
+  showAhead(r.d,!ready&&!finish,ready||finish,game.course,game.front)
+  ring.position.set(r.x,.029,-r.d)
+  if(ready){
+   let dist=Math.max(sidePanel?6.2:8.6,(sidePanel?7.55:3.93)/cam.aspect/Math.tan(cam.fov*Math.PI/360))
+   cam.position.set(-.5+Math.sin(clock*.31)*.42,1.78,-dist)
+   cam.lookAt(0,.98,0)
+  }else if(finish){
+   cam.fov=35
+   ceremonyCamera(cam,showTime,-LENGTH,space,sidePanel)
+   pair?.frame(showTime,-LENGTH)
+   illuminate()
+   if(pair)setText(title,preview?captionAt(showTime):showTime<4.3?finishLabel+'をケンタウロスがお迎え':showTime<6.73?'ふたりを包む、金色の光':'ふたりは馬と人間に戻りました')
+  }else{
+   let back=portrait?7.22:5.7
+   cam.position.set(r.x*.80,portrait?3.38:3.18,-r.d+back)
+   cam.lookAt(r.x*.85,portrait?1.18:.74,-r.d-5.2)
+   if(game.time<=3.5||diagnostic){
+   point.set(r.x,2.10+(r.jump>0?Math.max(0,.55*Math.sin((r.jump-.19)*4.5)):0),-r.d)
+   cam.updateMatrixWorld();point.project(cam)
+   playerTag.style.transform='translate(-50%,-100%) translate('+((point.x*.5+.5)*100)+'vw,'+((.5-point.y*.5)*100)+'dvh)'
+   }
+   const hide=cd||(!diagnostic&&game.time>3.5)
+   if(playerTag.hidden!==hide)playerTag.hidden=hide
+  }
+  cam.updateMatrixWorld()
+  clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+  frustum.setFromProjectionMatrix(clip)
+  showAhead.trim?.(frustum)
+  for(let j=0;j<6;j++){
+   const a=subjects[j],s=game.list[j],group=a.group
+   bounds.center.set(s.x,1.12,-s.d)
+   bounds.radius=s.attack||s.jump>=0?1.94:1.51
+   const visible=finish?j===winner.i&&showTime<change:frustum.intersectsSphere(bounds)
+   if(group.visible!==visible){group.visible=visible;group.matrixWorldAutoUpdate=visible}
+   if(!visible)continue
+   if(finish){champion(a,showTime,-LENGTH);continue}
+   let act='run',p=s.phase,turn=-s.facing,mirror=false,dx=0,dz=0
+   if(ready||cd){
+    const [key,,duration]=warmups[j],q=phases[j]
+    const loops=Math.max(1,Math.round(q+3/duration))
+    act=key;p=ready?(clock/duration+j*.156)%1:(q+(loops-q)*(1-countdown/3))%1
+    turn=ready?.11:.11*T.MathUtils.smoothstep(countdown,2.5,3)
+   }
+   else if(s.finish){
+    act=game.rank(s)===1?'win':'tired';p=((game.time-s.finish)/(act==='win'?2.4:2.8))%1;turn=0
+   }else if(s.fail>0){act='trip';p=1-s.fail/.78}
+   else if(s.hit>0){act='hit';p=1-s.hit/s.hitDuration;mirror=s.hitDir<0}
+   else if(s.jump>=0){act='jump';p=leapTime(s)}
+   else if(s.attack){
+    const pose=strikePose(s)
+    act='headbutt';p=pose.p;turn=pose.turn;mirror=pose.mirror;dx=pose.x;dz=pose.z
+   }else if(s.shove>0){act='shove';p=1-s.shove/.58;mirror=s.lean>0;dx=s.lean*.19*Math.sin(p*Math.PI)**2}
+   else if(s.d>LENGTH-5){act='finish';p=(s.d-LENGTH+5)/8}
+   else if(game.time<.34){act='idle';p=game.time/.34}
+   else if(s.dashMix>=1)act='dash'
+   else if(s.dashMix>0){act='accel';p=s.dashMix}
+   group.position.set(s.x+dx,0,-s.d-dz)
+   group.rotation.y=Math.PI+turn
+   if(ready||cd||s.finish)a.motion(act,p)
+   else a.drive(act,p,s.phase,mirror,s.attack?turn:0,dx,dz)
+  }
+  for(let j=0;j<effects.length;j++){
+   const el=effects[j],e=game.impacts[j]
+   if(!e||ready||finish){if(!el.hidden)el.hidden=true;continue}
+   point.set(e.x,e.y+e.t*.8,-e.d).project(cam)
+   el.hidden=point.z>1
+   if(el.hidden)continue
+   const u=e.t/.35
+   el.style.transform='translate('+((point.x*.5+.5)*100)+'vw,'+((.5-point.y*.5)*100)+'dvh) translate(-50%,-50%) scale('+((e.strong?1.26:.78)*(.6+Math.sin(Math.PI*u)*.7))+') rotate('+(u*51)+'deg)'
+   el.style.opacity=String(1-u*u)
+  }
+  pack();renderer.render(scene,cam);if(!renderer.soft)completed()
+ }
+ function frame(dt){
+  if(mode==='paused'||mode==='away'||mode==='closed')return
+  if(endRequested&&renderer.pending)return
+  clock+=dt;advance(dt)
+  if(!renderer.pending)draw(dt)
+ }
+ return {frame,resize,open,pause,
+  needsFrame:()=>mode==='run'||mode==='count'||mode==='ready'||(mode==='finish'&&pair&&showTime<11),
+  refresh(){if(mode==='run')meter.refresh()},
+  dispose(){mode='closed';request++;cardSize?.disconnect();clearGlow();pair?.hide();renderer.stopPool?.();scene.clear()},
+  checkpoint(){if(mode==='run')note('run|'+Math.floor(game.me.d)+'|'+(renderer.soft?'cpu':'gl'))},contextLost(){meter.loss++;pause();note('lost')}}
+}

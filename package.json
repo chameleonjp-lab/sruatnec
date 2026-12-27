@@ -1,0 +1,12 @@
+{
+  "name": "sruatnec",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "test:pixels": "CHECK_PIXELS=1 RASTER=1 HZ=2 node tests/endurance.mjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.100"
+  }
+}
