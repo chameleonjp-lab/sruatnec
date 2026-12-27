@@ -1,0 +1,6 @@
+import {execFileSync} from 'node:child_process'
+const tests=['files','start-check','clock-check','reload-check','fieldcheck','slow-check','pace-check','verify','ending-flow','endurance','combat']
+for(const test of tests){
+ console.log('\nRunning '+test)
+ execFileSync(process.execPath,['tests/'+test+'.mjs'],{stdio:'inherit'})
+}

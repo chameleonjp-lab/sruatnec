@@ -1,0 +1,110 @@
+import * as T from '../vendor/three/three.module.min.js'
+import {loadActor,loadDrawOrder,releaseActors} from './actors/actor.js'
+import {makeClock} from './render/clock.js'
+import {createRace} from './race/race.js'
+import {choice} from './navigation.js'
+import {$,applyIcons} from './ui.js'
+applyIcons()
+const canvas=$('#canvas'),stage=$('#rCanvas'),loading=$('#loading')
+let renderer,race,clock,ready=false,started=false,disposed=false,lost=false,observer,resizeFrame=0,heartbeat=-Infinity
+let selected=0,interrupted='',saved
+try{
+ saved=localStorage.getItem('ruatnec.coat')
+ const mark=sessionStorage.getItem('ruatnec.stage')||''
+ const m=/^run\|([0-9]{1,4})\|(cpu|gl)$/.exec(mark)
+ if(m)interrupted='前回は '+Number(m[1])+' m 付近で記録が途切れました（'+(m[2]==='gl'?'WebGL 2':'補助描画')+'）。'
+}catch{}
+selected=choice(location.hash,saved)
+function note(value){
+ try{sessionStorage.setItem('ruatnec.stage',value)}catch{}
+}
+function remember(coat){
+ selected=coat
+ try{localStorage.setItem('ruatnec.coat',String(coat))}catch{}
+}
+function goBack(coat){
+ remember(coat)
+ note('ready')
+ race.open(coat)
+ clock.schedule()
+}
+function aspect(){
+ if(!renderer||lost||!race)return
+ const w=Math.max(stage.clientWidth,2),h=Math.max(stage.clientHeight,2)
+ const ratio=Math.min(devicePixelRatio,1.45,Math.sqrt(1800000/(w*h)))
+ const key=[w,h,ratio].join(',')
+ if(renderer.viewportKey===key)return
+ renderer.viewportKey=key
+ if(renderer.soft){renderer.setPixelRatio(ratio);renderer.setSize(w,h,false)}
+ else renderer.setDrawingBufferSize(w,h,ratio)
+ race.resize(w/h)
+}
+function update(dt,now){
+ if(document.hidden||disposed||lost)return
+ race.frame(dt)
+ if(now-heartbeat>2000){heartbeat=now;race.checkpoint()}
+}
+function queue(){
+ if(disposed||document.hidden||resizeFrame||!ready)return
+ resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;aspect()})
+}
+function suspend(){
+ clock?.stop()
+ if(resizeFrame)cancelAnimationFrame(resizeFrame)
+ resizeFrame=0;renderer?.stopPool?.();race?.pause()
+}
+function resume(){
+ if(disposed||document.hidden||lost)return
+ if(!started){started=true;build();return}
+ if(ready){aspect();clock.start()}
+}
+document.addEventListener('visibilitychange',()=>document.hidden?suspend():resume())
+window.addEventListener('pageshow',resume)
+window.addEventListener('resize',queue)
+window.addEventListener('pagehide',e=>{
+ if(e.persisted){suspend();return}
+ disposed=true;clock?.stop();observer?.disconnect()
+ if(resizeFrame)cancelAnimationFrame(resizeFrame)
+ race?.dispose();releaseActors();renderer?.dispose()
+ if(renderer&&!renderer.soft&&!lost)renderer.forceContextLoss?.()
+ canvas.width=canvas.height=1;note('closed')
+})
+canvas.addEventListener('webglcontextlost',event=>{
+ event.preventDefault();if(disposed)return
+ lost=true;clock?.stop();race?.contextLost();$('#lost').hidden=false
+})
+canvas.addEventListener('webglcontextrestored',()=>{
+ if(disposed)return
+ lost=false;renderer.viewportKey=null;renderer.shadowMap.enabled=false;$('#lost').hidden=true;resume()
+})
+async function build(){
+ try{
+  note('loading')
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})
+  if(gl)renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true})
+  else{
+   const {SoftwareRenderer}=await import('./render/software.js')
+   if(disposed)return
+   renderer=new SoftwareRenderer(canvas)
+  }
+  document.documentElement.classList.toggle('cpu',!!renderer.soft)
+  renderer.shadowMap.enabled=false
+  // Only this site's race assets are initialized. The other three actors
+  // are fetched one at a time during the victory sequence.
+  await Promise.all([loadActor('Ruatnec',renderer),gl?loadDrawOrder():renderer.ready])
+  if(disposed)return
+  race=createRace(renderer,goBack,note,interrupted,remember)
+  aspect();race.open(selected)
+  observer=new ResizeObserver(queue);observer.observe(stage)
+  clock=makeClock(renderer,update,()=>!document.hidden&&!lost&&race.needsFrame(),()=>race.refresh())
+  ready=true;loading.hidden=true
+  remember(selected);note('ready')
+  resume()
+ }catch(error){
+  if(disposed)return
+  console.error(error);note('error')
+  loading.innerHTML='<p>レースを読み込めませんでした。</p><button class="primary">再読み込み</button>'
+  loading.querySelector('button').onclick=()=>location.reload()
+ }
+}
+resume()
