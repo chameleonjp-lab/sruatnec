@@ -1,4 +1,4 @@
-import {LENGTH,SECTION} from '../world/circuit.js'
+import {LENGTH,SECTION,CUE} from '../world/circuit.js'
 import {leapTime} from './crossing.js'
 // Turn a race that has already advanced into things to hear and to cheer at.
 // Reads only. Nothing here may move a runner or draw a game random number.
@@ -16,13 +16,15 @@ export function noiseAt(d){
 const TOUCH=.79
 export function watch(){
  const cues=[]
- let known,last,rank,better,quiet,since,stretch,butts,ended
+ let gears,front,known,last,rank,better,quiet,since,stretch,butts,ended
  function reset(g){
   known=new WeakSet();cues.length=0
   last=g.list.map(r=>({phase:r.phase,air:false,fail:0,wet:0}))
+  // Two-stop mechanisms still ahead, with their two moments.
+  gears=g.course.filter(o=>o.states.length>1);front=0
   rank=0;better=0;quiet=0;since=9;stretch=ended=false;butts=0
  }
- const say=(k,gain,pan=0)=>cues.push({k,gain,pan})
+ const say=(k,gain,pan=0,x=0,d=0,v=0,id=0)=>cues.push({k,gain,pan,x,d,v,id})
  function cheer(g,power){
   // One stand has one voice. Join a roar already in the air.
   if(since<1.1&&power<=quiet)return
@@ -38,12 +40,12 @@ export function watch(){
    const near=mine?1:.42*max(0,1-gap/5)
    if(!r.finish){
     const air=r.jump>=0&&leapTime(r)<TOUCH
-    if(p.air&&!air&&r.fail<=0&&r.hit<=0&&near>.05)say('land',near*.8,pan)
+    if(p.air&&!air&&r.fail<=0&&r.hit<=0&&near>.05)say('land',near*.8,pan,r.x,r.d,r.v)
     // Never more than one sole per drawn frame, however late it is.
     const step=floor(r.phase*2)!==floor(p.phase*2)
-    if(step&&r.jump<0&&r.fail<=0&&near>.05)say(r.wet>0?'splash':'step',near*(r.wet>0?.4:.62),pan+(r.phase<.5?-.12:.12))
-    if(r.fail>p.fail+.1&&near>.05){say('fall',near,pan);if(mine){say('groan',.25+.75*noiseAt(r.d));since=.4;quiet=1}}
-    if(r.wet>p.wet+.1&&near>.05)say('splash',near,pan)
+    if(step&&r.jump<0&&r.fail<=0&&near>.05)say(r.wet>0?'splash':'step',near*(r.wet>0?.4:.62),pan+(r.phase<.5?-.12:.12),r.x+(r.phase<.5?-.1:.1),r.d,r.v)
+    if(r.fail>p.fail+.1&&near>.05){say('fall',near,pan,r.x,r.d,r.v,g.course[r.obs]?.id||0);if(mine){say('groan',.25+.75*noiseAt(r.d));since=.4;quiet=1}}
+    if(r.wet>p.wet+.1&&near>.05)say('splash',near,pan,r.x,r.d,r.v)
     p.air=air
    }
    p.phase=r.phase;p.fail=r.fail;p.wet=r.wet
@@ -53,11 +55,20 @@ export function watch(){
    known.add(e)
    const gain=e.player?1:.55*max(0,1-abs(e.d-me.d)/11),pan=max(-1,min(1,(e.x-me.x)/3.4))
    if(gain<.05)continue
-   say(e.strong?'butt':'shove',gain,pan)
+   say(e.strong?'butt':'shove',gain,pan,e.x,e.d)
    if(e.strong)say('neigh',gain*.6,pan)
    if(e.player)cheer(g,me.butts>butts?.95:e.strong?.6:.35)
   }
   butts=me.butts
+  // The leader sets a mechanism off and settles it. Heard from close by only.
+  const lead=max(g.front||0,front)
+  for(const o of gears){
+   const start=o.d-CUE-10,stop=o.d-CUE,gain=max(0,1-abs(o.d-me.d-14)/34)
+   if(gain<=.04)continue
+   if(front<start&&lead>=start)say('gear',gain*.7,0,0,o.d,0,o.id)
+   if(front<stop&&lead>=stop)say('clunk',gain,0,0,o.d,0,o.id)
+  }
+  front=lead
   if(!me.finish){
    // A place must be held for a moment. A pack swaps places every few steps.
    const now=g.rank()
