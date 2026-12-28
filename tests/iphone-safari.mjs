@@ -138,8 +138,8 @@ const server=createServer((req,res)=>{
   res.end(body)
  }catch{console.error('Missing',pathname);res.writeHead(404);res.end()}
 })
-let beat=Date.now()
-const beats=setInterval(()=>{const n=Date.now(),g=n-beat;beat=n;if(g>700)console.log('Server',JSON.stringify({kind:'late-server',detail:{from:new Date(n-g).toISOString(),ms:g}}))},100)
+let beat=Date.now(),quiet=()=>{}
+const beats=setInterval(()=>{const n=Date.now(),g=n-beat;beat=n;quiet(g);if(g>700)console.log('Server',JSON.stringify({kind:'late-server',detail:{from:new Date(n-g).toISOString(),ms:g}}))},100)
 let stopped=false
 function finish(code){
  if(stopped)return
@@ -148,10 +148,18 @@ function finish(code){
 }
 server.listen(0,'127.0.0.1',async()=>{
  const url='http://127.0.0.1:'+server.address().port+'/sruatnec/#coat-2'
- opening=setTimeout(()=>{console.error('Browser did not request the local page');finish(1)},webkit?90000:360000)
+ const late=()=>{console.error('Browser did not request the local page');finish(1)}
+ if(webkit)opening=setTimeout(late,90000)
  if(!webkit){
   // A cold simulator can keep openurl busy for minutes. The HTTP server
   // must still answer Safari while the launcher is waiting for the app.
+  // A simulator that has just booted keeps the whole machine busy, and then
+  // even this server answers seconds late. Measure the game after that.
+  const from=Date.now();let calm=Date.now()
+  quiet=ms=>{if(ms>300)calm=Date.now()}
+  while(Date.now()-calm<15000&&Date.now()-from<480000)await new Promise(r=>setTimeout(r,500))
+  console.log('Machine calm for',Date.now()-calm,'ms after',Date.now()-from,'ms')
+  opening=setTimeout(late,360000)
   console.log('Launching Safari')
   openTask=execFile('xcrun',['simctl','openurl',udid,url],{timeout:360000},err=>{
    if(stopped)return

@@ -511,5 +511,5 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   needsFrame:()=>mode==='run'||mode==='count'||mode==='ready'||(mode==='finish'&&(pair?showTime<(lost?over+2:duration):lost)),
   refresh(){if(mode==='run')meter.refresh()},
   dispose(){mode='closed';sound.hush();request++;cardSize?.disconnect();clearGlow();pair?.hide();court?.dispose();renderer.stopPool?.();scene.clear()},
-  checkpoint(){if(mode==='run')note('run|'+Math.floor(game.me.d)+'|'+(renderer.soft?'cpu':'gl'))},contextLost(){meter.loss++;pause();note('lost')}}
+  checkpoint(){if(mode==='run')note('run|'+Math.floor(game.me.d)+'|'+(renderer.soft?'cpu':'gl'))},contextLost(){primed.clear();dressed=false;meter.loss++;pause();note('lost')}}
 }

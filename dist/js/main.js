@@ -70,6 +70,9 @@ function aspect(){
 }
 function update(dt,now){
  if(document.hidden||disposed||lost||covered())return
+ // The browser tells of a lost context a little later than it happens. Drawing
+ // in between would only throw. The event below stops or restores the game.
+ if(renderer.getContext?.().isContextLost())return
  race.frame(dt)
  if(!renderer.soft&&ease.tick(now,race.racing))aspect()
  if(now-heartbeat>2000){heartbeat=now;race.checkpoint()}
