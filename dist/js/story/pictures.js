@@ -18,9 +18,9 @@ export const pictures=[
  {len:13.4,said:[[0,'','仕事の初日。6頭の馬が待っていました。'],[4,'魔法使い','お前たちの仕事は……'],[6.1,'魔法使い','ケンタウロスになることだ。']]},
  {len:11.6,said:[[0,'','上は人、下は馬。'],[4.1,'','本物のケンタウロスです！'],[6.1,'王様','すばらしい！ これが見たかった！']]},
  {len:11.8,said:[[0,'','でも、余った半分も、くっつきました。'],[3.8,'','馬の頭に、人の脚。'],[7.3,'','だれも見たことのない、怪物です。']]},
- {len:9.8,said:[[0,'スロウケンタ','お願いです！ 元に戻して！'],[2.5,'','戻せば、ケンタウロスはいなくなる。'],[5.7,'','王様は、それがいやでした。']]},
+ {len:11.2,said:[[0,'ケンタウロス','お願いです！ 元の姿に戻して！'],[3.6,'','後ろの怪物たちも、うなずきます。'],[6.7,'','でも王様は、手放したくありません。']]},
  {len:9.4,said:[[0,'','そこで王様は、思いつきました。'],[3.4,'王様','そうだ、競走させよう！'],[5,'王様','国民に見せれば、喜ぶぞ！']]},
- {len:11,said:[[0,'王様','1位になれば、元に戻してやる。'],[3.3,'王様','ほかの者は、もう一度走れ。'],[6.3,'','こうして、競走が始まりました。']]}
+ {len:9.2,said:[[0,'王様','1位になった者を、元の姿に戻す！'],[4.2,'','こうして、競走が始まりました。']]}
 ]
 export const line=(i,t)=>pictures[i].said.findLast(s=>t>=s[0])||[0,'','']
 // How loud the song goes on under each picture. It breaks off with the King's joy.
@@ -37,9 +37,9 @@ export const score=[
  [V(6),[.8,'snort',.5,1],[2.2,'neigh',.25,1],[7.4,'magic',.3,.8],[11.2,'magic',.7,1.3]],
  [V(7),[.6,'neigh',.3,1],[6.2,'drum',.5,1.2],[8.9,'neigh',.25,1.1]],
  [V(8),[2.05,'clunk',.4,.8],[2.3,'neigh',.22,.72],...tune([[7,-3],[7.3,-5],[10.4,-9]],.5)],
- [V(9),[.4,'neigh',.3,.8],[4.6,'snort',.3,.85],[6.2,'grunt',.3,.7]],
+ [V(9),[3.9,'snort',.35,.9],[5.1,'nicker',.3,.85],[7.6,'grunt',.3,.7]],
  [V(10),[1.85,'shove',.5,1.3],[1.9,'drum',.8,1.2],[5.3,'cheer',.3,1]],
- [V(11),[.8,'cheer',.35,1],[6.4,'drum',.7,1],[6.7,'drum',.5,1.2],[7,'drum',.7,1],[7.3,'drum',.5,1.2],[7.6,'drum',1,1],[7.8,'cheer',.8,1],[8,'neigh',.5,1]]
+ [V(11),[.8,'cheer',.35,1],[4.6,'drum',.7,1],[4.9,'drum',.5,1.2],[5.2,'drum',.7,1],[5.5,'drum',.5,1.2],[5.8,'drum',1,1],[6,'cheer',.8,1],[6.2,'neigh',.5,1]]
 ]
 // ---- ornament ----
 export function meander(g,x,y,w,h,ink){
@@ -137,6 +137,8 @@ function shine(g,x,y,r,t,a){
 }
 // The horse half of the one and the human half of the other.
 const SLOW=-1.2,CENT=.78
+// The same three in the King's hall. Nobody stands at his knees.
+const SEAT=-1.12,GUEST=.98,ODD=-2.62
 function apart(g,name,only,part,x,y,turn,rot,s=1){
  const j={man:[0,-1.12],horse:[.31,-.93]}[name];g.save();g.translate(x,-y);g.rotate(rot);g.scale(turn*s,s);g.translate(-j[0],-j[1]);puppet(g,name,part,{only});g.restore()
 }
@@ -205,14 +207,15 @@ function stable(g,t,half,calm){
  for(let i=4;i>=0;i--){const toss=calm?0:max(0,sin(t*2.1+i*1.7))**6;puppet(g,'horse',{neck:4+6*sin(i*2)+(calm?0:2.4*breath(t,i))-13*toss,face:-6+8*sin(i*3)+16*toss,tail:6+8*(calm?0:sin(t*3+i)),foreL:i===1?-26*max(0,sin(t*3.2)):0,foreLowL:i===1?46*max(0,sin(t*3.2)):0},{x:half-.75-i*.27,y:i*.09,s:.95,face:-1,shut:(t+i*.55)%2.8>2.66})}
  const ask=up(t,2.4,3);wizard(g,{x:-half+.62,y:0,s:.98,bow:4+b,arm:[-34,-44],far:[mix(-78+(calm?0:9*sin(t*5)),-20,ask),mix(-14,-120,ask)],t})
 }
-// The King's own hall, with the throne on a stand between the two bodies.
+// The King's own hall. The guest stands well clear of the throne.
 // joy lifts him out of himself, turn from 1 to -1 makes him look round.
 function court(g,t,half,calm,{joy=0,turn=1,shock=0}){
- hall(g,half,t,calm)
- poly(g,[[-.88,0],[.22,0],[.16,.62],[-.82,.62]],INK);meander(g,-.78,-.5,.9,.11,CLAY)
+ for(const x of [-3.4,1.74])column(g,x,3.55);slab(g,-half-3,3.55,2*half+5,.09,INK);meander(g,-half-3,-3.79,2*half+5,.14,INK);torch(g,-2.0,2.7,t,calm);torch(g,1.22,2.95,t+2,calm)
+ poly(g,[[SEAT-.53,0],[SEAT+.57,0],[SEAT+.51,.62],[SEAT-.47,.62]],INK);meander(g,SEAT-.43,-.5,.9,.11,CLAY)
  const b=calm?0:breath(t),q=calm?0:sin(t*9)*12*joy,f=abs(turn)<.12?.12:turn
- g.save();g.translate(-.35,0);g.scale(f,1)
- king(g,{x:0,y:.62+(calm?0:.07*joy*abs(sin(t*6.4))),s:.86,lean:mix(5,13,joy)-15*shock+b,arm:[mix(mix(-62,-158,joy)+q,-104,shock),mix(mix(-24,-12,joy),-66,shock)],far:[mix(-38,-176,joy)-q,mix(-52,-8,joy)],nod:mix(0,-11,joy)-4*shock,shut:joy>.8&&t%1.7<.5,gape:max(.7*joy,.8*shock)})
+ g.save();g.translate(SEAT,0);g.scale(f,1)
+ // Whatever he does with a hand up, he does with the far one: his face stays free.
+ king(g,{x:0,y:.62+(calm?0:.07*joy*abs(sin(t*6.4))),s:.86,lean:mix(5,13,joy)-15*shock+b,arm:[mix(-62,-44,joy)+q*.4,mix(-24,-46,joy)],far:[mix(mix(-38,-162,joy)-q,-108,shock),mix(mix(-52,-8,joy),-58,shock)],nod:mix(0,-11,joy)-4*shock,shut:joy>.8&&t%1.7<.5,gape:max(.7*joy,.8*shock)})
  g.restore()
 }
 function first(g,t,half,calm){
@@ -264,22 +267,24 @@ function town(g,t,half,calm){
   if(run>.3&&!calm)for(let j=0;j<3;j++){const v=(t*2.2+j/3+i*.2)%1;g.globalAlpha=(1-v)*.55*run;dot(g,x-.2-.4*v,.05+.12*v,.03+.05*v,LINEN)}g.globalAlpha=1
  }
  }
-// The same hall for two pictures: they beg, he refuses, he has an idea.
-function plead(g,t,half,calm,real,no){
- hall(g,half,t,calm);steps(g,half,-.2)
- const beg=up(t,.25,.9)*(1-up(t,3.1,3.5)),b=calm?0:breath(real),slap=t<3.1?up(t,2.75,3):1-up(t,3.1,3.35),idea=up(t,3.2,3.6),bored=(1-up(t,2.3,2.7)),nod=calm?0:sin(real*5.6)*beg
- // The King hears them out with half an ear.
- king(g,{x:-1.24,y:.3,lean:mix(mix(2,-4,bored),17,idea)-9*slap+b,arm:[mix(mix(mix(mix(-60,-74,bored),-100+10*sin(real*8),no),-158,slap),-150-6*b,idea*(1-slap)),mix(mix(-40,-92,bored),-14,max(slap,idea))],nod:mix(7,-9,idea)+(calm?0:11*no*sin(real*8)),shut:no>.5||bored>.5&&t>1.2&&t<2.1&&real%2<.4})
- if(idea&&real<5){shine(g,-.95,3.2,1.1,calm?0:t*2,idea*.85);dot(g,-.95,3.2,.17*spring(t,3.2,.6),GOLD);g.strokeStyle=INK;g.lineWidth=.03;g.beginPath();for(let i=0;i<8;i++){const q=i*PI/4+t;g.moveTo(-.95+cos(q)*.25,-3.2+sin(q)*.25);g.lineTo(-.95+cos(q)*.36,-3.2+sin(q)*.36)}g.stroke()}
- // They have no hands to fold, so they bow, all the way down.
- const span=min(.52,(half+.35)/4.4)
+// The same hall for two pictures: the centaur begs, those behind him nod, the
+// King would rather keep what he has, and then he has an idea.
+function plead(g,half,calm,{t,beg=1,nod=0,slap=0,idea=0,no=0}){
+ hall(g,half,t,calm);steps(g,half,-.42)
+ const b=calm?0:breath(t),shake=calm?0:no*sin(t*7)
+ king(g,{x:-1.26,y:.3,lean:mix(-2,15,idea)-8*slap+b,arm:[mix(-58,-40,idea),-34],far:[mix(mix(-40,-92+9*shake,no),mix(-150-6*b,-168,slap),max(slap,idea)),mix(mix(-50,-70,no),-12,max(slap,idea))],nod:mix(4,-9,idea)+7*shake,shut:no>.5||t%3.1>2.95})
+ if(idea&&t<4){const x=-.52,y=3.12;shine(g,x,y,1.0,calm?0:t*2,idea*.85);dot(g,x,y,.17*min(1.1,idea*1.1),GOLD);g.strokeStyle=INK;g.lineWidth=.03;g.beginPath();for(let i=0;i<8;i++){const q=i*PI/4+t;g.moveTo(x+cos(q)*.25,-y+sin(q)*.25);g.lineTo(x+cos(q)*.36,-y+sin(q)*.36)}g.stroke()}
+ // Those behind cannot say it. They nod, one after the other.
  for(let i=3;i>=0;i--){
-  const x=.02+i*span,d=beg*(1-.09*i),lift=up(t,3.3+i*.08,3.8+i*.08),hop=calm?0:.07*max(0,sin((t-3.6)*6+i))*up(t,4.1,4.4)*(1-up(t,6.6,7.2))
-  puppet(g,'slow',{hips:24*d,neck:mix(3,46,d)+7*nod-7*lift,face:mix(4,30,d)-5*nod-10*lift,thighL:-44*d-7,shinL:72*d+9,thighR:-6*d+7,shinR:66*d+4,footL:-6*d},{x,y:-.13*d+hop+(i%2)*.05,s:.94,face:-1,shut:d>.6&&(real+i*.4)%2>1.2,look:-.4})
-  if(!calm&&beg>.5)for(let j=0;j<2;j++){const u=(real*.8+i*.3+j*.5)%1;g.globalAlpha=beg*(1-u*u);dot(g,x-.36-.02*j,mix(1.12,.03,u*u),.024,LINEN)}g.globalAlpha=1
+  const dip=calm?.5*nod:nod*max(0,sin(t*5.2-i*.7)),up_=idea*(calm?0:max(0,sin(t*6+i)))
+  puppet(g,'slow',{neck:mix(8,1,idea)+17*dip+(calm?0:1.4*breath(t,i)),face:mix(10,-4,idea)+20*dip,thighL:-7,shinL:9,thighR:7,shinR:4},{x:.74+i*.31,y:.24+(i%2)*.08+.05*up_,s:.98,face:-1,shut:dip>.75||(t+i*.7)%3>2.9,look:-.4})
  }
- const w=half-.42;if(w>2)wizard(g,{x:w+.12,y:0,s:.9,face:-1,bow:4+b+6*idea,arm:[-34,-54],glow:.6*idea,t})
- }
+ // Down on his forelegs, both hands out to the throne.
+ const sob=calm?0:sin(t*7.5)*beg
+ puppet(g,'centaur',{body:13*beg,hindL:-9*beg,hindR:-15*beg,foreL:-52*beg,foreLowL:108*beg,foreR:-24*beg,foreLowR:92*beg,tail:4+3*b,chest:4*beg+1.2*sob,armL:mix(-14,-72,beg)+3*sob,handL:-34*beg,armR:mix(-6,-84,beg)-3*sob,handR:-24*beg,head:-15*beg+1.5*sob},{x:.84,y:-.1*beg,s:.96,face:-1,shut:beg>.6&&t%2.2>1.5})
+ if(!calm&&beg>.5)for(let j=0;j<3;j++){const u=(t*.7+j/3)%1;g.globalAlpha=beg*(1-u*u);dot(g,.13-.05*j,mix(1.72,.1,u*u),.024,LINEN)}g.globalAlpha=1
+ const w=half-.42;if(w>2.3)wizard(g,{x:w+.12,y:0,s:.9,face:-1,bow:4+b+6*idea,arm:[-34,-54],glow:.6*idea,t})
+}
 const acts=[
  // 1. The king has seen it all.
  (g,t,half,calm)=>{
@@ -294,7 +299,7 @@ const acts=[
   puppet(g,'man',{...stride(k,.7),armL:-150+20*sin(k*6.28),armR:-196-20*sin(k*6.28),handL:-10,handR:10},{x:s,y:.02+(calm?0:.16*max(0,sin(k*2*PI))),s:.8,face:floor(k)%2?1:-1,dress:wear(4,{laurel:true})})
   // Chin in hand; then the longest yawn in the land.
   const b=calm?0:sin(t*1.5)*1.4,wave=turn*(1-yawn)*(calm?0:sin(t*9)*12)
-  king(g,{x:-1.18,y:.3,lean:mix(13,-7,yawn)+b,arm:[mix(mix(-74,-86,turn)+wave,-88,yawn),mix(mix(-96,-34,turn)+wave,-112,yawn)],nod:mix(9,-15,yawn)-b*.5,shut:yawn>.35||t%2.9>2.74,gape:yawn})
+  king(g,{x:-1.18,y:.3,lean:mix(13,-7,yawn)+b,arm:[mix(-56,-40,yawn),mix(-44,-60,yawn)],far:[mix(mix(-70,-92,turn)+wave,-168,yawn),mix(mix(-98,-34,turn)+wave,-20,yawn)],nod:mix(9,-15,yawn)-b*.5,shut:yawn>.35||t%2.9>2.74,gape:yawn})
   if(yawn>.1){g.fillStyle=INK;g.globalAlpha=yawn;for(let i=0;i<3;i++){const u=((t*.55+i/3)%1);g.globalAlpha=yawn*(1-u)*.9;g.save();g.translate(-.62+.45*u,-(2.35+.55*u));g.rotate(-.2);g.scale(.0016+.0016*u,.0016+.0016*u);g.font='italic 700 100px Georgia,serif';g.fillText('z',0,0);g.restore()}g.globalAlpha=1}
  },
  // 2. The old vase.
@@ -310,7 +315,7 @@ const acts=[
   // He walks around it, bends closer, and then forgets his age.
   const near=up(t,.2,1.5),lean=near*(1-jump),hop=calm?0:jump*.16*abs(sin((t-6.6)*5.2))*(t<9.6?1:max(0,1-(t-9.6))),w=stride(t*1.25,(1-up(t,1.1,1.5)))
   const trace=calm?0:sin(t*2.2)*9
-  puppet(g,'man',{...w,chest:mix(w.chest,17,lean)-7*jump,head:mix(4,7,lean)-11*jump,armL:mix(mix(w.armL,-66+trace,near),-164+9*b,jump),handL:mix(mix(-18,-34-trace,near),-12,jump),armR:mix(mix(w.armR,28,near),-190-9*b,jump),handR:mix(-22,10,jump)},{x:mix(-1.75,-.62,near)+.08*jump,y:hop,s:1.04,shut:t%3.1>2.95,dress:{
+  puppet(g,'man',{...w,chest:mix(w.chest,17,lean)-7*jump,head:mix(4,7,lean)-11*jump,armL:mix(mix(w.armL,-60+trace,near),-52+9*b,jump),handL:mix(mix(-18,-34-trace,near),-58,jump),armR:mix(mix(w.armR,28,near),-190-9*b,jump),handR:mix(-22,10,jump)},{x:mix(-1.75,-.62,near)+.08*jump,y:hop,s:1.04,shut:t%3.1>2.95,dress:{
    hips:q=>{cloak(q,[[-158,-225],[160,-225],[196,200,214,700],[20,760,-226,690],[-190,200,-158,-225]],WINE);folds(q,[[-60,-120,-90,300,-150,660],[24,-120,40,300,30,690],[90,-60,130,300,170,670]]);q.strokeStyle=LINEN;q.lineWidth=16;q.beginPath();q.moveTo(-212,650);q.quadraticCurveTo(20,712,204,656);q.stroke()},
    chest:q=>{cloak(q,TORSO,WINE);folds(q,[[-90,-440,10,-250,70,0]]);dot(q,6,408,22,GOLD)},head:q=>{beard(q,96,LINEN);crown(q)}}})
   // The one who dug it up holds a lamp and hopes.
@@ -328,7 +333,7 @@ const acts=[
   const w=stride(travel*.42,1-stop),peer=(1-stop)*(.5+.5*sin(t*2.4)),miss=stop*(1-make)
   const tip=wizard(g,{x:mix(-.3,-.7,make),y:calm?0:rise(travel*.42)*(1-stop),bow:mix(5+w.chest,3,stop)+b+7*miss,legs:w,arm:[mix(mix(-44+7*sin(travel*2.6),-34,stop),-118,make),mix(-44,-14,make),.0,mix(.12,.1,make)],far:[mix(mix(-128,-22,miss),-60,make),mix(-104*peer-20,-40,max(miss,make))],glow:make*(.7+.3*(calm?1:sin(t*6)*.3+.7)),t})
   // The king himself, waiting at the end of the road.
-  if(make>0){const x=mix(half+1.6,half-.74,up(t,3.9,4.7));king(g,{x,y:0,s:.92,face:-1,lean:6+14*up(t,6.2,6.9)+b,arm:[-60-50*up(t,6.2,6.9),-40],nod:-4})
+  if(make>0){const x=mix(half+1.6,half-.74,up(t,3.9,4.7));king(g,{x,y:0,s:.92,face:-1,lean:6+14*up(t,6.2,6.9)+b,arm:[-58,-40],far:[-44-104*up(t,6.2,6.9),-30],nod:-4})
    if(!calm)for(let i=0;i<20;i++){const a=t*1.6+i*.63,r=.18+.5*((spread(i)+t*.3)%1);g.globalAlpha=make*(1-((spread(i)+t*.3)%1));star(g,tip[0]+cos(a)*r,-tip[1]+sin(a)*r,.032,i%3?GOLD:LINEN)}g.globalAlpha=1}
  },
  // 4. Help wanted.
@@ -369,12 +374,12 @@ const acts=[
  (g,t,half,calm)=>{const cover=up(t,6.55,6.9)*(1-up(t,6.95,7.4));if(t<6.92)first(g,t,half,calm);else halves(g,(t-7)*.77,half,calm);if(cover>0)burst(g,0,1.6,7.5,cover*1.3)},
  // 7. The wonder.
  (g,t,half,calm)=>{
-  shine(g,CENT-.1,1.5,4.5,calm?0:t,.8);court(g,calm?6.4:t,half,calm,{joy:up(t,6,6.4)})
+  shine(g,GUEST-.1,1.5,6.2,calm?0:t,.8);court(g,calm?6.4:t,half,calm,{joy:up(t,6,6.4)})
   // Up on the hind legs, down for a bow, and up again when the King shouts.
   const rear=calm?.8:(up(t,.45,1)*(1-up(t,2.9,3.4))+up(t,6.3,6.8)*(1-.25*up(t,9,9.8)))*(.86+.14*breath(t*1.6)),b=calm?0:breath(t*2)
-  puppet(g,'centaur',{body:12*rear*-1,hindL:9*rear,hindR:14*rear,foreL:-66*rear+b*3,foreLowL:96*rear,foreR:-38*rear-b*3,foreLowR:78*rear,tail:16+6*b,armL:-158*rear+b*6,handL:-14,armR:-196*rear-b*6,handR:14,head:-6*rear},{x:CENT+.02,y:.07*rear,face:-1})
-  if(!calm)for(let i=0;i<30;i++){const y=4.2-((spread(i)*4.4+t*(.7+.5*spread(i+3)))%4.4),x=(spread(i+7)-.5)*4.2+CENT+.1*sin(t*3+i);g.save();g.translate(x,-y);g.rotate(t*3+i);g.fillStyle=[GOLD,LINEN,WINE][i%3];g.beginPath();g.ellipse(0,0,.05,.02,0,0,7);g.fill();g.restore()}
-  burst(g,-.2,1.4,6.5,1-up(t,0,.75))
+  puppet(g,'centaur',{body:12*rear*-1,hindL:9*rear,hindR:14*rear,foreL:-66*rear+b*3,foreLowL:96*rear,foreR:-38*rear-b*3,foreLowR:78*rear,tail:16+6*b,armL:-158*rear+b*6,handL:-14,armR:-196*rear-b*6,handR:14,head:-6*rear},{x:GUEST+.02,y:.07*rear,face:-1})
+  if(!calm)for(let i=0;i<30;i++){const y=4.2-((spread(i)*4.4+t*(.7+.5*spread(i+3)))%4.4),x=(spread(i+7)-.5)*4.2+GUEST+.1*sin(t*3+i);g.save();g.translate(x,-y);g.rotate(t*3+i);g.fillStyle=[GOLD,LINEN,WINE][i%3];g.beginPath();g.ellipse(0,0,.05,.02,0,0,7);g.fill();g.restore()}
+  burst(g,.1,1.4,6.5,1-up(t,0,.75))
  },
  // 8. The rest.
  (g,t,half,calm)=>{
@@ -383,26 +388,26 @@ const acts=[
   const u=calm?9:t,hop=up(u,.3,1.3),drop=clamp((u-1.5)/.55),one=u>=2.05
   t=calm?9:t*.6
   const hush=up(t,.1,.55),see=up(t,1.4,1.9)
-  shine(g,CENT-.1,1.5,4.5,0,.8*(1-hush));court(g,u,half,calm,{joy:1-up(u,.9,1.6),turn:1-2*up(u,2.2,2.7),shock:up(u,2.4,2.8)*(1-.6*up(u,7,8))})
+  shine(g,GUEST-.1,1.5,6.2,0,.8*(1-hush));court(g,u,half,calm,{joy:1-up(u,.9,1.6),turn:1-2*up(u,2.2,2.7),shock:up(u,2.4,2.8)*(1-.6*up(u,7,8))})
   const r=1-up(t,.15,.9),b=calm?0:breath(t)
-  puppet(g,'centaur',{body:-12*r,hindL:9*r,hindR:14*r,foreL:-66*r,foreLowL:96*r,foreR:-38*r,foreLowR:78*r,tail:4+4*r+b,armL:mix(-46,-158,r),handL:mix(-78,-14,r),armR:mix(-14,-196,r),handR:-10,chest:7*see,head:mix(8,-6,r)+b*.6},{x:CENT+.02,y:.07*r,face:-1,shut:t%2.4>2.28})
+  puppet(g,'centaur',{body:-12*r,hindL:9*r,hindR:14*r,foreL:-66*r,foreLowL:96*r,foreR:-38*r,foreLowR:78*r,tail:4+4*r+b,armL:mix(-46,-158,r),handL:mix(-78,-14,r),armR:mix(-14,-196,r),handR:-10,chest:7*see,head:mix(8,-6,r)+b*.6},{x:GUEST+.02,y:.07*r,face:-1,shut:t%2.4>2.28})
   // It looks at itself, at them, at the ground.
   const down=up(t,2.1,2.6)*(1-up(t,2.95,3.2)),away=t>3.05&&t<3.6,sad=up(t,3.75,4.4),kick=up(t,4.5,4.75)*(1-up(t,4.85,5.2))
   if(!one){
-   const x=mix(-half-.7,SLOW,hop),jump=calm?0:.16*abs(sin(hop*3*PI)),fall=drop*drop
+   const x=mix(ODD-1.5,ODD,hop),jump=calm?0:.16*abs(sin(hop*3*PI)),fall=drop*drop
    puppet(g,'man',{thighL:-18*sin(hop*3*PI),shinL:20*abs(sin(hop*3*PI))},{x,y:jump,without:upper.man})
-   apart(g,'horse',upper.horse,{neck:-8,face:8*sin(u*9)},mix(-half-.9,SLOW+.01,hop),mix(1.75+.05*sin(u*6),1.11,fall),1,.3*(1-hop)-.12*(1-fall)*sin(u*7))
-  }else puppet(g,'slow',{neck:mix(0,18,down)+20*sad+b*1.2,face:mix(0,42,down)+38*sad+(away?-10:0),thighL:-9-24*kick+4*sad,shinL:8+18*kick,footL:1,thighR:7*(1-sad),shinR:4},{x:SLOW,face:away?-1:1,shut:t>4.05||t>1.5&&t<1.62||t>3.3&&t<3.42,look:down?.6:0})
+   apart(g,'horse',upper.horse,{neck:-8,face:8*sin(u*9)},mix(ODD-1.7,ODD+.01,hop),mix(1.75+.05*sin(u*6),1.11,fall),1,.3*(1-hop)-.12*(1-fall)*sin(u*7))
+  }else puppet(g,'slow',{neck:mix(0,18,down)+20*sad+b*1.2,face:mix(0,42,down)+38*sad+(away?-10:0),thighL:-9-24*kick+4*sad,shinL:8+18*kick,footL:1,thighR:7*(1-sad),shinR:4},{x:ODD,face:away?-1:1,shut:t>4.05||t>1.5&&t<1.62||t>3.3&&t<3.42,look:down?.6:0})
   // One leaf of the shower comes too late.
-  const q=clamp((t-.7)/3.9);if(!calm&&q<1){g.save();g.translate(mix(1.5,-1.9,q),-(.05+.22*abs(sin(q*14))));g.rotate(-q*22);g.fillStyle=WINE;g.beginPath();g.ellipse(0,0,.075,.03,0,0,7);g.fill();g.restore()}
-  burst(g,SLOW,1.2,1.15,(1-up(u,2.05,2.7))*(one?1:0))
-  if(see){g.save();g.globalAlpha=see*(1-up(t,4,4.5));g.fillStyle=INK;g.font='700 100px Georgia,serif';g.textAlign='center';g.translate(SLOW+.02,-2.12-.03*b);g.scale(.0036,.0036);g.fillText('?',0,0);g.restore()}
+  const q=clamp((t-.7)/3.9);if(!calm&&q<1){g.save();g.translate(mix(.4,-3.3,q),-(.05+.22*abs(sin(q*14))));g.rotate(-q*22);g.fillStyle=WINE;g.beginPath();g.ellipse(0,0,.075,.03,0,0,7);g.fill();g.restore()}
+  burst(g,ODD,1.2,1.15,(1-up(u,2.05,2.7))*(one?1:0))
+  if(see){g.save();g.globalAlpha=see*(1-up(t,4,4.5));g.fillStyle=INK;g.font='700 100px Georgia,serif';g.textAlign='center';g.translate(ODD+.02,-2.12-.03*b);g.scale(.0036,.0036);g.fillText('?',0,0);g.restore()}
  },
  // 9. A request. One centaur would be gone, and the King does not want that.
  (g,t,half,calm)=>{
-  plead(g,calm?1.2:min(t,2.2)*.95+max(0,t-2.2)*.02,half,calm,t,calm?0:up(t,5.8,6.2))
-  const show=calm?1:spring(t,2.3,.6),gone=calm?.35:up(t,3.7,5.1)
-  thought(g,.25,3.0,.86,.62,show,[-.85,2.3],()=>{
+  plead(g,half,calm,{t,beg:calm?1:up(t,.2,1.1),nod:calm?1:up(t,3.6,3.9)*(1-up(t,6.3,6.7)),no:calm?0:up(t,7.5,7.9)})
+  const show=calm?1:spring(t,6.8,.6),gone=calm?.35:up(t,8.2,9.8)
+  thought(g,.1,3.02,.86,.6,show,[-.95,2.3],()=>{
    g.globalAlpha=1-gone;puppet(g,'centaur',{tail:8,foreL:-30,foreLowL:50,armL:-70,handL:-30,armR:-20},{x:.06,y:-.46,s:.44,edge:LINEN})
    if(!calm)for(let i=0;i<24;i++){const q=clamp((gone*1.5-spread(i)*.5));if(q<=0||q>=1)continue;g.globalAlpha=1-q;dot(g,(spread(i+3)-.5)*.8+.3*q,(spread(i+5)-.5)*.8+.35*q,.03,INK)}
    g.globalAlpha=1
@@ -410,7 +415,7 @@ const acts=[
  },
  // 10. An idea, and what the people would say to it.
  (g,t,half,calm)=>{
-  plead(g,calm?5:t+1.2,half,calm,t,0)
+  const idea=calm?1:up(t,2,2.4);plead(g,half,calm,{t,beg:1-.92*idea,slap:calm?0:up(t,1.55,1.8)*(1-up(t,1.9,2.15)),idea,no:calm?0:1-up(t,.6,1.1)})
   thought(g,.42,3.02,1.0,.58,calm?1:spring(t,4.9,.6),[-.7,2.5],()=>{
    g.save();g.scale(.3,.3);public_(g,.35,3.4,{joy:1,t,row:1});g.restore()
    for(let i=0;i<3;i++){const c=(calm?0:t*2.1)+i*.33,w=stride(c,1.2);puppet(g,'slow',{hips:6,neck:8,thighL:w.thighL,shinL:w.shinL,thighR:w.thighR,shinR:w.shinR},{x:(i-1)*.5+(calm?0:.1*sin(t*2+i)),y:-.5+rise(c)*.4,s:.36,edge:LINEN})}
@@ -419,12 +424,12 @@ const acts=[
  // 11. The race.
  (g,t,half,calm)=>{
   // The old clock of this picture, slower while the King speaks.
-  t=calm?9:t<6.2?.6+t*.55:4.01+(t-6.2)*.92
+  t=calm?9:t<4.4?.6+t*.775:4.01+(t-4.4)*.92
   const slap=t<.55?up(t,.2,.45):1-up(t,.58,.8),rise=up(t,.7,1.2),point=up(t,2.6,3),b=calm?0:breath(t*2)
   public_(g,2.32,half,{joy:up(t,.55,.9),t:calm?.3:t,row:1,s:.52,step:.36,skip:[-1.0,1.05]})
   slab(g,-1.05,2.1,2.12,.3,INK);g.fillStyle=CLAY;for(let i=0;i<12;i++){g.beginPath();g.arc(-.96+i*.176,-2.25,.05,0,PI,true);g.fill()}
   for(const s of [-1,1]){slab(g,s*1.02-.035,2.4,.07,1.38,INK)}poly(g,[[-1.2,3.76],[1.2,3.76],[0,4.09]],INK);poly(g,[[-.84,3.81],[.84,3.81],[0,4.02]],WINE)
-  king(g,{x:-.42,y:2.4,s:.72,lean:mix(4,16,rise)-10*slap,arm:[mix(mix(-62,-150,slap),-92,point),mix(mix(-40,-24,slap),-6,point)],nod:-7*rise})
+  king(g,{x:-.42,y:2.4,s:.72,lean:mix(4,16,rise)-10*slap,arm:[-52,-38],far:[mix(mix(-44,-158,slap),-100,point),mix(mix(-40,-20,slap),-6,point)],nod:-7*rise})
   wizard(g,{x:.58,y:2.4,s:.68,face:-1,bow:4+b,arm:[-34,-54],glow:.55*up(t,1,1.3)*(1-up(t,2.3,2.8)),t})
   // Six of them step out of six puffs of light.
   const start=up(t,4.05,4.5),mark=up(t,2.7,3.1)
@@ -448,10 +453,11 @@ const views=[
  t=>[mix(.22,0,up(t,4.4,6.4)),mix(1.13,1,up(t,4.4,6.4))],
  t=>[0,t<2.2?1.03:1+.05*up(t,3.8,8)],
  t=>t<6.92?[mix(.18,-.05,up(t,.2,3.2)),1.05-.03*up(t,3,4)]:[-.05,1+.05*up(t,8.6,13)],
- t=>[mix(CENT-.35,CENT-.45,up(t,.5,3)),mix(1.14,1.02,up(t,3.4,5.6))],
- t=>[mix(CENT-.45,-.21,up(t,.4,2.2)),mix(1.05,1,up(t,.4,2.2))+.05*up(t,5.4,9)*(1-up(t,9.4,11))*0],
- t=>[mix(.2,-.2,up(t,3.3,4.7)),1.06],
- t=>[mix(.1,-.14,up(t,2.3,3)),mix(1.0,1.07,up(t,2.3,3))],
+ t=>[mix(.16,.04,up(t,3,5.4)),mix(1.07,1.03,up(t,3.4,5.6))],
+ // The eye follows the noise to the other side of the throne.
+ t=>[mix(.04,-1.3,up(t,.5,2.2)),1.03-.03*up(t,.4,2.2)],
+ t=>[.02,1.02],
+ t=>[.02,1.02],
  t=>[0,mix(1.05,1,up(t,1.2,3))]
 ]
 // ---- the vase ----

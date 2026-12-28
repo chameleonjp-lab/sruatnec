@@ -1,5 +1,6 @@
 import * as T from '../../vendor/three/three.module.min.js'
 import {SECTION,LENGTH} from './circuit.js'
+import {clouds} from './sky.js'
 // One day, from the first practice ground to the evening of the home stadium.
 // Haze, sky, sunlight and far hills of each section, mixed over 36 metres.
 const {min,max,floor,round,PI,sin,cos,abs}=Math
@@ -19,9 +20,9 @@ const days=[
 const dusk=[0x101a34,0x070c1e,0x8fa6e0,0x2c3560,0xa9bcf0].map(c=>new T.Color(c))
 const css=(c,a)=>{const h=c.getHex();return 'rgba('+(h>>16)+','+(h>>8&255)+','+(h&255)+','+a.toFixed(2)+')'}
 export function mood(scene,lights,soft,sky){
- const now={haze:new T.Color(),top:new T.Color(),tint:new T.Color(),hill:1,paint:0,night:0,a:1,b:1},mix=new T.Color()
+ const now={haze:new T.Color(),top:new T.Color(),tint:new T.Color(),hill:1,paint:0,night:0,stars:0,zone:0,a:1,b:1},mix=new T.Color()
  let key=null,last=-1
- const far=[]
+ const far=[],deck=soft?null:clouds(scene)
  if(!soft){
   for(const [z,hill,seed] of [[101,9,3],[93,5.2,17]]){
    // A jagged ribbon. Its foot lies below the horizon.
@@ -47,6 +48,7 @@ export function mood(scene,lights,soft,sky){
   const d=max(0,min(LENGTH-1,distance)),zone=floor(d/SECTION),into=d-zone*SECTION
   const f=zone?min(1,into/36):1,u=f*f*(3-2*f),a=days[max(0,zone-1)],b=days[zone]
   const blend=(k,to)=>to.copy(a[k]).lerp(b[k],u),n=k=>a[k]+(b[k]-a[k])*u
+  now.stars=(zone===8?u:zone===9?1-u:0);now.zone=d/SECTION
   blend('haze',now.haze);blend('top',now.top);blend('tint',now.tint);now.hill=n('hill');now.paint=n('paint')
   if(scene.fog)scene.fog.color.copy(now.haze)
   blend('sky',lights.sky.color);blend('bounce',lights.sky.groundColor);blend('sun',lights.sun.color);now.a=n('a');now.b=n('b')
@@ -58,11 +60,12 @@ export function mood(scene,lights,soft,sky){
   lights.sky.intensity=now.a;lights.sun.intensity=now.b
  }
  // `horizon` is the height of the horizon on the page, 0 at the top.
- function show(distance,x,visible,horizon=.36,night=0){
+ function show(distance,x,visible,horizon=.36,night=0,dt=0){
   if(soft)return
   const dark=round(night*40)/40,block=(visible?round(distance):-9)+dark*1e5
   if(block!==last){last=block;now.night=dark;at(visible?distance:0)}
   for(const m of far)m.visible=visible&&distance<LENGTH-SECTION+10
+  deck.show(visible,x,distance,now,dt)
   if(visible){
    const near=min(1,distance/(LENGTH-SECTION))
    far.forEach((m,i)=>{
@@ -78,5 +81,5 @@ export function mood(scene,lights,soft,sky){
    if(!sky.hidden){const p=100*horizon,m=mix.copy(now.top).lerp(now.haze,.5);sky.style.background='linear-gradient('+css(now.top,now.paint)+' 0,'+css(m,now.paint)+' '+(p*.55).toFixed(1)+'%,'+css(now.haze,1)+' '+p.toFixed(1)+'%)'}
   }
  }
- return {show,now,far}
+ return {show,now,far,deck}
 }

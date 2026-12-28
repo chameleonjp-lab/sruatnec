@@ -203,18 +203,18 @@
   },
   "tale9": {
    "voice": "bm_george",
-   "text": "“Please! Turn us back!” But then, there would be no more centaurs. The king did not like that at all.",
+   "text": "“Please! Turn us back!” cried the centaur. Behind him, the other creatures nodded. But the king did not want to lose his centaurs.",
    "say": [
     [
-     "“plˈiːz! tˈɜːn ˌʌs bˈak!”",
-     0.5
+     "“plˈiːz! tˈɜːn ˌʌs bˈak!” kɹˈId ðə sˈɛntɔː.",
+     0.45
     ],
     [
-     "bˌʌt ðˈɛn, ðɛː wʊd biː nˈQmˌɔː sˈɛntɔːz.",
-     0.4
+     "bɪhˈInd hˌɪm, ðɪ ˈʌðə kɹˈiːʧəz nˈɒdɪd.",
+     0.45
     ],
     [
-     "ðə kˈɪŋ dɪdnˌɒt lˈIk ðat at ˈɔːl.",
+     "bˌʌt ðə kˈɪŋ dɪdnˌɒt wˈɒnt tə lˈuːz hɪz sˈɛntɔːz.",
      0
     ]
    ],
@@ -241,15 +241,15 @@
   },
   "tale11": {
    "voice": "bm_george",
-   "text": "“Come first, and I will turn you back.” “The rest of you will race again.” And so, the race begins.",
+   "text": "“The one who comes first, will be turned back!” And so, the race begins.",
    "say": [
     [
-     "“kˈʌm fˈɜːst, and I wɪl tˈɜːn juː bˈak.”",
-     0.45
+     "“ðə wˈɒn hˌuː kˈʌmz fˈɜːst,",
+     0.12
     ],
     [
-     "“ðə ɹˈɛst ɒv juː wɪl ɹˈAs əɡˈɛn.”",
-     0.45
+     "wɪl biː tˈɜːnd bˈak!”",
+     0.55
     ],
     [
      "and sˈQ, ðə ɹˈAs bɪɡˈɪnz.",
@@ -284,28 +284,12 @@
   },
   "king6": {
    "voice": "bm_daniel",
-   "text": "Last place. You must run faster.",
+   "text": "Last place. What a pity.",
    "speed": 0.88,
    "hall": 0.14,
    "say": [
     [
-     "lˈast plˈAs. juː mˈʌst ɹˈʌn fˈastə.",
-     0
-    ]
-   ]
-  },
-  "rule": {
-   "voice": "bm_daniel",
-   "text": "I only turn back the winner. You must race again.",
-   "speed": 0.84,
-   "hall": 0.14,
-   "say": [
-    [
-     "I ˈQnli tˈɜːn bˈak ðə wˈɪnə.",
-     0.3
-    ],
-    [
-     "juː mˈʌst ɹˈAs əɡˈɛn.",
+     "lˈast plˈAs. wˌɒt ə pˈɪti.",
      0
     ]
    ]
@@ -324,36 +308,36 @@
   },
   "why": {
    "voice": "am_adam",
-   "text": "Why? Why can't we go back?",
+   "text": "Why? Why can't I turn back?",
    "speed": 0.8,
    "hall": 0.12,
    "say": [
     [
-     "wˈI? wˌI kˈɑːnt wiː ɡˌQ bˈak?",
+     "wˈI? wˌI kˈɑːnt I tˈɜːn bˈak?",
      0
     ]
    ]
   },
   "home": {
    "voice": "am_adam",
-   "text": "I only wanted... to go home. Together.",
+   "text": "I only want... to be myself again.",
    "speed": 0.78,
    "hall": 0.12,
    "say": [
     [
-     "I ˈQnli wˈɒntɪd… tə ɡˌQ hˈQm. təɡˈɛðə.",
+     "I ˈQnli wˈɒnt… təbi mIsˈɛlf əɡˈɛn.",
      0
     ]
    ]
   },
   "free": {
    "voice": "am_adam",
-   "text": "We're back! We are ourselves again!",
+   "text": "I'm back! I am myself again!",
    "speed": 0.92,
    "hall": 0.14,
    "say": [
     [
-     "wiə bˈak! wiː ɑːɹ Wəsˈɛlvz əɡˈɛn!",
+     "Im bˈak! Iəm mIsˈɛlf əɡˈɛn!",
      0
     ]
    ]

@@ -1,17 +1,46 @@
 import {LENGTH,SECTION,CUE,xAt,pools} from './circuit.js'
 import {flags,wheels} from './obstacles.js'
 import {batch} from './arena.js'
+import {ship} from './scenery.js'
+import {beams} from './sky.js'
 // Everything that keeps moving on its own: sails, wheels, water, flames,
 // animals. Redrawn from the clock alone, so it can never influence a race.
 const {PI,sin,cos,max,min,floor,ceil,abs}=Math
 const ivory=0xf4e2bb,gold=0xddaa4e,bronze=0xab6435,wood=0x7d5236
 const flicker=t=>.5+.26*sin(t*9.1)+.16*sin(t*14.7+1)+.08*sin(t*23)
 export function life(scene,soft,mat){
- const B=batch(scene,mat,{box:soft?150:560,col:soft?24:90,bush:soft?60:200,ring:soft?14:26}),{box,col,bush,ring}=B
- const reach=soft?30:62
- let time=0,key=null
+ const B=batch(scene,mat,{box:soft?150:620,col:soft?24:130,bush:soft?60:300,ring:soft?14:26,...(soft?{}:{flame:72})}),{box,col,bush,ring}=B,air=mat.userData.air
+ const reach=soft?30:62,rays=soft?null:beams(scene,air)
+ let time=0,key=null,eye=0
+ const clamp=v=>max(0,min(1,v))
+ // Doves wait beside the rail and leave when the first runner is close.
+ function doves(x,d,s,n){
+  for(let i=0;i<n;i++){
+   const z=d+i*.55+.3*sin(i*5),u=clamp((13.5-(z-eye)-i*.7)/9),e=u*u,q=time*(2.1+i*.2)+i*2,flap=u>0?sin(time*21+i*1.9):0
+   const px=x+s*(.25*(i%2)+4.6*e),py=.17+6.4*u*(.35+.65*u),pz=z+7*e,peck=u>0?0:.09*max(0,sin(q))**4
+   if(u>=1)continue
+   bush(i%3?0xf4efe6:0xb9c0cc,px,py,pz,.2,.18,.36,0,u*.3,s*-.5*u);bush(i%3?0xf4efe6:0x8f9aac,px-s*.02,py+.12-peck,pz-.17+peck*.6,.12,.13,.13)
+   if(u>0)for(const w of [-1,1])box(0xe6e2dc,px+w*.2,py+.06+.1*flap,pz,.36,.03,.2,w*(.15+.75*flap),0,0)
+  }
+ }
+ function butterflies(x,d,s){
+  for(let i=0;i<3;i++){const q=time*.7+d+i*2.1,px=x+s*(.6+.7*sin(q*1.3+i)),py=.75+.3*sin(q*2.7),z=d+1.3*cos(q),f=.25+1.05*abs(sin(time*11+i*2)),c=[0xffd54a,0xf4f0ff,0xe8743c][i]
+   for(const w of [-1,1])box(c,px+w*.055*cos(f),py+.055*sin(f),z,.12,.012,.13,w*f)}
+ }
+ // A fish leaves the water now and then, in one bow.
+ function fish(x,d,phase){
+  const t=(time*.42+phase)%1,u=t/.24;if(u>1.5)return
+  if(u<1){const y=1.05*4*u*(1-u)-.1;bush(0x9fb6c0,x+(u-.5)*1.2,y,d,.44,.17,.12,(.5-u)*2.4);box(0x7f97a4,x+(u-.5)*1.2-.24*cos((.5-u)*2.4),y-.24*sin((.5-u)*2.4),d,.13,.17,.03,(.5-u)*2.4)}
+  for(const [e,at] of [[0,-.6],[1,.6]]){const v=clamp((u-e)*2.2);if(v>0&&v<1)for(let i=0;i<3;i++)bush(0xf3fffb,x+at+(i-1)*.22*v,.05+.34*v*(1-v)*4*(i===1?1:.6),d,.13*(1-v)+.03,.16*(1-v)+.03,.1)}
+ }
+ // Ships ride the swell at their ropes.
+ function sail(x,d,s,c){
+  const a=.028*sin(time*.9+d),y0=.1*sin(time*1.15+d)-.02,C=cos(a),N=sin(a),turn=f=>(k,px,y,z,w,h,e,rz=0,rx=0,ry=0)=>f(k,x+(px-x)*C-y*N,y*C+(px-x)*N+y0,z,w,h,e,rz+a,rx,ry)
+  ship({box:turn(box),col:turn(col)},x,d,s,c)
+ }
  function flame(x,y,d,size=1,cold=false){
   const t=time+d*1.7+x,f=flicker(t),c=cold?[0x5bd6e6,0xc9fff6]:[0xf07a2c,0xffd873]
+  if(!soft){B.flame(c[0],x,y-.04,d,.62*size,1.12*size,.62*size);B.flame(c[1],x,y-.02,d-.08,.34*size,.66*size,.34*size);return}
   bush(c[0],x+.05*sin(t*7),y+.24*size,d,.42*size,(.66+.34*f)*size,.42*size,.16*sin(t*5))
   bush(c[1],x,y+.16*size,d-.05,.24*size,(.4+.26*f)*size,.26*size)
  }
@@ -32,13 +61,12 @@ export function life(scene,soft,mat){
  function slice(d){
   const zone=max(0,min(9,floor(d/SECTION))),n=d-zone*SECTION
   for(const s of [-1,1]){
-   if(zone<9&&d%10===0&&d>0&&!soft){
-    // Cloth on the flag poles, in three joints.
-    for(let i=0;i<3;i++){const q=time*4.2+d-i*1.1;box(i===1?ivory:flags[zone],s*4.55+s*(.17+i*.27),3.02+.05*sin(q)*i,d+.07*sin(q)*(i+1),.28,.46,.04,0,0,s*.3*cos(q))}
-   }
    if(zone===0){
+    if(!soft&&n%40===(s>0?18:36))doves(s*4.7,d,s,6)
+    if(!soft&&n%20===(s>0?6:16))butterflies(s*4.9,d,s)
     if(n%56===(s>0?14:42)&&!soft)flame(s*5.3,1.5,d)
    }else if(zone===1){
+    if(!soft&&n%20===(s>0?4:14))butterflies(s*4.8,d,s)
     if(n%64===(s>0?44:12))sails(s*9.4-s*1.45,6.6,d-1.5,3.6,time*.62*s+d,0xc8513f)
     if(n%16===(s>0?6:12)&&!soft)for(let i=0;i<2;i++){
      const x=s*(5.6+i*1.5),z=d+i*1.2,q=max(0,sin(time*.8+d+i*2)),b=.02*sin(time*3+i)
@@ -46,12 +74,15 @@ export function life(scene,soft,mat){
      for(const [a,e] of [[-.22,-.3],[.22,-.3],[-.22,.3],[.22,.3]])box(0x4a3a34,x+a,.22,z+e,.09,.44,.09)
     }
    }else if(zone===3){
+    if(!soft&&n%14===8)fish(s*(5.6+.03*(n%50)),d,n*.137+(s>0?.4:0))
     if((n+4)%28===0){
      for(let i=0;i<(soft?3:7);i++){const f=(time*.85+i/7)%1;box(i%2?0xe6fbf6:0x9fdde0,s*(8.3+.12*sin(i*5)),5.2-5*f,d-.5+((i*.37)%1),.5,1.25,.12)}
      box(0x6cc5cc,s*8.6,2.65,d,.62,5.2,.9);for(let i=0;i<3;i++){const f=(time*1.3+i/3)%1;bush(0xf3fffb,s*(8.4+(i-1)*.7),.2+f*.7,d-.7,.5*(1-f)+.1,.5*(1-f)+.1,.5)}
     }
     if((n+4)%28===0&&s>0&&!soft)for(const x of [-6.3,6.3])for(let i=0;i<4;i++){const f=(time*1.1+i/4)%1;box(0xcdf3f0,x,8.4-2.1*f,d,.34,.6,.4)}
    }else if(zone===5){
+    if(!soft&&n%32===(s>0?8:24))sail(s*9.4,d,s,flags[5])
+    if(!soft&&n%18===10)fish(s*6.7,d,n*.171+(s>0?.5:0))
     if(n%16===8&&!soft){
      // Gulls circle above the masts.
      const q=time*.5+d,x=s*(7+3*cos(q)),z=d+4*sin(q),y=6.6+.5*sin(q*2),w=.5*sin(time*7+d)
@@ -68,6 +99,7 @@ export function life(scene,soft,mat){
     if(n%32===(s>0?4:20)&&!soft)for(let i=0;i<4;i++){const f=(time*.16+i/4)%1;bush(0xe2d2c4,s*11.4+f*1.6,8.8+f*4.4,d+2,.7+f*1.9,.7+f*1.6,.8+f*1.7,f*2)}
     if(n%4===0&&!soft)for(let i=0;i<2;i++)box(i%2?gold:0x8d5a34,s*4.5,5.42,d+((time*1.5+i*2)%4)-2,.17,.12,.4)
    }else if(zone===4){
+    if(!soft&&n%32===(s>0?26:10))doves(s*4.75,d,s,7)
     if((n+11)%28===14)flame(s*5.3,1.5,d)
    }else if(zone===8){
     if(n%16===(s>0?2:10))flame(s*5.2,1.5,d,1.25,true)
@@ -97,19 +129,24 @@ export function life(scene,soft,mat){
    if(t<0&&(k==='S'||k==='W'&&pools.has(o.id)))for(let i=0;i<3;i++){
     const f=(time*.36+i/3+l*.21)%1;box(0xe9fffa,x+(f-.5)*.95,.054,o.d+(i-1)*.36+.05*sin(time*2+i),.34*sin(f*PI),.012,.045)
    }
-   if(o.id===36&&k==='X')for(let i=0;i<5;i++){const f=(time*.9+i/5)%1,q=i*2.5;bush(0xd9fbf8,x+cos(q)*.6*f,2.1+1.1*f-1.9*f*f,o.d+sin(q)*.45*f,.15,.2,.15)}
-   if(o.id===88&&k==='X'&&sin(time*3.1+l*2)>.55)for(let i=0;i<3;i++)box(0xfff3a8,x+(i%2?.2:-.12),2+i*.42,o.d-.1,.1,.55,.08,i%2?.75:-.6)
+   if(o.id===36&&k==='X')for(let i=0;i<(soft?5:11);i++){const f=(time*.9+i/(soft?5:11))%1,q=i*2.5,k=soft?1:.5*(1-.4*f);bush(0xd9fbf8,x+cos(q)*.6*f,2.1+1.1*f-1.9*f*f,o.d+sin(q)*.45*f,.15*k,.2*k,.15*k)}
+   if(o.id===88&&k==='X'&&sin(time*3.1+l*2)>.55){
+    // One bolt from above into the block, bent anew at every flash.
+    const beat=floor(time*9)+l*7;let ax=x+.9*sin(beat*3.1),ay=4.7
+    for(let i=1;i<=5;i++){const last=i===5,bx=last?x:x+.34*sin(beat*12.9+i*4.7)*(1.4-i*.2),by=4.7-i*.58,len=Math.hypot(bx-ax,by-ay),r=Math.atan2(by-ay,bx-ax);box(0xfff3a8,(ax+bx)/2,(ay+by)/2,o.d-.1,len+.03,.03+.009*(5-i),.04,r);if(i===3)box(0xffefb0,bx+.2,by-.16,o.d-.1,.46,.022,.03,-.7);ax=bx;ay=by}
+   }
   }
   // The cranes hold their loads on ropes, before and after they work.
   if(o.id===54&&(t<=0||t>=1)){const at=t<=0?o.states[1-(o.state||0)]:lanes;for(let l=0;l<6;l++)if(at[l]==='U')for(const q of [-.4,.4])box(0x4a3527,xAt(l)+q,3.35,o.d,.045,1.6,.045)}
  }
  function show(distance,front,rows,dt,visible,ahead=true){
-  time=(time+dt)%7200
+  time=(time+dt)%7200;if(air)air.clock.value=time
+  rays?.(distance,visible&&ahead)
   if(!visible){if(key!==''){key='';B.reset();B.flush()}return}
   // Without a GPU the props stand still and are renewed only on the way.
   const next=soft?floor(distance/8)+(ahead?'a':'b'):NaN
   if(soft&&next===key)return
-  key=next;B.reset()
+  key=next;B.reset();eye=front
   const lo=ceil((distance-(ahead?7:reach-20))/2)*2,hi=min(LENGTH+22,distance+(ahead?reach:12))
   for(let d=max(0,lo);d<hi;d+=2)slice(d)
   if(ahead)for(const o of rows){if(o.d<distance-6)continue;if(o.d>distance+(soft?24:46))break;mechanism(o,front)}

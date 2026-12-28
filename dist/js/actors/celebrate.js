@@ -8,7 +8,7 @@ const from=.53,to=-.771,depth=.182,angle=1.15
 export const change=6.20
 export function flashAt(t){return up(t,5.46,6.01)*(1-up(t,6.38,7.15))}
 export function captionAt(t){
- return t<1.3?'スロウケンタ、優勝！':t<5?'王様「見事だ！ 約束どおり、元に戻そう」':t<6.7?'ふたりを包む、金色の光':t<7.3?'光が、消えていく':t<9.4?'人間「戻れた！ 元の姿に、戻れた！」':'ふたりは馬と人間に戻りました'
+ return t<1.3?'スロウケンタ、優勝！':t<5?'王様「見事だ！ 約束どおり、元に戻そう」':t<6.7?'金色の光が、体を包む':t<7.3?'光が、消えていく':t<9.4?'人間「戻れた！ 元の姿に、戻れた！」':'人間と馬は、元の姿に戻りました'
 }
 // Sounds of the scene, as in lament.js. The burst of the magic falls on the change.
 export const joy=[[.15,'hooray',.75],[.9,'neigh',.55],[1.3,'promise',1],[change-1.7,'magic',.9],[6.65,'hooray',1],[6.9,'victory',.8],[7.35,'free',1],[9.3,'neigh',.9]]

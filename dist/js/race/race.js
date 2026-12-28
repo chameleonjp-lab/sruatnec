@@ -18,7 +18,7 @@ import {patch} from '../world/carrots.js'
 import {frieze} from '../story/frieze.js'
 import {lament,lamentCamera,lamentCaption,gloom,score,nightAt,cut,over} from '../actors/lament.js'
 export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{},sound=silent,story=()=>{}){
- const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.13,106)
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.13,135)
  const showAhead=arena(scene,renderer.soft)
  const people=stands(scene,renderer.soft),witness=watch()
  const day=mood(scene,showAhead.lights,renderer.soft,$('#sky')),alive=life(scene,renderer.soft,showAhead.material),bits=sparks(scene,renderer.soft),crop=patch(scene,renderer.soft)
@@ -314,8 +314,10 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   people.show(finish?LENGTH:r.d,!ready,!onward)
   // The public loses interest in those who stay behind.
   people.live(step,sad?showTime<cut?.4:0:finish?.5:.12+.75*Math.max(0,noiseAt(r.d)-.45),finish?!sad||showTime<cut:r.d>LENGTH-70)
-  day.show(ready?0:stage,ready||finish?0:r.x*.85,!ready,sad&&showTime<cut?.5:portrait?.36:.27,sad&&pair?nightAt(showTime):0)
+  day.show(ready?0:stage,ready||finish?0:r.x*.85,!ready,sad&&showTime<cut?.5:portrait?.36:.27,sad&&pair?nightAt(showTime):0,step)
   if(!onward)for(const m of day.far)m.visible=false
+  // The light sinks through the day, and the shadows grow with it.
+  showAhead.sky?.(day.now)
   alive.show(stage,finish?LENGTH:game.front,finish?[]:game.course,step,!ready,onward)
   if(mode==='run')bits.ambient(r.d,step)
   crop.show(game,r.d-(portrait?6:4.6),r.d+(renderer.soft?42:62),clock,!ready&&!finish)

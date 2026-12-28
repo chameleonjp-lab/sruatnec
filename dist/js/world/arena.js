@@ -4,41 +4,68 @@ import {LENGTH,SECTION,sections,course,SPACING,xAt,CUE} from './circuit.js'
 import {obstacle,flags} from './obstacles.js'
 import {tiers,CLOSE} from './stands.js'
 import {dress,gateway,royalBox,brazier} from './scenery.js'
-import {worked} from './surface.js'
-const {min,max,floor,ceil,PI}=Math
+import {worked,worn,plain,matter,casts,shade,outline} from './surface.js'
+const {min,max,floor,ceil,abs,PI}=Math
 const color9=flags[9],ivory=0xf4e2bb,gold=0xddaa4e,teal=0x176057,stone=0xc7b897
 // Three sets of fixed-size buffers. A moving part never forces a rebuild of
 // either the static obstacles or the ground. No allocation scales with length.
-const shapes={box:new T.BoxGeometry(),col:new T.CylinderGeometry(.50,.50,1,12),bush:new T.IcosahedronGeometry(.60,0),ring:new T.TorusGeometry(.43,.068,6,18)}
 export function batch(scene,mat,sizes){
- const pen=new T.Object3D(),c=new T.Color(),meshes={}
+ const pen=new T.Object3D(),c=new T.Color(),meshes={},dark={},air=mat.userData.air,shapes=air?worn():plain
  for(const [k,n] of Object.entries(sizes)){
-  const m=new T.InstancedMesh(shapes[k],mat,n)
+  const m=new T.InstancedMesh(air?shapes[k].clone():shapes[k],mat,n)
   m.setColorAt(0,c);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.instanceColor.setUsage(T.DynamicDrawUsage)
   m.frustumCulled=false;m.visible=false;m.count=0;m.matrixAutoUpdate=false
   scene.add(m);meshes[k]=m
  }
+ // Shadows belong to the boxes: they come and go with this group of props.
+ if(air)for(const k of ['box','col','bush','ring'])if(sizes[k]){
+  const m=new T.InstancedMesh(outline[k],shade(air,k==='bush'),sizes[k])
+  m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.visible=false;m.count=0;m.matrixAutoUpdate=false;m.renderOrder=-2
+  meshes.box.add(m);dark[k]=m
+ }
  const entries=Object.values(meshes)
+ let close=1e9
  const draw=key=>(color,x,y,d,w,h,depth,rz=0,rx=0,ry=0)=>{
-  const m=meshes[key]
+  // Large round things near the eye get the finer shape.
+  const m=key==='bush'&&meshes.crown&&d<close&&max(w,h)>.7&&meshes.crown.count<meshes.crown.instanceMatrix.count?meshes.crown:meshes[key]
   if(m.count>=m.instanceMatrix.count)throw Error('Arena buffer '+key)
   pen.position.set(x,y,-d);pen.rotation.set(rx,ry,rz,'YXZ');pen.scale.set(w,h,depth);pen.updateMatrix()
-  m.setMatrixAt(m.count,pen.matrix);m.setColorAt(m.count++,c.setHex(color))
+  c.setHex(color)
+  if(air){
+   const kind=matter(key,color),s=dark[key];c.r+=2*kind
+   if(s&&s.count<s.instanceMatrix.count&&casts(kind)&&y+h*.5>.2&&max(w,h,depth)>.09&&y<12&&abs(x)<11&&(y<3||min(w,h,depth)>.3))s.setMatrixAt(s.count++,pen.matrix)
+  }
+  m.setMatrixAt(m.count,pen.matrix);m.setColorAt(m.count++,c)
  }
- return {box:draw('box'),col:draw('col'),bush:draw('bush'),ring:draw('ring'),entries,
-  reset(){for(let m of entries)m.count=0},
+ const tools={}
+ for(const k of ['box','col','bush','ring','cloth','tuft','flame'])if(meshes[k])tools[k]=draw(k)
+ return {...tools,entries,dark,
+  reset(until=1e9){close=until;for(const m of entries)m.count=0;for(const k in dark)dark[k].count=0},
   trim(view){for(const m of entries)if(m.userData.sourceCount)filterProps(m,view)},
   flush(){
-   for(let m of entries){
+   for(const m of entries){
     m.userData.sourceCount=m.count;m.visible=m.count>0
     if(!m.count)continue
     for(let a of [m.instanceMatrix,m.instanceColor]){
      a.clearUpdateRanges();a.addUpdateRange(0,m.count*a.itemSize);a.needsUpdate=true
     }
    }
+   for(const k in dark){const m=dark[k];m.visible=m.count>0;if(!m.count)continue;const a=m.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(0,m.count*16);a.needsUpdate=true}
   }}
 }
 const ground=[0xbb8056,0xb6834c,0x9c754e,0xcc9d69,0xbb8e6b,0xb48054,0xb16d4f,0xaa714d,0xc49972,0xb47950]
+// What grows along the rails: how many tufts in two metres, how tall, their
+// colours, how far out they reach, and a colour of flowers.
+const growth=[[6,.42,[0x7f9c4a,0x6b8f45],4.4,0xd8433a],[9,.95,[0xd9b052,0xc79a3f],5.2,0],[6,.5,[0x5f8a42,0x4d7a3c],3.2,0],[3,1.0,[0x7fa05a,0x93ab5c],1.1,0xe9b9d0],[4,.38,[0x8fa05a,0xa3ab62],3.6,0xf0e2f4],[1,.7,[0x8fa56a,0x7f9860],.7,0],[3,.46,[0xb0a052,0xa08a48],2.4,0],[3,.4,[0x92914c,0x7f8245],3,0],[5,.5,[0x4c6484,0x5a7396],3.6,0x9fe3f0]]
+function verge(P,d,s,zone){
+ const [n,tall,tones,reach,flower]=growth[zone]
+ let q=(d*92821+(s>0?77:0)+zone*911)>>>0;const rand=()=>((q=(Math.imul(q,1664525)+1013904223)>>>0)/4294967296);rand()
+ for(let i=0;i<n;i++){
+  const u=rand(),x=s*(4.24+u*reach),z=d+rand()*2,h=tall*(.7+.6*rand()),y=zone===3||zone===5?-.06:-.02
+  P.tuft(tones[i%2],x,y,z,h*(zone===1||zone===3?.75:1.15)+.12,h,1,0,0,(rand()-.5)*1.3)
+  if(flower&&i%3===0)P.bush(flower,x+.1,y+h*.86,z,.13,.11,.13)
+ }
+}
 function trail(P,lo,hi,soft,reverse){
  const {box,col,bush}=P
  for(let d=lo;d<hi;d+=2){
@@ -67,15 +94,16 @@ function trail(P,lo,hi,soft,reverse){
      if(!soft)brazier(P,s*9.2,d+4,6.9)
     }
    }else dress(P,d,s,zone,rand,soft,ground[zone])
+   if(!soft&&zone<9)verge(P,d,s,zone)
    if(d%10===0&&d!==LENGTH&&zone<9){
     // The cloth itself flies in life.js. Without a GPU it hangs here.
     const x=s*4.55
     col(stone,x,1.64,d,.095,3.28,.095);bush(gold,x,3.3,d,.18,.22,.18)
     if(soft){box(color,x+s*.37,2.59,d,.73,1.31,.042);box(gold,x+s*.37,2.65,d,.29,.29,.058,.785)}
-    else{box(color,x+s*.37,2.2,d,.73,.78,.042);box(gold,x+s*.37,1.78,d,.735,.052,.05);box(gold,x+s*.37,2.22,d,.29,.29,.058,.785)}
+    else P.cloth(color,x+s*.03,2.72,d,1.32,.86,1,0,0,s>0?-.35:PI+.35)
    }
   }
-  for(let j=0;j<(soft?6:21);j++)box(rand()>.5?0xbf9069:0xa3744d,(rand()-.5)*7.35,.004,d+rand()*2,.015+rand()*.066,.004,rand()*.23+.03)
+  for(let j=0;j<6;j++)box(rand()>.5?0xbf9069:0xa3744d,(rand()-.5)*7.35,.004,d+rand()*2,.015+rand()*.066,.004,rand()*.23+.03)
   if(d%SECTION===0&&d>0&&d<LENGTH){
    for(let y of [-.12,.12])box(gold,0,.012,d+y,7.5,.012,.055)
    gateway(P,d,zone)
@@ -109,18 +137,20 @@ export function arena(scene,soft){
  const sun=new T.DirectionalLight(0xffedd0,2.14);sun.position.set(-4,8,3);scene.add(sun)
  const rim=new T.DirectionalLight(0xd7eee8,1.3);rim.position.set(1,3,-5);scene.add(rim)
  const mat=worked(soft)
- const field=batch(scene,mat,{box:5400,col:760,bush:1500})
+ const field=batch(scene,mat,{box:5400,col:760,bush:1500,...(soft?{}:{crown:700,cloth:60,tuft:1500})})
  const fixed=batch(scene,mat,{box:1280,col:460,bush:420,ring:132})
  // Wheels turn by themselves in life.js, except without a GPU.
  fixed.turning=!soft
  const active=batch(scene,mat,{box:300,col:128,bush:110,ring:44})
+ // The ground comes after the runners and the obstacles, so what they hide is not worked out.
+ if(!soft)for(const m of field.entries)m.renderOrder=2
  active.turning=!soft
  let lastIndex,wasReverse,lastLo,lastHi,lastMoving,lastRows,activeT
  function showAhead(distance,visible=true,reverse=false,rows=course,front=distance){
   const idx=floor(distance/16)
   if(idx!==lastIndex||reverse!==wasReverse){
    const lo=max(-16,(idx-(reverse?7:1))*16),hi=min(LENGTH+32,(idx+(reverse?2:7))*16)
-   field.reset();trail(field,lo,hi,soft,reverse);field.flush();lastIndex=idx;wasReverse=reverse
+   field.reset(idx*16+46);trail(field,lo,hi,soft,reverse);field.flush();lastIndex=idx;wasReverse=reverse
   }
   let from=max(0,floor(distance/SECTION)*sections[0].rows.length-2),to,moving=-1
   while(from<rows.length&&distance>rows[from].end+.12)from++
@@ -151,6 +181,12 @@ export function arena(scene,soft){
   }
  }
  if(!soft)showAhead.trim=view=>{field.trim(view);fixed.trim(view);active.trim(view)}
+ const air=mat.userData.air
+ if(air)showAhead.sky=now=>{
+  const late=max(0,min(1,(now.zone-4.5)/4))
+  air.haze.value.copy(now.haze);air.slope.value.set(.48+.24*late,-.36+.10*late);air.depth.value=(.30+.05*late)*(1-.75*now.night)
+  sun.position.set(-4-2*late,8-1.4*late,3-.9*late)
+ }
  showAhead.lights={sky,sun};showAhead.material=mat
  return showAhead
 }

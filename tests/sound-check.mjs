@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {createSound} from '../dist/js/audio/sound.js'
-const late={end:['hooray','laugh','hush','pant','lament','sob','king2','king3','king6','rule','promise','why','home','free','victory','dirge']}
+const late={end:['hooray','laugh','hush','pant','lament','sob','king2','king3','king6','promise','why','home','free','victory','dirge']}
 const store={};globalThis.localStorage={getItem:k=>store[k]??null,setItem(k,v){store[k]=v}}
 const sources=new Set();let made=0,resumes=0,writes=0,refuse=true
 const param=()=>({value:0,setTargetAtTime(v,t,c){writes++;assert([v,t,c].every(Number.isFinite)&&c>0);this.value=v},cancelScheduledValues(){}})
@@ -28,9 +28,9 @@ refuse=false
 assert.equal(await s.unlock(),true);assert.equal(made,1)
 assert.equal(s.loaded,28)
 // The sounds of the lost race are fetched by that scene alone.
-await s.prepare();assert.equal(s.loaded,44)
+await s.prepare();assert.equal(s.loaded,43)
 // So are those of the story.
-await s.prepare('tale');assert.equal(s.loaded,57);s.forget('tale');assert.equal(s.loaded,44);await s.prepare('tale')
+await s.prepare('tale');assert.equal(s.loaded,56);s.forget('tale');assert.equal(s.loaded,43);await s.prepare('tale')
 s.play({k:'lyre',speed:1.5,wait:.4});assert.equal(sources.size,1);s.hush()
 for(let i=0;i<60;i++)s.play({k:'step',gain:.6,pan:9})
 assert(sources.size<=20,'step voices '+sources.size)

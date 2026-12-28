@@ -45,10 +45,10 @@ function colossus({box,col,bush},x,d,s,kind){
   if(kind===1){
    box(gold,h,4.6,d-.6,.12,7.2,.12);box(gold,h,8,d-.6,1.1,.12,.12)
    for(let i=-1;i<2;i++)box(gold,h+i*.5,8.55,d-.6,.12,1.1,.12)
-  }else for(let i=0;i<3;i++)box(0xffe58c,h+(i%2?.22:-.05),4.6+i*.85,d-.62,.2,1.15,.16,i%2?.7:-.5)
+  }else for(const [x0,y0,x1,y1,w] of [[-.3,3.7,.12,4.75,.12],[.12,4.75,-.16,5,.2],[-.16,5,.42,6.5,.16]])box(0xffe58c,h+(x0+x1)/2,(y0+y1)/2,d-.62,Math.hypot(x1-x0,y1-y0)+.08,w,.14,Math.atan2(y1-y0,x1-x0))
  }
 }
-function ship({box,col},x,d,s,c){
+export function ship({box,col},x,d,s,c){
  for(let i=0;i<3;i++)box(i%2?0x8d5a36:0x6b3f2a,x,.12+i*.42,d,2.1+i*.42,.44,7.2+i*.7)
  for(const q of [-1,1]){box(0x6b3f2a,x,.95,d+q*4.5,1.7,1.5,1.9,0,q*-.62);box(gold,x,2.05,d+q*5.2,.24,1.5,.3,0,q*.35)}
  box(gold,x-s*1.5,1.24,d,.08,.13,7.6);box(ivory,x-s*1.52,1.06,d+4.1,.09,.36,.36,0,PI/4)
@@ -113,7 +113,7 @@ export function gateway({box,col,bush},d,zone){
 export function dress(P,d,s,zone,rand,soft,ground){
  const {box,col,bush}=P,n=d-zone*SECTION,color=flags[zone]
  // Sun from the upper left: props on the left reach across the edge of the track.
- const cast=(w,reach)=>{if(s<0)box(shade(ground,.74),-4+reach/2,0,d+1.1,reach,.005,w,0,0,.36)}
+ const cast=(w,reach)=>{if(s<0&&soft)box(shade(ground,.74),-4+reach/2,0,d+1.1,reach,.005,w,0,0,.36)}
  const tree=(x,h,round,a,b)=>{
   col(0x5f432f,x,.9,d,.34,1.9,.34)
   if(round){bush(a,x,h*.62+1,d,3.4,h*.6,3.3);bush(b,x-s*.9,h*.5+.9,d+.9,2.2,h*.42,2.3);bush(b,x+.5,h*.86+1,d-.5,2,h*.36,2)}
@@ -122,7 +122,7 @@ export function dress(P,d,s,zone,rand,soft,ground){
  const shrub=(x,c)=>{bush(c,x,.36,d,1.2,1.1,1.5);if(!soft)bush(shade(c,1.18),x+s*.7,.3,d+.9,1,.9,1.2)}
  if(zone===0){
   if(n%4===0){tree(s*(6.9+rand()*2.4),4+rand()*3.4,false,rand()>.5?0x31583d:0x24503d,0x3d6b48);shrub(s*5.3,0x55743f);if(!soft)bush(0x2c4f3a,s*(11.5+rand()*3),2,d+2,4,6,3.5)}
-  if((n+4)%14===0)column(P,s,d,false,cast)
+  if((n+4)%14===0)column(P,s,d,false,cast,soft)
   if(n%56===(s>0?28:0))horseStatue(P,s*5.55,d+2,s)
   if(n%56===(s>0?4:32)&&!soft)temple(P,s*17,d,s)
  }else if(zone===1){
@@ -145,7 +145,7 @@ export function dress(P,d,s,zone,rand,soft,ground){
   }
   if(!soft&&n%12===6)for(let i=0;i<3;i++){const x=s*(4.55+i*.24),z=d+i*.45;col(0xf1e3c6,x,.14+i*.05,z,.09,.26+i*.1,.09);bush(i%2?0xe08a4c:0xc8453a,x,.31+i*.1,z,.3,.2,.3)}
  }else if(zone===3){
-  if((n+4)%14===0){column(P,s,d,true,cast)}
+  if((n+4)%14===0){column(P,s,d,true,cast,soft)}
   if((n+4)%28===0){
    // Water leaves the channel here. The falling sheets are moved by life.js.
    box(stone,s*7.6,5.5,d,2.6,.4,1.6);bush(0xdff5ee,s*8.6,.1,d,2.1,.5,1.9)
@@ -159,8 +159,8 @@ export function dress(P,d,s,zone,rand,soft,ground){
   if(!soft&&n%10===2)for(let i=0;i<3;i++)bush(i%2?0x5f8f66:0x79a86f,s*(4.9+i*.4),.08,d+i*.5,.5,.12,.5)
  }else if(zone===4){
   if((n+4)%14===0){
-   column(P,s,d,true,cast)
-   if(s>0){box(stone,0,6.2,d,12.2,.5,1);box(gold,0,5.93,d,12,.07,1.05);for(let i=-3;i<=3;i+=2)box(0x7d3f63,i*1.05,5.5,d-.1,1.1,.95,.06);for(let i=-3;i<=3;i+=2)box(gold,i*1.05,4.99,d-.1,1.14,.08,.09)}
+   column(P,s,d,true,cast,soft)
+   if(s>0){box(stone,0,6.2,d,12.2,.5,1);box(gold,0,5.93,d,12,.07,1.05);if(soft){for(let i=-3;i<=3;i+=2)box(0x7d3f63,i*1.05,5.5,d-.1,1.1,.95,.06);for(let i=-3;i<=3;i+=2)box(gold,i*1.05,4.99,d-.1,1.14,.08,.09)}else for(let i=-3;i<=3;i+=2)P.cloth(0x7d3f63,i*1.05,5.98,d-.1,1.1,1.15,.55,-PI/2)}
   }
   if((n+11)%28===0){box(stone,s*5.6,.55,d,1.1,1.1,1.1);col(marble,s*5.6,2,d,.66,1.9,.6);bush(marble,s*5.6,3.05,d,.8,.75,.6);bush(marble,s*5.6,3.75,d,.36,.46,.38);for(const q of [-1,1])col(marble,s*5.6+q*.4,2.9,d-.15,.2,.95,.2,q*.4,.5)}
   if((n+11)%28===14)brazier(P,s*5.3,d)
@@ -168,7 +168,7 @@ export function dress(P,d,s,zone,rand,soft,ground){
  }else if(zone===5){
   if(n%2===0)box(n%4?0x8a6242:0x9b704b,s*5.05,-.02,d,1.7,.09,1.84)
   if(n%6===0)col(0x5b3f2d,s*5.95,.1,d,.2,.9,.2)
-  if(n%32===(s>0?8:24))ship(P,s*9.4,d,s,color)
+  if(soft&&n%32===(s>0?8:24))ship(P,s*9.4,d,s,color)
   if(n%16===4){for(let i=0;i<3;i++)col(i%2?0x9b6a42:0xb07a4c,s*(4.95+(i===2?.2:i*.62)),i===2?1.1:.42,d+(i===2?0:i*.2),.6,.76,.6);box(0xc89a5c,s*5.3,.35,d+1.6,.85,.7,.85);box(ivory,s*5.3,.72,d+1.6,.9,.05,.9)}
   if(n===64&&s>0)lighthouse(P,s*14,d)
   if(n%32===(s>0?24:8)){box(0x6b4630,s*5.5,2.5,d,.3,5,.3);box(0x7d5236,s*4.9,5.05,d,3.4,.24,.26,s*-.12);box(0x3d2c22,s*4.45,4.3,d,.04,1.3,.04);box(0xb9854e,s*4.62,3.45,d,.62,.62,.7);box(gold,s*4.62,3.45,d,.66,.09,.74)}
@@ -197,7 +197,7 @@ export function dress(P,d,s,zone,rand,soft,ground){
   if(n%4===0&&!soft){bush(0x5d6a3d,s*5,.2,d+2,.9,.6,1.6);box(0xb98a55,s*4.5,5.35,d,.09,.09,4.1)}
   if(n%16===0)box(0x5c4031,s*4.5,2.7,d,.17,5.4,.17)
  }else if(zone===8){
-  if((n+4)%14===0)column(P,s,d,false,cast)
+  if((n+4)%14===0)column(P,s,d,false,cast,soft)
   if(n%32===(s>0?8:24))colossus(P,s*7.9,d,s,((n/32|0)*2+(s>0?1:0))%3)
   if(n%16===(s>0?2:10))brazier(P,s*5.2,d)
   if(n%4===0){tree(s*(9.8+rand()*2.2),5+rand()*3,false,0x34436a,0x45588a);shrub(s*5.2,0x4b5c74)}
@@ -209,11 +209,11 @@ function barn({box,col},x,d,s){
  for(const q of [-1,1])box(0x6f4a3a,x,4.25,d+q*1.62,5.2,.2,3.85,0,q*.5)
  box(0xa9473a,x,3.85,d,4.5,1.1,2.7);col(0xd9b25c,x-s*2.36,3.9,d,.75,.1,.75,PI/2)
 }
-function column({box,col},s,d,roof,cast){
+function column({box,col},s,d,roof,cast,soft){
  const x=5.72*s
  cast?.(.9,2.4)
  box(stone,x,.4,d,1.3,.8,1.3);box(marble,x,.86,d,1.12,.12,1.12);col(ivory,x,2.86,d,.86,4.1,.86)
- for(let i=0;i<5;i++)box(shade(ivory,.86),x+.41*cos(i*.62-2.8)*1.02,2.86,d+.41*sin(i*.62-2.8)*1.02,.05,3.8,.05)
+ if(soft)for(let i=0;i<5;i++)box(shade(ivory,.86),x+.41*cos(i*.62-2.8)*1.02,2.86,d+.41*sin(i*.62-2.8)*1.02,.05,3.8,.05)
  for(const y of [.99,4.95,5.27])box(y>5?ivory:stone,x,y,d,1.25,.22,1.25)
  col(gold,x,4.72,d,.96,.13,.96)
  if(roof){box(stone,x,5.71,d,1.14,.7,14);box(gold,x-s*.6,5.98,d,.07,.1,14)}
