@@ -1,6 +1,14 @@
-# スロウケンタ
+# スロウタンケ
 
 `dist` をそのまま配信する、ブラウザ用の障害物レースです。検査は `node tests/run.mjs` で行います。
+
+題名は「ケンタウロス」を逆から読んだ「スロウタンケ」です。英語の「RUATNEC」も、CENTAURの逆です。
+
+## ミニゲーム
+
+出走画面の「壺の絵で跳ぶ」から始まる、横に進むジャンプのゲームです。`dist/js/mini/run.js` が決まりと当たり判定、`picture.js` が絵、`play.js` が操作と音を受け持ちます。障害は、必ず跳んで越えられる間隔で並びます。`tests/mini-check.mjs` で確かめています。
+
+共有用の画像は `node tools/share.mjs <日本語の書体ファイル>` で作ります。今の画像には [Noto Serif JP](https://fonts.google.com/noto/specimen/Noto+Serif+JP)（SIL Open Font License 1.1）を使いました。
 
 ## 音の作り方と出典
 

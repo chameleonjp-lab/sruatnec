@@ -18,6 +18,8 @@ for(const file of files) {
   follow(file,file,ref)
  }
  if(!file.startsWith('vendor/')){
+  // CENTAUR and ケンタウロス, both read backwards.
+  assert(!source.includes('スロウケ'),'the name is スロウタンケ: '+file)
   for(const [,ref] of source.matchAll(/(?:href|src)="((?:\.\/)?(?:assets|js|css)\/[^"]+)"/g))follow(file,'index.html',ref)
   for(const [,ref] of source.matchAll(/url\((\.\.\/[^)]+)\)/g))follow(file,file,ref)
  }
