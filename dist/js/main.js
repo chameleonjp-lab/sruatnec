@@ -7,6 +7,7 @@ import {choice} from './navigation.js'
 import {$,applyIcons,icon} from './ui.js'
 import {createSound} from './audio/sound.js'
 import {createTale} from './story/tale.js'
+import {createMini} from './mini/play.js'
 import {guardBack,guardTouch} from './touch.js'
 applyIcons()
 // Keep the full starting resolution throughout the race and both endings.
@@ -26,10 +27,13 @@ setInterval(()=>{if(!document.hidden)sound.check()},1000)
 // click on a phone: the end of the touch has to count as well.
 for(const type of ['click','keydown','pointerup','touchend'])window.addEventListener(type,e=>{if(!document.hidden&&!toggle.contains(e.target))sound.unlock()},{capture:true,passive:true})
 guardTouch(document,window)
-const keepPlace=guardBack(window,()=>{if(race?.racing)race.pause()})
+const keepPlace=guardBack(window,()=>{if(mini.active)mini.pause();else if(race?.racing)race.pause()})
 for(const type of ['click','keydown'])window.addEventListener(type,keepPlace)
 // The story covers the starting screen. The race draws nothing meanwhile.
 const tale=createTale({sound,closed(){sound.forget('tale');sound.music('song',.6);clock?.schedule();$('#begin')?.focus?.({preventScroll:true,focusVisible:false})}})
+// So does the small game on the same vase.
+const mini=createMini({sound,closed(){sound.forget('mini');sound.pace(1);sound.music('song',.6,.6);clock?.schedule();$('#mini-game')?.focus?.({preventScroll:true,focusVisible:false})}})
+const covered=()=>tale.active||mini.active
 const canvas=$('#canvas'),stage=$('#rCanvas'),loading=$('#loading')
 let renderer,race,clock,ready=false,started=false,disposed=false,lost=false,observer,resizeFrame=0,heartbeat=-Infinity
 let selected=0,interrupted='',saved
@@ -65,7 +69,7 @@ function aspect(){
  race.resize(w/h)
 }
 function update(dt,now){
- if(document.hidden||disposed||lost||tale.active)return
+ if(document.hidden||disposed||lost||covered())return
  race.frame(dt)
  if(!renderer.soft&&ease.tick(now,race.racing))aspect()
  if(now-heartbeat>2000){heartbeat=now;race.checkpoint()}
@@ -77,7 +81,7 @@ function queue(){
 function suspend(){
  clock?.stop();sound.sleep()
  if(resizeFrame)cancelAnimationFrame(resizeFrame)
- resizeFrame=0;renderer?.stopPool?.();race?.pause()
+ resizeFrame=0;renderer?.stopPool?.();race?.pause();mini.pause()
 }
 function resume(){
  if(disposed||document.hidden||lost)return
@@ -92,7 +96,7 @@ window.addEventListener('pagehide',e=>{
  if(e.persisted){suspend();return}
  disposed=true;clock?.stop();observer?.disconnect()
  if(resizeFrame)cancelAnimationFrame(resizeFrame)
- tale.dispose();race?.dispose();sound.dispose();releaseActors();renderer?.dispose()
+ tale.dispose();mini.dispose();race?.dispose();sound.dispose();releaseActors();renderer?.dispose()
  if(renderer&&!renderer.soft&&!lost)renderer.forceContextLoss?.()
  canvas.width=canvas.height=1;note('closed')
 })
@@ -119,10 +123,10 @@ async function build(){
   // Only the runners are needed now. The award court is built after the race.
   await Promise.all([loadActor('Ruatnec',renderer),gl?loadDrawOrder():renderer.ready])
   if(disposed)return
-  race=createRace(renderer,goBack,note,interrupted,remember,sound,()=>tale.open())
+  race=createRace(renderer,goBack,note,interrupted,remember,sound,()=>tale.open(),()=>mini.open())
   aspect();race.open(selected)
   observer=new ResizeObserver(queue);observer.observe(stage)
-  clock=makeClock(renderer,update,()=>!document.hidden&&!lost&&!tale.active&&race.needsFrame(),()=>race.refresh())
+  clock=makeClock(renderer,update,()=>!document.hidden&&!lost&&!covered()&&race.needsFrame(),()=>race.refresh())
   if(!tale.seen&&!interrupted&&!location.hash)tale.open(true)
   ready=true;loading.hidden=true
   remember(selected);note('ready');if(!sound.muted)sound.preload()

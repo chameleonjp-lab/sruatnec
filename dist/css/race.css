@@ -191,7 +191,11 @@ dialog,.panel{background:linear-gradient(145deg,#2a1b16,#17100e);color:var(--fg)
 .chosen small{color:#d9a878;font-size:.74rem;letter-spacing:.06em}
 .chosen strong{color:#f6c75a;font:700 1.16rem/1.3 "Hiragino Mincho ProN","Noto Serif CJK JP",serif;letter-spacing:.12em;min-width:5em;text-align:left}
 #racePanel.start .gridMenu>:not(.frieze){margin-inline:19px}
-#racePanel.start .gridMenu .primary{width:calc(100% - 38px);border-radius:4px;color:#1b1210;background:linear-gradient(#f9d27a,#e2a14b);box-shadow:inset 0 0 0 2px #1b1210,0 0 0 1.5px #e2a14b}
+.starts{display:flex;gap:10px;margin-top:8px}
+#racePanel.start .starts button{flex:1 1 0;min-width:0;width:auto;margin:0;padding:0 6px;white-space:nowrap}
+#racePanel.start .starts .primary{flex-grow:1.35}
+#racePanel.start .second{height:49px;gap:9px;border-radius:4px;color:#ffe9bb;background:#1b1210;border:1.5px solid #cd7440;font-weight:700;font-size:clamp(.84rem,3.7vw,.95rem);line-height:1.2}
+#racePanel.start .gridMenu .primary{border-radius:4px;color:#1b1210;background:linear-gradient(#f9d27a,#e2a14b);box-shadow:inset 0 0 0 2px #1b1210,0 0 0 1.5px #e2a14b}
 #racePanel.start .gridMenu p{margin-block:8px 2px;line-height:1.62;font-size:clamp(.78rem,3.5vw,.88rem)}
 #racePanel.start .primary{font-size:1.05rem;height:49px;gap:12px;letter-spacing:.12em}
 .links{gap:0}
@@ -210,6 +214,8 @@ dialog,.panel{background:linear-gradient(145deg,#2a1b16,#17100e);color:var(--fg)
  .courseInfo{margin-block:2px 7px;font-size:.78rem}
  #racePanel.start .gridMenu p{margin-block:4px 0;font-size:.75rem;line-height:1.45}
  #racePanel.start .primary{height:43px;font-size:.98rem}
+ #racePanel.start .second{height:43px}
+ .starts{margin-top:6px}
  #racePanel.start .links button{font-size:.74rem;height:38px}
 }
 @media(min-aspect-ratio:6/5) and (min-width:560px){
@@ -219,7 +225,8 @@ dialog,.panel{background:linear-gradient(145deg,#2a1b16,#17100e);color:var(--fg)
  .mast h1{font-size:clamp(27px,min(5vw,8dvh),68px)}
  .mast p{font-size:clamp(11px,2.7dvh,16px)}
 }
-@media(max-width:359px) and (max-aspect-ratio:1/1){#racePanel.start .gridMenu p{display:none}#racePanel.start .gridMenu .primary{margin-top:6px}.chosen{margin-bottom:4px}}
+@media(max-width:359px) and (max-aspect-ratio:1/1){#racePanel.start .gridMenu p{display:none}.starts{margin-top:6px}.chosen{margin-bottom:4px}}
+@media(min-aspect-ratio:6/5) and (max-height:350px){#racePanel.start .starts{gap:7px}#racePanel.start .starts svg{display:none}#racePanel.start .starts button{font-size:.8rem;letter-spacing:0}#racePanel.start h2{font-size:17px}#racePanel.start .gridMenu p{display:none}}
 @media(max-height:440px){.mast{top:max(3dvh,env(safe-area-inset-top))}.mast p{display:none}.crest{font-size:13px}.crest img{width:23px;height:23px}}
 @media(min-aspect-ratio:6/5) and (max-width:720px){#racePanel.start .links button{font-size:.69rem}#racePanel.start .gridMenu p{font-size:.69rem}}
 
@@ -278,5 +285,55 @@ dialog,.panel{background:linear-gradient(145deg,#2a1b16,#17100e);color:var(--fg)
 }
 @media(max-height:480px){#taleKeys{bottom:max(8px,env(safe-area-inset-bottom))}#taleLine{font-size:1rem}#tale .taleName h1{font-size:34px}}
 @media(prefers-reduced-motion:reduce){#tale,#tale .taleName{transition:none}}
+
+/* The small game on the same vase. --band, --tall, --row: where the picture lies. */
+#mini{position:absolute;inset:0;z-index:3;overflow:hidden;background:#140d0c;color:#f6e6c8;transition:opacity .3s;touch-action:none;padding-top:env(safe-area-inset-top);-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#mini.gone{opacity:0;pointer-events:none}
+#mini:focus{outline:none}
+#mini canvas{position:absolute;inset:0;pointer-events:none}
+#miniPlay{position:absolute;inset:0;touch-action:none;cursor:pointer}
+#mini.over #miniPlay,#mini.pause #miniPlay{cursor:default}
+#miniTop,#miniNote{pointer-events:none;font-family:"Hiragino Mincho ProN","Noto Serif CJK JP",serif}
+#miniTop{position:absolute;inset:calc(env(safe-area-inset-top) + 16px) 64px auto;text-align:center}
+#miniFar{display:block;min-height:1.15em;font-size:clamp(34px,min(10.5vw,6.4dvh),60px);line-height:1.15;font-weight:800;color:#ffe9bb;font-variant-numeric:tabular-nums}
+#miniBest{font-size:.86rem;color:#d9a878;letter-spacing:.05em;font-variant-numeric:tabular-nums}
+#mini #miniHalt{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(13px,env(safe-area-inset-left));width:46px;height:46px;border-radius:12px;color:#ffe9bb;background:#1b1210e8;border:1px solid #efd7ae59}
+#miniNote{position:absolute;left:0;right:0;top:calc(var(--band,20%) + var(--tall,40%)*.07);display:grid;justify-items:center;opacity:0;transition:opacity .25s;font-weight:700;font-size:clamp(1rem,4.6vw,1.4rem);letter-spacing:.05em}
+#miniNote.on{opacity:1}
+#miniNote:not(:empty){width:fit-content;max-width:92vw;margin:0 auto;padding:4px 18px;color:#ffe9bb;background:#1b1210e0;border-block:2px solid #f6c75a}
+#miniCard{position:absolute;inset:0;pointer-events:none}
+#mini.ready h2{position:absolute;left:0;right:0;top:calc(var(--band) + var(--tall)*.05);text-align:center;color:#1b1210;font:800 clamp(28px,min(9.4vw,calc(var(--tall)*.115)),58px)/1.22 "Hiragino Mincho ProN","Noto Serif CJK JP",serif;letter-spacing:.08em;text-indent:.08em}
+#mini.ready #miniFar{display:none}
+#mini.ready .how,#mini.ready .tap{position:absolute;left:0;right:0;padding:0 20px;text-align:center}
+#mini.ready .tap{top:calc(var(--band) + var(--tall)*.912);width:fit-content;margin:0 auto;padding:0 14px;background:#1b1210;font-size:clamp(.88rem,calc(var(--tall)*.052),1.4rem);line-height:1.3;font-weight:700;letter-spacing:.06em;color:#ffe9bb}
+#mini.flat.ready .tap{top:calc(var(--band) + var(--tall)*.865)}
+#mini.ready .tap span{animation:miniTap 1.7s ease-in-out infinite}
+#mini.ready .how{top:calc(var(--row) + 8px);font-size:clamp(.82rem,3.6vw,1rem);line-height:1.65;color:#f0dfbd}
+#mini.ready .how b{display:block;font-size:1.22em;color:#f6c75a;letter-spacing:.06em}
+@keyframes miniTap{50%{opacity:.45}}
+#mini .plate{position:absolute;left:50%;top:calc(var(--band) + var(--tall)*.4);transform:translate(-50%,-50%);width:min(86vw,320px);padding:16px 18px 10px;text-align:center;pointer-events:auto;color:#f0dfbd;background:#1b1210f2;border:2px solid #cd7440;outline:2px solid #1b1210;box-shadow:0 10px 34px #0009;animation:miniRise .28s ease-out}
+@keyframes miniRise{from{opacity:0;margin-top:14px}}
+#mini .plate h2{margin:2px 0;color:#ffe9bb;font:800 2.1rem/1.25 "Hiragino Mincho ProN","Noto Serif CJK JP",serif;font-variant-numeric:tabular-nums}
+#mini.pause .plate h2{font-size:1.35rem}
+#mini .plate h2 small{font-size:.5em}
+#mini .plate p{margin:2px 0 6px;font-size:.88rem}
+#mini .plate .king{color:#f6c75a;font-weight:700;font-size:1.02rem}
+#mini .plate .primary{width:100%;height:50px;margin-top:4px;border-radius:4px;font-size:1.08rem;letter-spacing:.12em;color:#1b1210;background:linear-gradient(#f9d27a,#e2a14b)}
+#mini .plate .sub{height:44px;padding:0 20px;font-size:.88rem;color:#f0dfbd}
+#mini.flat #miniTop{inset:calc(env(safe-area-inset-top) + 5px) auto auto calc(max(13px,env(safe-area-inset-left)) + 56px);display:flex;align-items:baseline;gap:12px;text-align:left}
+#mini.flat #miniFar{font-size:clamp(20px,6.4dvh,40px)}
+#mini.flat #miniBest{font-size:.78rem}
+#mini.flat #miniHalt{top:max(4px,env(safe-area-inset-top));width:42px;height:42px}
+#mini.flat.ready h2{top:calc(var(--band) + var(--tall)*.03);font-size:clamp(20px,calc(var(--tall)*.12),64px)}
+#mini.flat.ready h2 br{display:none}
+#mini.flat.ready .how{top:calc(var(--band) + var(--tall)*.175);font-size:clamp(.72rem,calc(var(--tall)*.043),1.1rem);line-height:1.5;color:#1b1210;font-weight:600}
+#mini.flat.ready .how b{display:inline;margin-right:1em;color:#74271f;font-size:1.05em}
+#mini.flat .plate{top:52%}
+#track:has(#mini:not([hidden])):has(#racePanel) #sound{left:auto;right:max(13px,env(safe-area-inset-right))}
+#track:has(#mini.flat:not([hidden])):has(#racePanel) #sound{top:max(4px,env(safe-area-inset-top))}
+#track:has(#mini:not([hidden])):has(#racePanel) #sound.lost::after{left:auto;right:calc(100% + 8px)}
+@media(max-width:700px){#mini.flat #miniBest{display:none}}
+@media(max-height:480px){#mini .plate{padding:9px 16px 4px}#mini .plate h2{font-size:1.6rem}#mini .plate .primary{height:44px}#mini .plate .sub{height:38px}}
+@media(prefers-reduced-motion:reduce){#mini,#miniNote{transition:none}#mini .tap span,#mini .plate{animation:none}}
 /* Lines of the closing scenes break after a comma, not inside a name. */
 #sceneLine{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}

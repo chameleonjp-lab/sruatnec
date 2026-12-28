@@ -17,7 +17,7 @@ import {sparks} from '../world/sparks.js'
 import {patch} from '../world/carrots.js'
 import {frieze} from '../story/frieze.js'
 import {lament,lamentCamera,lamentCaption,gloom,score,nightAt,cut,over} from '../actors/lament.js'
-export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{},sound=silent,story=()=>{}){
+export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{},sound=silent,story=()=>{},mini=()=>{}){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.13,135)
  const showAhead=arena(scene,renderer.soft)
  const people=stands(scene,renderer.soft),witness=watch()
@@ -114,13 +114,13 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   renderer.warm?.(subjects[0].mesh);sound.music('song',.6)
   const figures=coats.map(([name],i)=>'<button type="button" data-coat="'+i+'" aria-label="'+name+'" aria-pressed="'+(i===selected)+'"></button>').join('')
   sheet.hidden=false;sheet.className='start'
-  sheet.innerHTML='<header class="mast"><div class="crest"><img src="./assets/images/mark.svg" alt=""><span>RUATNEC</span></div><h1>スロウケンタ</h1><p>優勝して、馬と人間に戻ろう。</p></header>'+
+  sheet.innerHTML='<header class="mast"><div class="crest"><img src="./assets/images/mark.svg" alt=""><span>RUATNEC</span></div><h1>スロウタンケ</h1><p>優勝して、馬と人間に戻ろう。</p></header>'+
    '<section class="panel gridMenu"><h2>神殿の障害物レース</h2>'+
    '<div class="courseInfo"><b>'+metres+'</b><i></i><span>障害 '+total+' 種</span><i></i><span>6 匹</span></div>'+
    '<div class="frieze"><canvas id="coatBand" aria-hidden="true"></canvas><div id="pickCoat" role="group" aria-label="毛色を選ぶ">'+figures+'</div></div>'+
    '<div class="chosen"><small>あなたの毛色</small><strong id="coatName" aria-live="polite">'+coats[selected][0]+'</strong></div>'+
    '<p>柵はジャンプ、×印の壁は左右でよけます。<br>体当たりと頭突きは、いつでも出せます。</p>'+
-   '<button id="begin" class="primary">'+icon('flag')+'レース開始</button>'+
+   '<div class="starts"><button id="begin" class="primary">'+icon('flag')+'レース開始</button><button id="mini-game" class="second">'+icon('leap')+'ミニゲーム</button></div>'+
    '<div class="links"><button class="sub" id="testRun">'+metres+' 自動走行</button><button id="how" class="sub" aria-haspopup="dialog">遊び方</button><button id="story" class="sub">物語を見る</button></div></section>'
   const options=sheet.querySelectorAll?.('[data-coat]')||[]
   for(const button of options)button.onclick=()=>{
@@ -135,9 +135,10 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   $('#how').onclick=()=>{const g=$('#guide');g.showModal();g.scrollTop=0}
   $('#testRun').onclick=()=>startRace(true)
   $('#story').onclick=()=>story()
+  $('#mini-game').onclick=()=>mini()
   if(interrupted){
    const msg=document.createElement('small');msg.className='fps';msg.textContent=interrupted
-   $('#begin').before(msg);interrupted=''
+   $('.starts').before(msg);interrupted=''
   }
  }
  function startRace(auto=false){

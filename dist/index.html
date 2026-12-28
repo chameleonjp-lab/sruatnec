@@ -4,21 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101c1d">
-<title>スロウケンタ ｜ 神殿の障害物レース</title>
-<meta name="description" content="人間の脚で800 m。6匹のスロウケンタが50種類の障害を越え、元の姿を目指します。">
+<title>スロウタンケ ｜ 神殿の障害物レース</title>
+<meta name="description" content="人間の脚で800 m。6匹のスロウタンケが50種類の障害を越え、元の姿を目指します。">
 <link rel="canonical" href="https://chameleonjp.com/sruatnec/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="スロウケンタ ｜ 神殿の障害物レース">
+<meta property="og:title" content="スロウタンケ ｜ 神殿の障害物レース">
 <meta property="og:description" content="人間の脚で800 m。6匹で50種類の障害を越え、優勝して馬と人間に戻ろう。">
 <meta property="og:url" content="https://chameleonjp.com/sruatnec/">
 <meta property="og:image" content="https://chameleonjp.com/sruatnec/assets/images/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="馬の頭と人間の脚をもつスロウケンタが神殿のコースを走る様子">
+<meta property="og:image:alt" content="馬の頭と人間の脚をもつスロウタンケが神殿のコースを走る様子">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./assets/images/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/race.css?v=20261228d">
+<link rel="stylesheet" href="./css/race.css?v=20261228e">
 <link rel="preload" as="image" href="./assets/images/olympia.png">
 </head>
 <body>
@@ -50,6 +50,7 @@
    <dt>頭突きと体当たり</dt><dd>頭突きは前か横の相手を減速させ、体当たりは隣の相手を押します。ボタンはいつでも押せます。光っている時は、相手に届く距離です。跳んでいる間に押すと、着地してすぐに出します。</dd>
   </dl>
   <p>「自動走行」では操作を任せて観戦できます。自己ベストは更新されません。</p>
+  <p>「ミニゲーム」は、横に走り続ける短いゲームです。押すとジャンプし、長く押すと高く跳びます。一度でもぶつかるか落ちると終わりで、走った距離を競います。</p>
   <p class="keys">キーボード　← → で移動、スペースでジャンプ、J で頭突き、X で体当たり、Esc で一時停止。</p>
   <button class="primary" autofocus>出走画面へ</button>
  </form>
@@ -59,53 +60,56 @@
 <script type="importmap">
 {
  "imports": {
-  "./js/actors/actor.js": "./js/actors/actor.js?v=20261228d",
-  "./js/actors/celebrate.js": "./js/actors/celebrate.js?v=20261228d",
-  "./js/actors/atelier.js": "./js/actors/atelier.js?v=20261228d",
-  "./js/actors/staff.js": "./js/actors/staff.js?v=20261228d",
-  "./js/actors/palace.js": "./js/actors/palace.js?v=20261228d",
-  "./js/actors/lament.js": "./js/actors/lament.js?v=20261228d",
-  "./js/actors/motion.js": "./js/actors/motion.js?v=20261228d",
-  "./js/actors/steps.js": "./js/actors/steps.js?v=20261228d",
-  "./js/audio/sound.js": "./js/audio/sound.js?v=20261228d",
-  "./js/main.js": "./js/main.js?v=20261228d",
-  "./js/navigation.js": "./js/navigation.js?v=20261228d",
-  "./js/race/carrots.js": "./js/race/carrots.js?v=20261228d",
-  "./js/race/clearance.js": "./js/race/clearance.js?v=20261228d",
-  "./js/race/crossing.js": "./js/race/crossing.js?v=20261228d",
-  "./js/race/diagnostic.js": "./js/race/diagnostic.js?v=20261228d",
-  "./js/race/forehead.js": "./js/race/forehead.js?v=20261228d",
-  "./js/race/meet.js": "./js/race/meet.js?v=20261228d",
-  "./js/race/pace.js": "./js/race/pace.js?v=20261228d",
-  "./js/race/race.js": "./js/race/race.js?v=20261228d",
-  "./js/race/reactions.js": "./js/race/reactions.js?v=20261228d",
-  "./js/race/strategy.js": "./js/race/strategy.js?v=20261228d",
-  "./js/render/clock.js": "./js/render/clock.js?v=20261228d",
-  "./js/render/ease.js": "./js/render/ease.js?v=20261228d",
-  "./js/render/fast.js": "./js/render/fast.js?v=20261228d",
-  "./js/render/kernels.js": "./js/render/kernels.js?v=20261228d",
-  "./js/render/software.js": "./js/render/software.js?v=20261228d",
-  "./js/story/figures.js": "./js/story/figures.js?v=20261228d",
-  "./js/story/frieze.js": "./js/story/frieze.js?v=20261228d",
-  "./js/story/pictures.js": "./js/story/pictures.js?v=20261228d",
-  "./js/story/puppet.js": "./js/story/puppet.js?v=20261228d",
-  "./js/story/tale.js": "./js/story/tale.js?v=20261228d",
-  "./js/touch.js": "./js/touch.js?v=20261228d",
-  "./js/ui.js": "./js/ui.js?v=20261228d",
-  "./js/world/arena.js": "./js/world/arena.js?v=20261228d",
-  "./js/world/carrots.js": "./js/world/carrots.js?v=20261228d",
-  "./js/world/circuit.js": "./js/world/circuit.js?v=20261228d",
-  "./js/world/clip.js": "./js/world/clip.js?v=20261228d",
-  "./js/world/life.js": "./js/world/life.js?v=20261228d",
-  "./js/world/mood.js": "./js/world/mood.js?v=20261228d",
-  "./js/world/obstacles.js": "./js/world/obstacles.js?v=20261228d",
-  "./js/world/scenery.js": "./js/world/scenery.js?v=20261228d",
-  "./js/world/sky.js": "./js/world/sky.js?v=20261228d",
-  "./js/world/sparks.js": "./js/world/sparks.js?v=20261228d",
-  "./js/world/stands.js": "./js/world/stands.js?v=20261228d",
-  "./js/world/surface.js": "./js/world/surface.js?v=20261228d"
+  "./js/actors/actor.js": "./js/actors/actor.js?v=20261228e",
+  "./js/actors/celebrate.js": "./js/actors/celebrate.js?v=20261228e",
+  "./js/actors/atelier.js": "./js/actors/atelier.js?v=20261228e",
+  "./js/actors/staff.js": "./js/actors/staff.js?v=20261228e",
+  "./js/actors/palace.js": "./js/actors/palace.js?v=20261228e",
+  "./js/actors/lament.js": "./js/actors/lament.js?v=20261228e",
+  "./js/actors/motion.js": "./js/actors/motion.js?v=20261228e",
+  "./js/actors/steps.js": "./js/actors/steps.js?v=20261228e",
+  "./js/audio/sound.js": "./js/audio/sound.js?v=20261228e",
+  "./js/main.js": "./js/main.js?v=20261228e",
+  "./js/mini/picture.js": "./js/mini/picture.js?v=20261228e",
+  "./js/mini/play.js": "./js/mini/play.js?v=20261228e",
+  "./js/mini/run.js": "./js/mini/run.js?v=20261228e",
+  "./js/navigation.js": "./js/navigation.js?v=20261228e",
+  "./js/race/carrots.js": "./js/race/carrots.js?v=20261228e",
+  "./js/race/clearance.js": "./js/race/clearance.js?v=20261228e",
+  "./js/race/crossing.js": "./js/race/crossing.js?v=20261228e",
+  "./js/race/diagnostic.js": "./js/race/diagnostic.js?v=20261228e",
+  "./js/race/forehead.js": "./js/race/forehead.js?v=20261228e",
+  "./js/race/meet.js": "./js/race/meet.js?v=20261228e",
+  "./js/race/pace.js": "./js/race/pace.js?v=20261228e",
+  "./js/race/race.js": "./js/race/race.js?v=20261228e",
+  "./js/race/reactions.js": "./js/race/reactions.js?v=20261228e",
+  "./js/race/strategy.js": "./js/race/strategy.js?v=20261228e",
+  "./js/render/clock.js": "./js/render/clock.js?v=20261228e",
+  "./js/render/ease.js": "./js/render/ease.js?v=20261228e",
+  "./js/render/fast.js": "./js/render/fast.js?v=20261228e",
+  "./js/render/kernels.js": "./js/render/kernels.js?v=20261228e",
+  "./js/render/software.js": "./js/render/software.js?v=20261228e",
+  "./js/story/figures.js": "./js/story/figures.js?v=20261228e",
+  "./js/story/frieze.js": "./js/story/frieze.js?v=20261228e",
+  "./js/story/pictures.js": "./js/story/pictures.js?v=20261228e",
+  "./js/story/puppet.js": "./js/story/puppet.js?v=20261228e",
+  "./js/story/tale.js": "./js/story/tale.js?v=20261228e",
+  "./js/touch.js": "./js/touch.js?v=20261228e",
+  "./js/ui.js": "./js/ui.js?v=20261228e",
+  "./js/world/arena.js": "./js/world/arena.js?v=20261228e",
+  "./js/world/carrots.js": "./js/world/carrots.js?v=20261228e",
+  "./js/world/circuit.js": "./js/world/circuit.js?v=20261228e",
+  "./js/world/clip.js": "./js/world/clip.js?v=20261228e",
+  "./js/world/life.js": "./js/world/life.js?v=20261228e",
+  "./js/world/mood.js": "./js/world/mood.js?v=20261228e",
+  "./js/world/obstacles.js": "./js/world/obstacles.js?v=20261228e",
+  "./js/world/scenery.js": "./js/world/scenery.js?v=20261228e",
+  "./js/world/sky.js": "./js/world/sky.js?v=20261228e",
+  "./js/world/sparks.js": "./js/world/sparks.js?v=20261228e",
+  "./js/world/stands.js": "./js/world/stands.js?v=20261228e",
+  "./js/world/surface.js": "./js/world/surface.js?v=20261228e"
  }
 }
 </script>
-<script type="module" src="./js/main.js?v=20261228d"></script>
+<script type="module" src="./js/main.js?v=20261228e"></script>
 <div id="lost" hidden role="alert"><p>3D描画が一時停止しました。復旧を待っています。</p><button class="primary" onclick="location.reload()">再読み込み</button></div></body></html>

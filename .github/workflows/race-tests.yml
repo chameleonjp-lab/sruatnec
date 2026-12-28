@@ -40,7 +40,7 @@ jobs:
       - run: xvfb-run -a node tests/iphone-safari.mjs --webkit
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: af83dbfea4036463a4ae98e9e766b24202d3327f
+          ref: ac441bf6f1aafee9bae39c660710b6bfb2df7199
           persist-credentials: false
           path: reference
       - name: Compare the previous release with the same drawing resolution on the same runner

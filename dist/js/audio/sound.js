@@ -70,7 +70,7 @@ for(let i=1;i<12;i++)mix['tale'+i]=[1,'voice']
 // Takes that alternate, so that no two in a row are the same recording.
 const takes={step:4,snort:2}
 // Scenes with sounds of their own, fetched when the scene comes near.
-const scenes={end:['hooray','laugh','hush','pant','lament','sob','king2','king3','king6','promise','why','home','free','victory','dirge'],tale:['tale1','tale2','tale3','tale4','tale5','tale6','tale7','tale8','tale9','tale10','tale11','lyre','drum']}
+const scenes={end:['hooray','laugh','hush','pant','lament','sob','king2','king3','king6','promise','why','home','free','victory','dirge'],tale:['tale1','tale2','tale3','tale4','tale5','tale6','tale7','tale8','tale9','tale10','tale11','lyre','drum'],mini:['laugh']}
 const late=new Set(Object.values(scenes).flat())
 // Music: seconds until it repeats, 0 for once. The files carry a quarter of a
 // second more at both ends, so the seam lies inside whatever a decoder trims.
