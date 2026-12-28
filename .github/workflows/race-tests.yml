@@ -17,3 +17,11 @@ jobs:
           persist-credentials: false
       - run: npm install --no-audit --no-fund --ignore-scripts
       - run: npm test
+  safari:
+    runs-on: macos-26
+    timeout-minutes: 13
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: node tests/iphone-safari.mjs

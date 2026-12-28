@@ -1,6 +1,7 @@
 // Optional sound. The race never waits for it and never reads it back.
 // Effects and horses are written by tools/sounds.mjs, human voices by
 // tools/voices.py, the music by tools/music.py.
+const revision=new URL(import.meta.url).search
 const files={
  step1:new URL('../../assets/sounds/step1.wav',import.meta.url).href,
  step2:new URL('../../assets/sounds/step2.wav',import.meta.url).href,
@@ -84,7 +85,7 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
  let lost=false,worn=false,asleep=false,checked=0,clockWas=0
  try{muted=localStorage.getItem(KEY)==='0'}catch{}
  // Bytes may arrive before the first tap, the context may not exist yet.
- function preload(){for(const k in files)if(wanted.has(k)||!late.has(k))raw[k]??=get(files[k]).catch(()=>{delete raw[k];return null})}
+ function preload(){for(const k in files)if(wanted.has(k)||!late.has(k))raw[k]??=get(files[k]+revision).catch(()=>{delete raw[k];return null})}
  async function decode(){
   const target=ctx
   preload()

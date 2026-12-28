@@ -16,7 +16,9 @@ export function coarseness(depth,scale,before=0){
  for(let i=0;i<far.length;i++)if(depth>0&&far[i][1]*scale/depth<(before>i?.53:.5))level=i+1
  return level
 }
-const binary=(url,length)=>fetch(url.href,{signal:active.signal}).then(res=>res.ok?res.arrayBuffer():null)
+// Keep the mesh and both index buffers on the same release as the rig.
+const revision=new URL(import.meta.url).search
+const binary=(url,length)=>fetch(url.href+revision,{signal:active.signal}).then(res=>res.ok?res.arrayBuffer():null)
  .then(buffer=>buffer&&buffer.byteLength===length&&!active.signal.aborted?buffer:null).catch(()=>null)
 export function loadDrawOrder(){
  // Optional precomputed permutation, validated against all 73,484 faces in
@@ -40,7 +42,7 @@ export function releaseActors(){
  loads.clear();bodies.clear();raceIndex=null;farIndex=[]
 }
 async function decode(type){
- const res=await fetch(new URL('../../assets/models/'+type+'.glb',import.meta.url).href,{signal:active.signal})
+ const res=await fetch(new URL('../../assets/models/'+type+'.glb',import.meta.url).href+revision,{signal:active.signal})
  if(!res.ok)throw Error(type+' model')
  const bytes=await res.arrayBuffer()
  if(active.signal.aborted)throw Error('Closed')

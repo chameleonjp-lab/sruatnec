@@ -1,0 +1,101 @@
+// A local-only runner for Safari in an installed Xcode simulator.
+// Serve the actual dist tree. Inject the test driver into the entry document in
+// memory only. There is no test endpoint, score submission or hook in dist.
+import {execFileSync} from 'node:child_process'
+import {createServer} from 'node:http'
+import {readFileSync} from 'node:fs'
+import {extname,resolve,sep} from 'node:path'
+const sim=(...args)=>execFileSync('xcrun',['simctl',...args],{encoding:'utf8',timeout:150000})
+const {devices}=JSON.parse(sim('list','devices','available','-j'))
+const match=Object.entries(devices).filter(([os])=>os.includes('.iOS-'))
+ .sort(([a],[b])=>b.localeCompare(a,'en',{numeric:true}))
+ .map(([os,list])=>[os,list.find(d=>d.name==='iPhone 17 Pro')]).find(([,d])=>d)
+if(!match)throw Error('No iPhone 17 Pro simulator')
+const [os,device]=match
+console.log(device.name,os)
+if(device.state!=='Booted')sim('boot',device.udid)
+sim('bootstatus',device.udid)
+const root=resolve('dist')
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.glb':'model/gltf-binary','.wasm':'application/wasm','.mp3':'audio/mpeg','.wav':'audio/wav','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png'}
+function driver(){
+ const $=sel=>document.querySelector(sel)
+ const log=(kind,detail)=>fetch('/report',{method:'POST',body:JSON.stringify({kind,detail})})
+ const fail=msg=>log('fail',String(msg))
+ addEventListener('error',e=>{if(e.message)fail(e.message+' '+e.filename+':'+e.lineno)})
+ addEventListener('unhandledrejection',e=>fail(e.reason))
+ log('opening',[navigator.userAgent,innerWidth,innerHeight,devicePixelRatio])
+ let started=false,paused=false,replayed=false,sector=0,last='',distance=0
+ const startTime=performance.now()
+ const timer=setInterval(()=>{
+  if(!$('#lost').hidden){clearInterval(timer);return fail('WebGL context lost')}
+  if(!started){
+   if(performance.now()-startTime>90000){clearInterval(timer);return fail('Start timeout: '+$('#loading').textContent)}
+   if(!$('#testRun')||!$('#loading').hidden)return
+   const canvas=$('#canvas')
+   log('start',[canvas.width,canvas.height,document.documentElement.className])
+   started=true;$('#testRun').click();return
+  }
+  const d=parseInt($('#length').textContent,10)
+  if(!Number.isFinite(d)||d<distance){clearInterval(timer);return fail('Unexpected distance '+d)}
+  distance=d
+  if(d>=sector*80){log('course',[d,$('#passed').textContent,$('#place').textContent]);sector++}
+  if(!paused&&d>=238&&d<800){
+   paused=true;$('#pauseRace').click()
+   if(!$('#again')){clearInterval(timer);return fail('Could not pause')}
+   const before=$('#length').textContent
+   setTimeout(()=>{
+    if(before!==$('#length').textContent)return fail('Moved during pause')
+    $('#begin').click();log('resume',before)
+   },500)
+  }
+  if(!$('#sceneLine')||!$('#againFilm')||$('#againFilm').disabled)return
+  const line=$('#sceneLine').textContent
+  if(line!==last){last=line;log('scene',line)}
+  if(!line.includes('戻りました'))return
+  const metrics=$('#racePanel .fps')?.innerText
+  const summary=$('#racePanel .counts')?.textContent
+  if(distance!==800||!paused||!summary?.includes('50 / 50')||!metrics||!$('#reveal').hidden){
+   clearInterval(timer);return fail(JSON.stringify({distance,paused,summary,metrics}))
+  }
+  if(!replayed){log('result',[summary,metrics]);replayed=true;$('#againFilm').click();last='';return}
+  clearInterval(timer);$('#back').click()
+  if(!$('#testRun')||!$('#reveal').hidden)return fail('Could not return to start')
+  log('pass','800 m, pause, all 50 obstacles, ending, replay and return')
+ },250)
+}
+let timeout,opened=false
+const server=createServer((req,res)=>{
+ const pathname=new URL(req.url,'http://localhost').pathname
+ if(req.method==='POST'&&pathname==='/report'){
+  let msg=''
+  req.on('data',chunk=>{if(msg.length<4096)msg+=chunk})
+  req.on('end',()=>{
+   res.end('ok')
+   const data=JSON.parse(msg)
+   console.log('Safari',JSON.stringify(data))
+   if(data.kind==='pass'||data.kind==='fail')finish(data.kind==='pass'?0:1)
+  })
+  return
+ }
+ if(!pathname.startsWith('/sruatnec/')){res.writeHead(404);res.end();return}
+ const path=resolve(root,pathname.slice('/sruatnec/'.length)||'index.html')
+ if(!path.startsWith(root+sep)){res.writeHead(404);res.end();return}
+ try{
+  let body=readFileSync(path)
+  if(path.endsWith('/index.html')){
+   if(opened){console.error('Unexpected reload');return finish(1)}
+   opened=true
+   body=body.toString().replace('</body>','<script>('+driver.toString()+')()</script></body>')
+  }
+  res.setHeader('Content-Type',mime[extname(path)]||'application/octet-stream')
+  res.end(body)
+ }catch{console.error('Missing',pathname);res.writeHead(404);res.end()}
+})
+function finish(code){
+ clearTimeout(timeout);server.close();server.closeAllConnections();process.exitCode=code
+}
+server.listen(0,'127.0.0.1',()=>{
+ const url='http://127.0.0.1:'+server.address().port+'/sruatnec/#coat-2'
+ timeout=setTimeout(()=>{console.error('Timed out in Safari',opened);finish(1)},480000)
+ sim('openurl',device.udid,url)
+})

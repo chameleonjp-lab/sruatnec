@@ -9,7 +9,8 @@ import {createSound} from './audio/sound.js'
 import {createTale} from './story/tale.js'
 import {guardBack,guardTouch} from './touch.js'
 applyIcons()
-const ease=makeEase()
+// Keep the full starting resolution throughout the race and both endings.
+const ease=makeEase({steps:[1]})
 const sound=createSound({changed:()=>paintSound()}),toggle=$('#sound')
 function paintSound(){
  toggle.innerHTML=icon(sound.muted?'mute':'sound')
