@@ -9,7 +9,7 @@ export function guardTouch(page,view,now=()=>performance.now()){
  const stop=e=>{if(e.cancelable!==false)e.preventDefault()}
  function start(e){
   // The driving buttons work on pointer events and never need the browser.
-  const drive=e.target.closest?.('#gameButtons')
+  const drive=e.target.closest?.('#gameButtons,#miniPlay')
   let side=false;for(const t of e.changedTouches)side||=t.clientX<EDGE||t.clientX>view.innerWidth-EDGE
   if(!drive&&!side&&e.touches.length<2&&now()-last>AGAIN)return
   stop(e)

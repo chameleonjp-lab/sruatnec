@@ -16,7 +16,7 @@ export const verdict=rank=>rank===2?'2位か。惜しかったな':rank<6?'1位�
 export const nightAt=t=>t<cut?0:.62+.38*up(t,touch,fall+.8)
 export function lamentCaption(t,rank,name){
  return t<WIN?name+'が、1位になった':t<2.4?name+'は、元の姿に戻った':t<cut?'王様「'+verdict(rank)+'」'
-  :t<fall+.3?'元に戻れなかった、ケンタウロスとスロウケンタ':t<fall+3.3?'ケンタウロス「どうして、戻れないんだ……」':t<embrace+1.1?'スロウケンタ「ヒィィン……」':t<rise+3.2?'ケンタウロス「元の姿に、戻りたい……」':'まだ、元の姿には戻れない'
+  :t<fall+.3?'元に戻れなかった、ケンタウロスとスロウタンケ':t<fall+3.3?'ケンタウロス「どうして、戻れないんだ……」':t<embrace+1.1?'スロウタンケ「ヒィィン……」':t<rise+3.2?'ケンタウロス「元の姿に、戻りたい……」':'まだ、元の姿には戻れない'
 }
 // Sounds of the scene, each given once: when, what, how loud. The public of a
 // second place sighs, that of a sixth laughs. A name of music starts the music.

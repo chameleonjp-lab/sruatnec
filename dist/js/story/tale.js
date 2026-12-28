@@ -14,8 +14,8 @@ export function createTale({host=document.querySelector('#track'),sound=silent,c
  function remember(){seen=true;try{localStorage.setItem(KEY,'1')}catch{}}
  function build(){
   root=document.createElement('section');root.id='tale';root.hidden=true;root.tabIndex=-1
-  root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','スロウケンタの物語')
-  root.innerHTML='<canvas aria-hidden="true"></canvas><header class="taleName"><small>RUATNEC</small><h1>スロウケンタ</h1><p>人と馬、余った半分どうしの物語</p></header><p id="taleLine" aria-live="polite"><b></b><span></span></p><div id="taleKeys"><div id="taleDots" aria-hidden="true">'+'<i></i>'.repeat(pictures.length)+'<span>押すと次へ</span></div><button id="taleGo" class="primary">はじめる</button><button id="taleSkip" class="sub">とばす</button></div>'
+  root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','スロウタンケの物語')
+  root.innerHTML='<canvas aria-hidden="true"></canvas><header class="taleName"><small>RUATNEC</small><h1>スロウタンケ</h1><p>人と馬、余った半分どうしの物語</p></header><p id="taleLine" aria-live="polite"><b></b><span></span></p><div id="taleKeys"><div id="taleDots" aria-hidden="true">'+'<i></i>'.repeat(pictures.length)+'<span>押すと次へ</span></div><button id="taleGo" class="primary">はじめる</button><button id="taleSkip" class="sub">とばす</button></div>'
   host.append(root)
   const get=s=>root.querySelector(s);canvas=get('canvas');g=canvas.getContext('2d',{alpha:false});said=get('#taleLine');dots=[...root.querySelectorAll('#taleDots i')];go=get('#taleGo');skip=get('#taleSkip')
   go.onclick=e=>{e.stopPropagation();begin()};skip.onclick=e=>{e.stopPropagation();close()}
