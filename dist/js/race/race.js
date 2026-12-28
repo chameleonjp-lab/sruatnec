@@ -120,7 +120,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    '<div class="frieze"><canvas id="coatBand" aria-hidden="true"></canvas><div id="pickCoat" role="group" aria-label="毛色を選ぶ">'+figures+'</div></div>'+
    '<div class="chosen"><small>あなたの毛色</small><strong id="coatName" aria-live="polite">'+coats[selected][0]+'</strong></div>'+
    '<p>柵はジャンプ、×印の壁は左右でよけます。<br>体当たりと頭突きは、いつでも出せます。</p>'+
-   '<div class="starts"><button id="begin" class="primary">'+icon('flag')+'レース開始</button><button id="mini-game" class="second">'+icon('leap')+'<span><small>ミニゲーム</small>壺の絵で跳ぶ</span></button></div>'+
+   '<div class="starts"><button id="begin" class="primary">'+icon('flag')+'レース開始</button><button id="mini-game" class="second">'+icon('leap')+'ミニゲーム</button></div>'+
    '<div class="links"><button class="sub" id="testRun">'+metres+' 自動走行</button><button id="how" class="sub" aria-haspopup="dialog">遊び方</button><button id="story" class="sub">物語を見る</button></div></section>'
   const options=sheet.querySelectorAll?.('[data-coat]')||[]
   for(const button of options)button.onclick=()=>{
