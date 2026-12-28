@@ -65,23 +65,31 @@ function figure({box,col,bush},x,y,d,robe){
  col(robe,x,y+.55,d,.78,1.1,.66);bush(robe,x,y+1.12,d,.66,.52,.5);bush(skin,x,y+1.62,d,.36,.42,.38)
  for(const q of [-1,1])col(robe,x+q*.4,y+.95,d-.16,.2,.62,.2,q*.35,.5)
 }
-// The King and the Wizard watch from the top of the finish gate.
+// The King and the Wizard sit low behind the finish line, eye to eye with the
+// runners who come towards them. The tip of the staff is where the light starts.
+export const seat={y:1.24,d:LENGTH+6,tip:[1.78,3.86,LENGTH+5.7]}
 export function royalBox(P){
- const {box,col,bush}=P,d=LENGTH+.1,y=5.06
- box(0x7c2a2f,0,y+.06,d,4.5,.14,1.7);box(gold,0,y+.04,d-.86,4.6,.2,.08)
- for(let i=0;i<10;i++)col(ivory,-2.07+i*.46,y+.38,d-.78,.13,.5,.13)
- box(gold,0,y+.67,d-.78,4.5,.1,.17)
- for(const q of [-1,1])for(const e of [-.72,.72])col(gold,q*2.12,y+1.75,d+e,.11,3.4,.11)
- box(0x8f2f33,0,y+3.52,d,4.9,.18,2,0);box(0xa93b3a,0,y+3.8,d,3.7,.42,1.4);bush(gold,0,y+4.2,d,.34,.4,.34)
- for(let i=0;i<11;i++)box(i%2?gold:0x8f2f33,-2.2+i*.44,y+3.27,d-1,.42,.38,.07)
+ const {box,col,bush}=P,{y,d}=seat,king=-.86,wizard=1.18
+ // Steps with a carpet lead up to a platform of stone.
+ for(let i=0;i<4;i++){box(i%2?0xd9c79f:ivory,0,.13+i*.13,d-2.7+i*.34,2.5,.26+i*.26,.36);box(0x8f2f33,0,.27+i*.26,d-2.7+i*.34,1.3,.02,.37)}
+ box(stone,0,.55,d,5.5,1.1,2.7);box(ivory,0,1.13,d,5.7,.1,2.9);box(0x7c2a2f,0,y-.03,d,4.9,.06,2.4)
+ for(const q of [-1,1]){
+  for(let i=0;i<4;i++)box(gold,q*(1.55+i*.34),.62,d-1.38,.2,.2,.05,PI/4)
+  for(let i=0;i<4;i++)col(ivory,q*(1.42+i*.42),y+.3,d-1.2,.13,.5,.13)
+  box(gold,q*2.05,y+.58,d-1.2,1.5,.09,.17)
+  for(const e of [-1.05,1.05]){col(gold,q*2.6,y+1.62,d+e,.12,3.2,.12)}
+  brazier(P,q*3.3,d-1.1,.3)
+ }
+ box(0x8f2f33,0,y+3.3,d,5.7,.18,2.7,0);box(0xa93b3a,0,y+3.58,d,4.3,.42,1.9);bush(gold,0,y+3.98,d,.34,.4,.34)
+ for(let i=0;i<13;i++)box(i%2?gold:0x8f2f33,-2.64+i*.44,y+3.06,d-1.36,.42,.38,.07)
  // Throne, King, crown.
- box(0x6a1f28,-.72,y+1.45,d+.48,1.2,2.4,.18);box(gold,-.72,y+2.72,d+.48,1.3,.16,.24);bush(gold,-.72,y+2.95,d+.48,.3,.36,.24)
- figure(P,-.72,y+.3,d,0x7a3f86);box(ivory,-.72,y+1.05,d-.36,.2,1,.06);bush(0xf1e8d6,-.72,y+1.5,d-.2,.36,.52,.24);for(const q of [-1,1]){box(0x2a1c18,-.72+q*.085,y+1.96,d-.215,.05,.055,.04);box(0xf1e8d6,-.72+q*.09,y+2.02,d-.22,.1,.03,.04)}
- col(gold,-.72,y+2.17,d,.46,.14,.46);for(let i=0;i<5;i++)box(gold,-.72+.2*sin(i*1.257),y+2.31,d-.2*cos(i*1.257),.09,.26,.09)
+ box(0x6a1f28,king,y+1.35,d+.48,1.2,2.4,.18);box(gold,king,y+2.6,d+.48,1.3,.16,.24);bush(gold,king,y+2.8,d+.48,.3,.3,.24)
+ figure(P,king,y,d,0x7a3f86);box(ivory,king,y+.75,d-.36,.2,1,.06);bush(0xf1e8d6,king,y+1.2,d-.2,.36,.52,.24);for(const q of [-1,1]){box(0x2a1c18,king+q*.085,y+1.66,d-.215,.05,.055,.04);box(0xf1e8d6,king+q*.09,y+1.72,d-.22,.1,.03,.04)}
+ col(gold,king,y+1.87,d,.46,.14,.46);for(let i=0;i<5;i++)box(gold,king+.2*sin(i*1.257),y+2.01,d-.2*cos(i*1.257),.09,.26,.09)
  // Wizard with a pointed hat and the staff that does all the harm.
- figure(P,.92,y+.3,d,0x274b78);bush(0xe9ecec,.92,y+1.4,d-.2,.32,.7,.2);for(const q of [-1,1])box(0x1d2430,.92+q*.085,y+1.95,d-.215,.05,.05,.04)
- col(0x1c355a,.92,y+2.12,d,.86,.07,.86);for(let i=0;i<4;i++)col(0x274b78,.92+i*i*.022,y+2.28+i*.24,d,.44-i*.105,.27,.44-i*.105)
- box(0x6b4a2c,1.5,y+1.35,d-.3,.08,2.3,.08);bush(0x9ff3e4,1.5,y+2.62,d-.3,.34,.4,.34)
+ figure(P,wizard,y,d,0x274b78);bush(0xe9ecec,wizard,y+1.1,d-.2,.32,.7,.2);for(const q of [-1,1])box(0x1d2430,wizard+q*.085,y+1.65,d-.215,.05,.05,.04)
+ col(0x1c355a,wizard,y+1.82,d,.86,.07,.86);for(let i=0;i<4;i++)col(0x274b78,wizard+i*i*.022,y+1.98+i*.24,d,.44-i*.105,.27,.44-i*.105)
+ box(0x6b4a2c,seat.tip[0],y+1.2,d-.3,.08,2.4,.08);bush(0x9ff3e4,...seat.tip,.34,.4,.34)
 }
 // Entrance of a section, tall enough for the camera to pass below.
 export function gateway({box,col,bush},d,zone){

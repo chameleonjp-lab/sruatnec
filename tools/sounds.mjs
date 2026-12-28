@@ -1,4 +1,5 @@
-// Writes every sound of the race from arithmetic alone. No recording and no
+// Writes the effects and the calls of the horses from arithmetic alone. Human
+// voices come from voices.py, the music from music.py. No recording and no
 // third-party sample is involved. Run from the project root:
 //   node tools/sounds.mjs
 // Any file can later be replaced by a recording with the same name.
@@ -30,7 +31,7 @@ function save(name,x,peak,every=1){
  const RATE_=RATE/every
  // Finish on silence, then fix the level of the loudest sample.
  const tail=Math.round(.006*RATE);let top=0
- if(!name.startsWith('crowd'))for(let i=0;i<tail;i++)x[x.length-1-i]*=i/tail
+ for(let i=0;i<tail;i++)x[x.length-1-i]*=i/tail
  for(const v of x)top=max(top,abs(v))
  const b=Buffer.alloc(44+x.length*2)
  b.write('RIFF',0);b.writeUInt32LE(36+x.length*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22)
@@ -86,18 +87,24 @@ for(let k=0;k<4;k++){
  }
  save('splash',x,.8)
 }
-{ // Forehead against neck. Bone knock over a deep body blow.
- reseed(52);const x=make(.42)
- add(x,thump(.42,210,62,.105),1)
+{ // Forehead against neck. Bone knock over a deep body blow, harness and teeth.
+ reseed(52);const x=make(.5)
+ for(const [at,f] of [[.021,1480],[.047,1130],[.09,1720]])add(x,shape(band(hiss(1500),f,5),hit(.0008,.012)),.42,at)
+ add(x,thump(.42,430,175,.07),.62);add(x,thump(.42,210,70,.09),.4)
  add(x,thump(.12,620,390,.022),.62)
- add(x,shape(band(hiss(x.length),900,1.3),hit(.0008,.013)),.8)
- add(x,shape(band(hiss(x.length),260,.8),hit(.003,.05)),.5)
+ add(x,shape(band(hiss(x.length),900,1.1),hit(.0008,.02)),2.1)
+ add(x,shape(band(hiss(x.length),340,.8),hit(.003,.055)),1.9)
  save('butt',x,.95)
 }
-{ // Shoulder, softer and without the bone.
- reseed(53);const x=make(.26)
- add(x,thump(.26,140,72,.055),1);add(x,shape(band(hiss(x.length),520,.8),hit(.003,.032)),.8)
+{ // Shoulder: a broad, wet slap of hide on hide with the weight behind it.
+ reseed(53);const x=make(.36)
+ add(x,thump(.34,320,150,.055),.5);add(x,thump(.34,165,70,.07),.35);add(x,shape(band(hiss(x.length),560,.7),hit(.0022,.045)),2.5);add(x,shape(band(hiss(x.length),1500,.9),hit(.0012,.016)),1.2)
  save('shove',x,.8)
+}
+{ // Something heavy swung through the air.
+ reseed(55);const x=make(.34);let y=0,z=0
+ for(let i=0;i<x.length;i++){const u=i/x.length,k=1-exp(-2*PI*(350+1500*sin(u*PI)**2)/RATE);y+=(noise()-y)*k;z+=(y-z)*k*.25;x[i]=(y-z)*sin(u*PI)**2}
+ save('swing',x,.72)
 }
 { // A carrot between big teeth: one snap, then three wet chews.
  reseed(231);const x=make(.62)
@@ -139,58 +146,57 @@ function voice(x,at,len,pitch,from,to,gain,rough=.012,scale=1){
   x[(start+i)%x.length]+=s*e
  }
 }
-const pitchOf=()=>rnd()<.62?118+rnd()*75:205+rnd()*95
-function claps(x,count,gain){
- for(let j=0;j<count;j++){
-  const c=shape(band(hiss(700),900+rnd()*1500,1.5),hit(.0006,.005+rnd()*.004)),at=Math.round(rnd()*x.length)
-  for(let i=0;i<c.length;i++)x[(at+i)%x.length]+=c[i]*gain*(.35+rnd()*.65)
- }
-}
-{ // Six second loop. Everything wraps, so there is no seam to hide.
- reseed(20261);const x=make(6)
- for(let j=0;j<74;j++){
-  const base=pitchOf()*(1.05+rnd()*.35),v=['a','o','e'],a=vowels[v[floor(rnd()*3)]],b=vowels[v[floor(rnd()*3)]],up=rnd()*.22-.08
-  voice(x,rnd()*6,.6+rnd()*1.5,u=>base*(1+up*sin(u*PI)-.06*u),a,b,.16+.3*rnd()*rnd(),.02,base>200?1.14:1)
- }
- claps(x,430,.42)
- // Breath of a large space, also wrapped.
- const n=band(hiss(x.length+RATE),700,.45)
- for(let i=0;i<x.length;i++){const w=min(1,i/RATE);x[i]+=.38*(n[i]*sqrt(w)+(i<RATE?n[x.length+i]*sqrt(1-w):0))}
- save('crowd',x,.8)
-}
-{ // The whole stand gets up.
- reseed(7321);const x=make(2.9)
- for(let j=0;j<64;j++){
-  const base=pitchOf()*(1.25+rnd()*.3)
-  voice(x,rnd()*rnd()*.42,1.1+rnd()*1.15,u=>base*(.86+.28*sin(min(1,u*1.7)*PI*.62)-.16*u*u),vowels.o,vowels.a,.22+.3*rnd(),.03,base>240?1.14:1)
- }
- claps(x,260,.65)
- add(x,band(hiss(x.length),900,.5),.4)
- shape(x,t=>min(1,t/.13)*(t<.75?1:exp(-(t-.75)/.62))*min(1,(2.9-t)/.3))
- save('cheer',x,.86)
-}
-{ // Sympathy: down a third, mouths closing.
- reseed(5150);const x=make(1.75)
- for(let j=0;j<46;j++){
-  const base=pitchOf()*(1.02+rnd()*.2)
-  voice(x,rnd()*.16,1.05+rnd()*.42,u=>base*(1.05-.27*u*u*(3-2*u)),vowels.a,vowels.o,.22+.25*rnd(),.012,base>210?1.14:1)
- }
- add(x,band(hiss(x.length),600,.5),.22)
- shape(x,t=>min(1,t/.09)*min(1,(1.75-t)/.7))
- save('groan',x,.72)
-}
-{ // A short whinny, falling in steps with a fast flutter.
- reseed(888);const x=make(.86);let p=0,wob=0
- const rows=[[1050,260,1],[1900,320,.7],[3000,420,.35]]
+// The horse. Two sources sound at once in a whinny: the folds, low and rough,
+// and a whistle of the larynx far above them. Both pass the long head, whose
+// resonances lie close together. A flutter opens and closes the whole.
+//   low, high: pitch in hertz over the course of the call, 0 to 1
+//   lift: how loud the folds, the whistle and the breath are
+const muzzle=f=>{let g=.05;for(const [c,w,a] of [[420,150,.75],[820,190,1],[1330,240,.95],[1900,300,.6],[2700,420,.32]])g+=a/(1+((f-c)/w)**2);return g}
+const path=(...p)=>u=>{let i=0;while(i<p.length-2&&u>p[i+1][0])i++;const [a,x]=p[i],[b,y]=p[i+1],k=max(0,min(1,(u-a)/(b-a)));return x+(y-x)*k*k*(3-2*k)}
+function horse(len,{low,high,folds=.5,whistle=.7,breath=.25,rate=()=>10,depth=()=>.5,bend=.05,env,rough=.05}){
+ const x=make(len),air=band(hiss(x.length),1150,.45);let p=rnd()*6,q=rnd()*6,beat=0,wob=0,slow=0
  for(let i=0;i<x.length;i++){
-  const t=i/RATE,u=t/.86;if(i%40===0)wob+=(noise()-wob)*.5
-  const f=(880-430*u+120*sin(min(1,u*5)*PI*.5))*(1+.085*sin(2*PI*(12.5-3*u)*t)+.03*wob)
-  p+=2*PI*f/RATE;let s=0
-  for(let h=1;h*f<7000&&h<9;h++)s+=sin(p*h+.5*sin(p*.5))*colour(rows,h*f)
-  x[i]=s*min(1,t/.03)*(.72+.28*sin(2*PI*(12.5-3*u)*t))*(1-u)**.7
+  const t=i/RATE,u=t/len
+  if(i%36===0){wob+=(noise()-wob)*.55;slow+=(noise()-slow)*.06}
+  beat+=2*PI*rate(u)/RATE
+  const open=.5+.5*sin(beat-PI/2),gate=1-depth(u)*(1-open)**1.6,f=low(u)*(1+rough*wob+.4*rough*slow+bend*.5*sin(beat)),h=high(u)*(1+.35*rough*wob+rough*slow+bend*sin(beat))
+  p+=2*PI*f/RATE;q+=2*PI*h/RATE
+  let s=0
+  // Every second pulse of the folds is weaker. That is the rasp.
+  for(let n=1;n*f<5200&&n<34;n++)s+=sin(p*n+.7*sin(p*.5))*muzzle(n*f)*n**-.35
+  const w=(sin(q)*muzzle(h)+.34*sin(2*q)*muzzle(2*h)+.12*sin(3*q))*(1+.5*sin(p)*folds)
+  x[i]=(folds*.36*s+whistle*w+breath*air[i]*(.45+.55*open))*gate*env(u)
  }
- add(x,shape(band(hiss(x.length),2300,.8),t=>min(1,t/.05)*(1-t/.86)),.3)
- save('neigh',x,.7)
+ return x
+}
+const arc=(a,b)=>u=>min(1,u/a)*min(1,(1-u)/b)
+{ // Pride: up in a squeal, a long fluttering middle, a chuckle at the end.
+ reseed(888);const x=horse(1.55,{low:path([0,190],[.2,310],[.65,240],[1,105]),high:path([0,900],[.16,1650],[.45,1480],[.8,1020],[1,620]),folds:1.25,whistle:.62,breath:.3,
+  rate:path([0,6],[.3,10.5],[.7,12],[1,9]),depth:path([0,.05],[.2,.35],[.6,.72],[1,.95]),bend:.075,env:u=>min(1,u/.05)*(1-u)**.62})
+ save('neigh',x,.72)
+}
+{ // Anger, with the head already swinging.
+ reseed(891);const x=horse(.52,{low:path([0,300],[.3,360],[1,190]),high:path([0,1250],[.25,2050],[1,1150]),folds:1.3,whistle:.75,breath:.45,rate:()=>17,depth:path([0,.1],[.5,.35],[1,.6]),bend:.05,rough:.1,env:arc(.07,.45)})
+ save('squeal',x,.76)
+}
+{ // A hard breath and a grunt from the chest, for the shoulder.
+ reseed(893);const x=horse(.36,{low:path([0,165],[.3,205],[1,112]),high:()=>700,folds:1,whistle:.05,breath:.75,rate:()=>27,depth:()=>.3,rough:.11,env:arc(.09,.6)})
+ save('grunt',x,.8)
+}
+{ // Hit: a cry that breaks off.
+ reseed(897);const x=horse(.62,{low:path([0,330],[.25,390],[1,150]),high:path([0,1500],[.15,1820],[1,680]),folds:1.3,whistle:.6,breath:.35,rate:path([0,8],[1,15]),depth:path([0,0],[.4,.25],[1,.85]),bend:.09,rough:.09,env:arc(.04,.6)})
+ save('yelp',x,.76)
+}
+for(let k=0;k<2;k++){ // Take-off: air driven through loose nostrils.
+ reseed(900+k*7);const n=.42+.06*k,x=make(n),r=k?31:26
+ add(x,band(hiss(x.length),620,.6),1);add(x,band(hiss(x.length),1750,.7),.62);let b=0
+ for(let i=0;i<x.length;i++){const u=i/x.length;b+=2*PI*r*(1.15-.4*u)*(1+.08*noise())/RATE;x[i]*=(.32+.68*(.5+.5*sin(b))**2)*min(1,u/.09)*(1-u)**1.15}
+ add(x,horse(n,{low:path([0,125],[1,82]),high:()=>500,folds:.6,whistle:0,breath:0,rate:()=>r,depth:()=>.6,env:arc(.1,.6)}),.4)
+ save('snort'+(k+1),x,.74)
+}
+{ // Contented, mouth shut: a row of soft low pulses over a carrot.
+ reseed(911);const x=dull(horse(.95,{low:path([0,96],[.4,128],[1,88]),high:()=>480,folds:1,whistle:.05,breath:.28,rate:path([0,13],[1,10]),depth:()=>.94,rough:.05,env:arc(.12,.45)}),1500,2)
+ save('nicker',x,.76)
 }
 
 { // Wooden cogs picking up speed.
@@ -219,18 +225,18 @@ function claps(x,count,gain){
  add(x,shape(band(hiss(x.length),3600,.7),t=>t<1.1?0:.5*exp(-(t-1.1)/.4)),.7)
  save('fizzle',x,.7)
 }
-{ // The horse. One long call that rises, breaks and sinks.
- reseed(3137);const x=make(2.3);let p=0,wob=0
- const rows=[[900,260,1],[1650,320,.6],[2700,420,.28]]
- for(let i=0;i<x.length;i++){
-  const t=i/RATE,u=t/2.3;if(i%40===0)wob+=(noise()-wob)*.4
-  const shake=(5.5+3*u)*(u>.35?1:.35),f=(u<.25?430+350*sin(u*2*PI):780-470*((u-.25)/.75)**.8)*(1+.05*sin(2*PI*shake*t)+.035*wob)
-  p+=2*PI*f/RATE;let s=0
-  for(let h=1;h*f<7000&&h<10;h++)s+=sin(p*h+.4*sin(p*.5))*colour(rows,h*f)
-  x[i]=s*min(1,t/.12)*(1-u)**.8*(.8+.2*sin(2*PI*shake*t))
+{ // Alone. One long call that rises, breaks and sinks, and nobody answers.
+ reseed(3137);const x=horse(2.7,{low:path([0,170],[.22,300],[.6,215],[1,84]),high:path([0,760],[.2,1390],[.34,1310],[.62,900],[1,430]),folds:1.25,whistle:.6,breath:.32,
+  rate:path([0,4],[.35,7],[1,5.2]),depth:path([0,0],[.28,.12],[.6,.55],[1,.9]),bend:.06,rough:.075,env:u=>min(1,u/.08)*(1-u)**.8})
+ save('lament',x,.7)
+}
+{ // Out of breath: in through the nose, out with a tremble.
+ reseed(3149);const x=make(3)
+ for(const [at,g] of [[.05,1],[1.04,.9],[2.02,.75]]){
+  add(x,shape(band(hiss(9600),1250,.8),t=>sin(min(1,t/.38)*PI)**1.3),.42*g,at);let b=0
+  add(x,shape(band(hiss(12000),560,.6),t=>{b+=2*PI*19/RATE;return min(1,t/.06)*exp(-max(0,t-.1)/.15)*(.6+.4*sin(b))}),1.1*g,at+.44)
  }
- add(x,shape(band(hiss(x.length),1900,.7),t=>min(1,t/.3)*(1-t/2.3)),.22)
- save('lament',x,.66)
+ save('pant',x,.62,2)
 }
 { // The man. Three caught breaths and a low moan, mouth nearly shut.
  reseed(3163);const x=make(2.7)
@@ -238,18 +244,6 @@ function claps(x,count,gain){
  for(const at of [.3,.68,1.08])add(x,shape(band(hiss(4200),1500,.8),t=>sin(min(1,t/.17)*PI)),.55,at)
  add(x,shape(band(hiss(9600),900,.6),t=>exp(-t/.15)*min(1,t/.05)),.4,2.25)
  save('sob',x,.66,2)
-}
-{ // Under the last picture: open fifths, low strings of the lyre.
- reseed(3181);const x=make(11)
- const notes=[[0,110],[.02,164.8],[2.6,103.8],[2.62,155.6],[5.2,98],[5.22,146.8],[7.8,82.4],[7.82,123.5],[1.3,329.6],[3.9,311.1],[6.5,293.7],[8.6,246.9]]
- for(const [at,f] of notes){
-  const start=Math.round(at*RATE),long=f<200?3.4:1.9
-  for(let i=start;i<min(x.length,start+long*RATE);i++){
-   const t=(i-start)/RATE,e=f<200?min(1,t/.5)*min(1,(long-t)/1.2)*.6:min(1,t/.004)*exp(-t/.5)
-   for(let h=1;h<6;h++)x[i]+=e*sin(2*PI*f*h*t*(1+.0008*sin(5*t+h)))/h**(f<200?1.7:1.3)
-  }
- }
- shape(x,t=>min(1,(11-t)/1.6));save('dirge',x,.66,2)
 }
 { // The story: one plucked string of a lyre. The melody comes from its speed.
  reseed(4001);const x=make(1.3),n=Math.round(RATE/294)

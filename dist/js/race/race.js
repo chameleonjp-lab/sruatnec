@@ -1,12 +1,12 @@
 import {takeoffTime} from './pace.js'
 import * as T from '../../vendor/three/three.module.min.js'
-import {restore,champion,ceremonyCamera,change,magic,captionAt} from '../actors/celebrate.js'
+import {restore,champion,ceremonyCamera,change,magic,captionAt,joy} from '../actors/celebrate.js'
 import {pilot,trial,Meter} from './diagnostic.js'
-import {CUE,sections,labels,offset,laneAt} from '../world/circuit.js'
+import {CUE,offset,jumpTiles} from '../world/circuit.js'
 import {warmups} from '../actors/motion.js'
 import {actor,packRacers} from '../actors/actor.js'
 import {arena} from '../world/arena.js'
-import {Meet,LENGTH,course,safeLane,canStrike,strikePose,leapTime} from './meet.js'
+import {Meet,LENGTH,course,canStrike,strikePose,leapTime} from './meet.js'
 import {$,icon,coats} from '../ui.js'
 import {stands} from '../world/stands.js'
 import {watch,noiseAt} from './reactions.js'
@@ -15,7 +15,7 @@ import {mood} from '../world/mood.js'
 import {life} from '../world/life.js'
 import {sparks} from '../world/sparks.js'
 import {patch} from '../world/carrots.js'
-import {ahead} from './carrots.js'
+import {frieze} from '../story/frieze.js'
 import {lament,lamentCamera,lamentCaption,gloom,score,nightAt,cut,over} from '../actors/lament.js'
 export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{},sound=silent,story=()=>{}){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.13,106)
@@ -23,17 +23,16 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  const people=stands(scene,renderer.soft),witness=watch()
  const day=mood(scene,showAhead.lights,renderer.soft,$('#sky')),alive=life(scene,renderer.soft,showAhead.material),bits=sparks(scene,renderer.soft),crop=patch(scene,renderer.soft)
  const calm=typeof window.matchMedia==='function'&&!!window.matchMedia('(prefers-reduced-motion: reduce)').matches
- let rush=0,trail=0,applauded=false,lost=false,rank=1,played=0,jolt=0,settled=.64
+ let rush=0,trail=0,lost=false,rank=1,played=0,script=joy,jolt=0,settled=.64
  const subjects=Array.from({length:6},(_,i)=>actor(i,true))
  const pack=packRacers(scene,subjects,renderer.capabilities?.maxVertexUniforms||0)
  let playerTag=document.createElement('div');playerTag.id='you';playerTag.textContent='YOU';$('#hud').append(playerTag)
  const ring=new T.Mesh(new T.RingGeometry(.44,.51,40),new T.MeshBasicMaterial({color:0xffde82,side:T.DoubleSide}))
  ring.rotation.x=-Math.PI/2;scene.add(ring)
  let game,mode='away',previous='ready',message=0,countdown=0,clock=0,selected=0,hold={}
- const hud=$('#hud'),sheet=$('#racePanel'),caption=$('#banner'),cue=$('#cue'),attack=$('#butt'),bump=$('#shove'),leap=$('#leap'),point=new T.Vector3()
+ const hud=$('#hud'),sheet=$('#racePanel'),caption=$('#banner'),attack=$('#butt'),bump=$('#shove'),leap=$('#leap'),point=new T.Vector3()
  const place=$('#place'),length=$('#length'),progress=$('#progress')
- const brake=$('#brake'),passed=$('#passed'),route=$('#route'),landmark=$('#landmark'),lanes=$('#lanes')
- const laneTags=Array.from({length:6},()=>{let el=document.createElement('span');lanes.append(el);return el})
+ const brake=$('#brake'),passed=$('#passed')
  const total=course.length,metres=LENGTH.toLocaleString('ja-JP')+' m'
  const effects=Array.from({length:6},()=>{const el=document.createElement('div');el.className='burst';el.hidden=true;el.innerHTML=icon('burst');hud.append(el);return el})
  const setText=(el,text)=>{if(el.textContent!==text)el.textContent=text}
@@ -94,8 +93,8 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  function reset(){
   renderer.cancel?.();endRequested=false;clearEnd();meter.reset()
   game=new Meet(diagnostic?trial():Math.random);if(diagnostic)game.pilot=pilot
-  sound.hush();witness.reset(game);applauded=false;bits.clear();jolt=0
-  message=0;hold={};cue.textContent=caption.textContent='';ring.visible=true
+  sound.hush();witness.reset(game);bits.clear();jolt=0
+  message=0;hold={};caption.textContent='';ring.visible=true
   subjects.forEach((a,i)=>{a.coat((selected+i)%6);a.group.visible=a.group.matrixWorldAutoUpdate=true})
   updateHUD()
  }
@@ -104,21 +103,22 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   selected=style;mode='ready';diagnostic=false;reset();hud.hidden=true;sheet.className=''
   preview=watch
   if(preview){
-   mode='finish';note('preview');ring.visible=false;renderer.stopPool?.()
+   mode='finish';note('preview');ring.visible=false;renderer.stopPool?.();sound.music(null);sound.prepare()
    winner=game.me;winner.d=LENGTH;showTime=0
    sheet.hidden=false;sheet.className='result'
    sheet.innerHTML='<div class="panel watch"><div class="eyebrow">RUATNEC　 /　 優勝シーン</div><div id="sceneLine" class="honour" aria-live="polite">お迎えの準備中…</div><div class="endingButtons"><button class="primary" id="againFilm">読込中</button><button class="sub" id="back">出走画面へ</button></div></div>'
    $('#back').onclick=home;stageResult()
    return
   }
-  renderer.warm?.(subjects[0].mesh)
-  const swatches=coats.map(([name,c,d],i)=>'<button type="button" data-coat="'+i+'" aria-label="'+name+'" aria-pressed="'+(i===selected)+'" style="--start:'+c+';--end:'+d+'"><span>'+icon('check')+'</span></button>').join('')
+  renderer.warm?.(subjects[0].mesh);sound.music('song',.6)
+  const figures=coats.map(([name],i)=>'<button type="button" data-coat="'+i+'" aria-label="'+name+'" aria-pressed="'+(i===selected)+'"></button>').join('')
   sheet.hidden=false;sheet.className='start'
   sheet.innerHTML='<header class="mast"><div class="crest"><img src="./assets/images/mark.svg" alt=""><span>RUATNEC</span></div><h1>スロウケンタ</h1><p>優勝して、馬と人間に戻ろう。</p></header>'+
    '<section class="panel gridMenu"><h2>神殿の障害物レース</h2>'+
    '<div class="courseInfo"><b>'+metres+'</b><i></i><span>障害 '+total+' 種</span><i></i><span>6 匹</span></div>'+
-   '<div class="selectRow"><div><small>あなたの毛色</small><strong id="coatName">'+coats[selected][0]+'</strong></div><div id="pickCoat" role="group" aria-label="毛色を選ぶ">'+swatches+'</div></div>'+
-   '<p>左右で列を選び、金色の合図でジャンプ。<br>跳ぶと2秒間減速。緑の列は走って通過。</p>'+
+   '<div class="frieze"><canvas id="coatBand" aria-hidden="true"></canvas><div id="pickCoat" role="group" aria-label="毛色を選ぶ">'+figures+'</div></div>'+
+   '<div class="chosen"><small>あなたの毛色</small><strong id="coatName" aria-live="polite">'+coats[selected][0]+'</strong></div>'+
+   '<p>柵はジャンプ、×印の壁は左右でよけます。<br>体当たりと頭突きは、いつでも出せます。</p>'+
    '<button id="begin" class="primary">'+icon('flag')+'レース開始</button>'+
    '<div class="links"><button class="sub" id="testRun">'+metres+' 自動走行</button><button id="how" class="sub" aria-haspopup="dialog">遊び方</button><button id="story" class="sub">物語を見る</button></div></section>'
   const options=sheet.querySelectorAll?.('[data-coat]')||[]
@@ -131,7 +131,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    subjects.forEach((a,i)=>a.coat((selected+i)%6))
   }
   $('#begin').onclick=()=>startRace(false)
-  $('#how').onclick=()=>$('#guide').showModal()
+  $('#how').onclick=()=>{const g=$('#guide');g.showModal();g.scrollTop=0}
   $('#testRun').onclick=()=>startRace(true)
   $('#story').onclick=()=>story()
   if(interrupted){
@@ -142,17 +142,27 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  function startRace(auto=false){
   preview=false;note('count');diagnostic=auto===true
   const fresh=mode==='ready'
+  sound.music(null,0,.4);sound.music('race',.5,.6);sound.pace(1)
   phases.forEach((_,j)=>phases[j]=fresh?(clock/warmups[j][2]+j*.156)%1:0)
   reset();mode='count';sheet.hidden=true;hud.hidden=false;renderer.warm?.(subjects[0].mesh);countdown=3.0;caption.className='counting';caption.textContent='3'
   $('#gameButtons').style.opacity=diagnostic?'.25':'.68'
   $('#hud').classList.toggle('test',diagnostic)
   playerTag.textContent=diagnostic?'自動走行':'YOU'
   playerTag.hidden=true
+  rehearse()
+ }
+ // The scene after the race is fetched from the first count, bodies one by one,
+ // so nobody waits for it. Without a GPU the memory goes to the race first.
+ function rehearse(){
+  sound.prepare()
+  if(renderer.soft||pair||arrival)return
+  arrival=restore(scene,renderer,cam,()=>mode==='count'||mode==='run')
+  arrival.catch(()=>{arrival=null})
  }
  function pause(){
   if(mode!=='run'&&mode!=='count')return
-  previous=mode;mode='paused';note('paused');meter.stop();sound.hush();renderer.cancel?.();hold={};hud.hidden=true
-  page('RUATNEC','一時停止',Math.floor(game.me.d)+' m　／　'+metres+'　通過 '+game.me.obs+' / '+total+'<br>上の6マスは各列の通り方です。白枠が選んだ列です。左右を長押しすると続けて移動します。<br>走・門は走り抜け、壁は左右に避けます。ほかは金色の合図でジャンプ。踏み切りから2秒間は最大12％減速します。相手の後ろを追うと少し加速します。'+speedText(),'再開する',()=>{hud.hidden=false;sheet.hidden=true;mode=previous;if(mode==='run')meter.start();renderer.idle?.()},false,true)
+  previous=mode;mode='paused';note('paused');meter.stop();sound.hush();sound.music('race',0,.3);renderer.cancel?.();hold={};hud.hidden=true
+  page('RUATNEC','一時停止',Math.floor(game.me.d)+' m　／　'+metres+'　通過 '+game.me.obs+' / '+total+'<br>左右を長押しすると続けて移動します。壁は避け、柵や水濠は、ジャンプのボタンが金色に光ったら跳びます。跳ぶと2秒間、少し遅くなります。相手の後ろを追うと少し加速します。'+speedText(),'再開する',()=>{hud.hidden=false;sheet.hidden=true;mode=previous;sound.music('race',.5,.5);if(mode==='run')meter.start();renderer.idle?.()},false,true)
  }
  $('#pauseRace').onclick=pause
  function prepareVictory(){
@@ -162,9 +172,9 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    if(mode==='closed')return
    pair=p
    if(key!==request||mode!=='finish')return
-   pair.setCoat((selected+winner.i)%6);showTime=0;played=0;settled=space
+   pair.setCoat((selected+winner.i)%6);showTime=0;played=0;script=lost?score(rank):joy;settled=space
    $('#againFilm').textContent=preview||lost?'もう一度見る':'再会を再生'
-   $('#againFilm').disabled=false;$('#againFilm').onclick=()=>{showTime=0;played=0;applauded=false;pair.hide();clearGlow();if(lost){sound.hush();sheet.classList.add('sorrow')}}
+   $('#againFilm').disabled=false;$('#againFilm').onclick=()=>{showTime=0;played=0;pair.hide();clearGlow();sound.hush();sound.music(null,0,.3);if(lost){sheet.classList.add('sorrow')}}
   }
   if(pair){ready(pair);return}
   arrival??=restore(scene,renderer)
@@ -175,14 +185,13 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   })
  }
  function finish(){
-  // Stop transferring old race frames before the post-race models are decoded.
   meter.segment(LENGTH);meter.stop();savedMetrics=meter.text()
   note('finish');mode='finish';showTime=0;hud.hidden=true;hold={}
   renderer.cancel?.();renderer.stopPool?.();ring.visible=false
   const me=game.me,winnerId=game.finishers[0].i
   rank=game.rank();lost=rank>1
   winner=game.finishers[0]
-  sound.finale();if(lost)sound.prepare?.()
+  sound.finale();sound.music(null,0,1.6);sound.prepare()
   const t=me.finish.toFixed(2)
   let pb=false
   if(!diagnostic)try{let old=Number(localStorage.getItem('ruatnec.time.slow2.'+LENGTH));if(!old||old>me.finish){localStorage.setItem('ruatnec.time.slow2.'+LENGTH,me.finish);pb=true}}catch{}
@@ -199,8 +208,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   let r=game.me
   if(key==='left'||key==='right')game.move(r,key==='left'?-1:1)
   if(key==='leap')game.jump(r)
-  if(key==='shove')game.push(r)
-  if(key==='butt')game.headbutt(r)
+  if(key==='shove'||key==='butt')game.strike(r,key)
  }
  for(let key of ['left','right','butt','shove','leap']){
   let b=$('#'+key)
@@ -226,32 +234,17 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   progress.style.transform='scaleX('+r.d/LENGTH+')'
   setText(passed,'通過 '+r.obs+' / '+total)
   const o=game.course[r.obs],show=o&&o.d-r.d<=CUE&&!r.fault
-  let go=false,info=''
+  // The jump key alone tells when to leap. The way ahead is there to be seen.
+  let go=false
   if(show){
-   const l=r.l,k=o.lanes[l],dist=o.d+offset(k)-r.d,eta=takeoffTime(r,dist)
-   for(let j=0;j<6;j++){
-    const cell=laneTags[j],v=o.lanes[j],style='way-'+v+(j===l?' chosen':'')+(ahead(game,r,j,o.d)?' carrot':'')
-    if(cell.className!==style)cell.className=style
-    setText(cell,labels[v])
-   }
-   setText(landmark,o.id+'　'+o.name+'　'+Math.max(0,Math.ceil(dist))+' m')
-   if(k==='X')info=safeLane(o,l)>l?'右へ移動':'左へ移動'
-   else if(r.mark&&dist<-.15)info='通過中'
-   else if(k==='U')info='跳ばずに通過'
-   else if(k==='.')info=laneAt(r.x)===l?'そのまま走る':'移動中'
-   else{
-    go=eta<=.640&&eta>(r.v<6.45?.412:.36)&&r.jump<0&&r.hit<.23&&r.fail<.26&&(!r.attack||r.attack.t>.415)
-    info=go?'今、ジャンプ！':r.jump>=0?'飛越中':eta<=.36?'着地に備える':k==='S'?'浅瀬を跳ぶ':k==='F'?'早めに跳ぶ':k==='B'?'奥で跳ぶ':k==='H'?'高い柵を跳ぶ':k==='W'?'幅を越える':'ジャンプ準備'
-   }
-  }else setText(landmark,!o?'ラストスパート！':sections[o.section].name+(r.draft>.12?'　追走中':''))
-  if(route.hidden===!!show)route.hidden=!show
-  setText(cue,info);cue.classList.toggle('go',go);leap.classList.toggle('go',go)
+   const k=o.lanes[r.l],eta=takeoffTime(r,o.d+offset(k)-r.d)
+   go=jumpTiles.includes(k)&&eta<=.640&&eta>(r.v<6.45?.412:.36)&&r.jump<0&&r.hit<.23&&r.fail<.26&&(!r.attack||r.attack.t>.415)
+  }
+  leap.classList.toggle('go',go)
   const ready=canStrike(r)
   attack.classList.toggle('ready',ready&&!!game.near(r))
   bump.classList.toggle('ready',ready&&!!game.near(r,true))
-  if(attack.disabled===ready)attack.disabled=bump.disabled=!ready
-  let wait=r.cd>0?Math.max(.1,r.cd).toFixed(1):''
-  if(attack.dataset.wait!==wait)attack.dataset.wait=wait
+  attack.classList.toggle('queued',r.want==='butt');bump.classList.toggle('queued',r.want==='shove')
   const lock=!!(r.attack&&r.attack.t<=.415)||r.jump>=0||r.hit>.23||r.fail>.26
   if(leap.disabled!==lock)leap.disabled=lock
  }
@@ -279,20 +272,21 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    for(let k in hold)if((hold[k]-=dt)<=0){act(k);hold[k]=.285}
    game.advance(dt);message-=dt
    for(const c of witness.read(game,dt)){sound.play(c);people.react(c.k,c.gain);stir(c)}
-   sound.crowd(noiseAt(game.me.d))
+   sound.crowd(noiseAt(game.me.d));if(game.me.d>LENGTH-90)sound.pace(1.07)
    if(message<=0&&caption.textContent){caption.textContent='';caption.className=''}
    while(game.events.length){let [txt,t]=game.events.shift();caption.className='';caption.textContent=txt;message=t}
    updateHUD()
    if(game.done&&!renderer.pending)endRequested=true
   }
-  if(mode==='finish'&&pair&&lost){
+  if(mode==='finish'&&pair){
    showTime+=Math.min(.12,dt)
-   while(played<score.length&&showTime>=score[played][0]){const [,k,gain]=score[played++];sound.play({k,gain});if(k==='cheer')people.react(k,.9)}
-   if(showTime>over&&sheet.classList.contains?.('sorrow'))sheet.classList.remove('sorrow')
-  }else if(mode==='finish'&&pair){
-   showTime+=Math.min(.12,dt)
-   // The public answers the change itself, once it can be seen.
-   if(!applauded&&showTime>6.75){applauded=true;sound.play({k:'cheer',gain:.8});people.react('cheer',1)}
+   while(played<script.length&&showTime>=script[played][0]){
+    const [,k,gain]=script[played++]
+    if(k==='dirge'||k==='victory')sound.music(k,gain,.4);else sound.play({k,gain})
+    // The public answers what it hears.
+    if(k==='cheer'||k==='hooray'||k==='laugh')people.react('cheer',gain);else if(k==='groan')people.react(k,gain)
+   }
+   if(lost&&showTime>over&&sheet.classList.contains?.('sorrow'))sheet.classList.remove('sorrow')
   }
  }
  function resize(aspect){if(cam.view?.enabled)cam.clearViewOffset();cam.aspect=aspect;cam.fov=aspect<.85?62:51;cam.updateProjectionMatrix();if(mode==='finish')updateSpace()}
@@ -322,6 +316,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(sweet&&(trail+=step)>.09){trail=0;bits.burst('spark',r.x,r.d-.3,.12+.12*(r.place-1),r.v*.4,.5,0xffa040)}
   rush+=((sweet&&!calm?r.zest:0)-rush)*Math.min(1,step*(sweet?9:3.5));if(rush<.004)rush=0
   ring.position.set(r.x,.029,-r.d)
+  if(ready){const band=$('#coatBand');if(band)frieze(band,selected,clock,step,calm)}
   if(ready){
    let dist=Math.max(sidePanel?6.2:8.6,(sidePanel?7.55:3.93)/cam.aspect/Math.tan(cam.fov*Math.PI/360))
    cam.position.set(-.5+Math.sin(clock*.31)*.42,1.78,-dist)
@@ -340,7 +335,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    ceremonyCamera(cam,showTime,-LENGTH,space,sidePanel)
    pair?.frame(showTime,-LENGTH)
    illuminate()
-   if(pair)setText(title,preview?captionAt(showTime):showTime<4.3?finishLabel+'をケンタウロスがお迎え':showTime<6.73?'ふたりを包む、金色の光':'ふたりは馬と人間に戻りました')
+   if(pair)setText(title,captionAt(showTime))
    }
   }else{
    let back=portrait?7.22:5.7

@@ -6,16 +6,16 @@ import {Meet} from '../dist/js/race/meet.js'
 import {trial} from '../dist/js/race/diagnostic.js'
 import {cross} from '../dist/js/race/crossing.js'
 import {readFileSync} from 'node:fs'
-assert.equal(LENGTH,1600)
-assert.equal(course.length,100)
-assert.equal(new Set(course.map(o=>o.name)).size,100)
-assert.equal(course.filter(r=>r.states.length>1).length,18)
+assert.equal(LENGTH,800)
+assert.equal(course.length,50)
+assert.equal(new Set(course.map(o=>o.name)).size,50)
+assert.equal(course.filter(r=>r.states.length>1).length,25)
 if(process.argv[2]){
  const data=JSON.parse(readFileSync(process.argv[2]))
- assert.deepEqual(course.map(o=>[o.name,o.states,o.d]),data.courses.flatMap((c,i)=>c.obstacles.map(r=>[r.name,r.states,160*i+r.at_m])))
+ assert.deepEqual(course.map(o=>[o.name,o.states,o.d]),data.courses.flatMap((c,i)=>c.obstacles.map(r=>[r.name,r.states,80*i+r.at_m])))
 }
 for(let [j,r] of course.entries()){
- assert.equal(j+1,r.id)
+ assert.equal(j+1,r.n)
  assert(r.d-(course[j-1]?.d||0)>=13)
  assert(r.end<LENGTH)
  for(const mask of r.states)assert.match(mask,/^[.XWHJBFUS]{6}$/)
@@ -25,16 +25,16 @@ const speeds=[7.55,7.87,8.1,8.85,9.1],launch=[.34,.40,.49,.57,.64]
 let safe=0,unsafe=0,checks=0,bad=[],coverage={}
 function clear(row,l,speed,when){
  const k=row.lanes[l]
- let r={...base.me,i:1,obs:row.id-1,l,d:row.d-7,x:xAt(l),v:speed,move:0,attack:null}
+ let r={...base.me,i:1,obs:row.n-1,l,d:row.d-7,x:xAt(l),v:speed,move:0,attack:null}
  base.course[r.obs]=row
  let took=false
- for(let n=0;n<145&&r.obs<row.id;n++){
+ for(let n=0;n<145&&r.obs<row.n;n++){
   if(when&&!took&&takeoffTime(r,row.d+offset(k)-r.d)<=when){base.jump(r);took=true}
   stepSpeed(r,speed,.01);r.d+=.01*r.v
   cross(base,r,row)
   if(r.jump>=0){r.jump+=.01;if(r.jump>1.04)r.jump=-1}
  }
- assert(r.obs===row.id&&r.clears<=1)
+ assert(r.obs===row.n&&r.clears<=1)
  return !!r.clears
 }
 for(const row of course){

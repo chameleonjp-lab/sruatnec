@@ -4,8 +4,8 @@ import {LENGTH,xAt} from '../world/circuit.js'
 // those behind can still get it.
 // By place at the moment of the bite: extra speed in m/s, and for how long.
 // About 0.7 m won in second place, 2.6 m in sixth. In 340 trial
-// races each, the player won 21 % running normally, 15 % staying last on
-// purpose and 11 % leaving every carrot.
+// races each, the player won 21 % running normally, 18 % staying last on
+// purpose for the first half and 8 % without the effect of the carrots.
 export const FLIGHT=.5,PAIR=.5,power=[null,null,[.7,1],[.9,1.15],[1.1,1.3],[1.3,1.5],[1.55,1.7]]
 const {abs,min,max,floor}=Math
 const wall=(row,l)=>!!row&&row.states.some(s=>s[l]==='X')
@@ -13,14 +13,13 @@ export function sow(course,random){
  // One number from the race, then a sequence of their own.
  let seed=floor(random()*4294967296)>>>0
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296),list=[]
- for(let i=1+floor(rand()*2);i<course.length;i+=2+floor(rand()*3)){
+ for(let i=0;i<course.length;i++){
   // On the flat: after the landing, before the next takeoff, in a lane that
   // no wall closes on either side.
   const row=course[i],next=course[i+1],from=row.end+3.2,to=(next?next.d:LENGTH)-4.6
   const lanes=[0,1,2,3,4,5].filter(l=>!wall(row,l)&&!wall(next,l))
   if(!lanes.length)continue
-  // Every other spot has two, in different lanes. With one, the runner in
-  // second place would take nearly all of them.
+  // Between every two obstacles, one or two in different lanes.
   for(let n=rand()<PAIR&&lanes.length>1?2:1;n>0;n--){
    const l=lanes.splice(floor(rand()*lanes.length),1)[0]
    list.push({id:list.length,l,x:xAt(l),d:from+(to-from)*rand(),end:to,next,state:'lie',t:0,by:-1,place:0,fx:0,fd:0,kicks:0})

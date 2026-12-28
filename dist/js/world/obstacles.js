@@ -5,11 +5,18 @@ const {PI,sin,cos,abs,max,min}=Math
 const ivory=0xffebbd,white=0xfff6dc,stone=0xcab99e,shade=0x967e63,bronze=0xab6435,wood=0x8c5132,bark=0x533829
 const red=0xb8392b,teal=0x175754,navy=0x254460,gold=0xf8be4c,hay=0xe2a642,leaf=0x487538,moss=0x73964c,grape=0x78496c
 export const flags=[teal,0xab5137,0x33613e,0x1c718c,0x885145,0x244f71,0xa54630,0x774264,0x423972,0x006458]
+// Obstacles whose walls move across the lanes, and the jumps that only change in
+// height or place.
+export const slides=new Set([53,56,71,74,80,84,95,97,99])
+const low='JHFB'
 export const wheels=new Set([56,57,71,74,76,78,79,80])
 const floor=[0x7c5236,0x7a5530,0x674b33,0x87663f,0x7c5b44,0x775135,0x74442f,0x704a31,0x816247,0x774f33]
 const spans=new Set([20,24,28,30,37,40,46,49,50,54,59,67,72,77,82,83,85,89,90,92,94,97,99,100])
 export function obstacle(P,o,t=0){
- const {box,col,bush,ring}=P,{d,id,section}=o,flag=flags[section]
+ const {d,id,section}=o,flag=flags[section]
+ // Everything a mechanism lifts or sinks is drawn at this height.
+ let lift=0
+ const box=(c,x,y,...a)=>P.box(c,x,y+lift,...a),col=(c,x,y,...a)=>P.col(c,x,y+lift,...a),bush=(c,x,y,...a)=>P.bush(c,x,y+lift,...a),ring=(c,x,y,...a)=>P.ring(c,x,y+lift,...a)
  const first=o.states[0],second=o.states[1]||first
  const beam=(c,x,y,z,w,h=.12,a=0)=>col(c,x,y,z,h,w,h,PI/2+a)
  const disc=(c,x,y,z,w,depth,rot=0)=>col(c,x,y,z,w,depth,w,rot,PI/2)
@@ -70,7 +77,15 @@ export function obstacle(P,o,t=0){
  }
  function wall(x,l,z,u){
   if(id===100)triumph(x,z,l>2)
-  else if(id===74){
+  else if(id===53){
+   // An anchor on its chain, dragged sideways by the winch.
+   box(navy,x,.95,z,.27,1.75,.27);box(gold,x,1.64,z,1.08,.19,.24);ring(gold,x,1.98,z,.5,.5,.6)
+   for(let s of [-1,1]){box(navy,x+s*.33,.3,z,.72,.25,.27,s*.62);box(gold,x+s*.56,.52,z,.24,.24,.3,PI/4)}
+   for(let i=0;i<4;i++)ring(i%2?bronze:navy,x,2.25+i*.27,z,.3,.38,.5,0,i%2?PI/2:0)
+  }else if(id===56){
+   crate(x,z,.7,1.1,bronze,.44,.42);crate(x,z,.52,.86,wood,.4,1.12)
+   for(let s of [-1,1])wheel(x+s*.32,.3,z-.24,.6,-u*PI*2)
+  }  if(id===74){
    disc(0x887866,x,.83,z,1.65,.38)
    ring(stone,x,.83,z-.21,1.33,1.33,.86);disc(shade,x,.83,z-.27,.4,.1)
   }else if(id===84||id===99){
@@ -247,48 +262,40 @@ export function obstacle(P,o,t=0){
   const deep=k==='X'?1.05:k==='W'?1.5:k==='U'?.5:.72
   box(floor[section],xAt(l)+.07,.0055,d+offset(k)+.17,1.27,.005,deep)
  }
- // Draw each lane at its actual impact distance. Ground chevrons are
- // aligned with the take-off point, not the nominal row centre.
+ // One lane in one of its stops, at its actual impact distance.
+ const put=(k,x,l,z,h=height[k],u=t)=>{
+  if(k==='X')wall(x,l,z,u)
+  else if(k==='U')overhead(x,l,z,1.94)
+  else if(k!=='.')hurdle(k,x,l,z,h)
+ }
+ // Between two stops, walls of some mechanisms travel sideways in one piece.
+ // All else goes the way it came: gates and loads up, the rest into the
+ // ground. A mechanism is at rest before the first runner gets a cue.
+ const pairs=[]
+ if(slides.has(id)){
+  const go=[],come=[]
+  for(let l=0;l<6;l++)if(first[l]!==second[l]){if(first[l]==='X')go.push(l);if(second[l]==='X')come.push(l)}
+  go.forEach((l,i)=>pairs.push([l,come[i]]))
+  for(const [l,m] of pairs)wall(xAt(l)+(xAt(m)-xAt(l))*t,l,d,t)
+ }
+ const away=(k,u)=>k==='U'?3.4*u*u:k==='X'?id===66&&u>0?7.5*u*(2-u):-2.85*u:-.98*u
  for(let l=0;l<6;l++){
   const a=first[l],b=second[l],x=xAt(l),k=t<.5?a:b
-  const z=d+offset(a)*(1-t)+offset(b)*t
-  const lift=height[a]&&height[b]?height[a]+(height[b]-height[a])*t:(height[k]||.1)
-  const opening=a!==b&&(a==='.'||b==='.')
-  const travel=opening?(a==='.'?t:1-t):1
-  const slide=id===71||id===74||id===84||id===97
-  const moving=slide&&a!==b&&(a==='X'||b==='X')
-  // The trolley and millstone translate intact. Their vacated lanes are
-  // not solid, and every mechanism is at rest before the first cue.
-  if(moving&&a==='X'){
-   const to=second.indexOf('X',id===71?2+l:0)
-   wall(x+(xAt(to)-x)*t,l,z,t)
-  }
-  if(id===95&&a!==b&&t>0&&t<1){
-   // Sand shutters slide away from the centre. Pouring sand remains low
-   // enough to jump, the final two stop layouts use the real collision row.
-   if(l===2||l===3)wall(x+Math.sign(x)*S*2*t,l,z,t)
-   if(l===0||l===1||l===4||l===5){
-    const f=l===0||l===5?1-t:t
-    box(hay,x,.03,z,1.19,.057,.041+1.17*f)
-   }
-  }else if(id===78&&a!==b&&t>0&&t<1){
-   crate(x,z,.64-.29*t,1.19,bronze,.29+.91*t)
-  }else if(k==='X'&&!moving)wall(x,l,z,t)
-  else if(k==='U'||a==='U'&&b!=='U'&&t>0&&t<1||b==='U'&&a!=='U'&&t>0&&t<1){
-   if(a!==b&&a!=='.'&&b!=='.'&&t>0&&t<1){
-    const h=lift-.16*(1-(k==='U'?1:0))
-    box(flag,x,h+.093,z,1.21,.18,.29)
-    for(let s of [-1,1])box(wood,x+s*.59,1.115,z,.061,2.23,.21)
-   }else overhead(x,l,z,1.94)
-  }else if(k!=='.'&&k!=='X'){
-   if((id===73||id===76||id===80)&&opening){
-    if(travel>.005)box(flag,x,.31*travel,z,1.2,.62*travel,(k==='W'?1.21:.17))
-   }else hurdle(k,x,l,z,a!==b&&a!=='.'&&b!=='.'?lift:height[k])
+  if(a===b)put(a,x,l,d+offset(a))
+  else if(low.includes(a)&&low.includes(b))hurdle(k,x,l,d+offset(a)*(1-t)+offset(b)*t,height[a]+(height[b]-height[a])*t)
+  else if((a==='U'&&low.includes(b)||b==='U'&&low.includes(a))&&t>0&&t<1){
+   const h=height[a]+(height[b]-height[a])*t-(k==='U'?0:.16)
+   box(flag,x,h+.093,d,1.21,.18,.29);box(gold,x,h+.093,d-.16,.2,.2,.05,PI/4)
+   for(let s of [-1,1])box(wood,x+s*.59,1.115,d,.061,2.23,.21)
+  }else if(!(k==='X'&&pairs.length)){
+   lift=t<.5?(k==='X'&&id===66?-2.85*2*t:away(k,2*t)):away(k,2-2*t)
+   put(k,x,l,d+offset(k));lift=0
   }
   if(k==='.'||k==='U'){
-   for(let s of [-1,1])box(k==='U'?0x80f8dc:0xffeb9c,x+s*.119,.021,z-.9,.318,.015,.092,s*.0,0,-s*.62)
-   if([32,38,65,66,69,76].includes(id))for(let j=-1;j<=1;j++)box(id===76?wood:stone,x,.026,z+j*.405,1.115,.027,.38)
+   for(let s of [-1,1])box(k==='U'?0x80f8dc:0xffeb9c,x+s*.119,.021,d-.9,.318,.015,.092,s*.0,0,-s*.62)
+   if(id===32)for(let j=-1;j<=1;j++)box(stone,x,.026,d+j*.405,1.115,.027,.38)
   }else if(jumpTiles.includes(k)){
+   const z=d+offset(k)
    box(gold,x,.018,z-3.73,1.04,.019,.083)
    box(ivory,x,.019,z-3.58,.69,.015,.048)
   }

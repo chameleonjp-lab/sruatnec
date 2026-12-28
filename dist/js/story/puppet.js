@@ -42,8 +42,9 @@ function eye(g,name,shut,look){
  else{g.beginPath();g.moveTo(-22,1);g.quadraticCurveTo(-2,-19,21,-1);g.quadraticCurveTo(0,15,-22,1);g.fill();g.fillStyle=INK;g.beginPath();g.arc(1+look*7,-2,6.5,0,7);g.fill()}
  g.restore()
 }
+// tone: the colour of single parts instead of black, and of the mane.
 // pose: degrees by part, clockwise. x,y: place of the feet. s: size, face: 1 or -1.
-export function puppet(g,name,pose,{x=0,y=0,s=1,face=1,turn=0,only,without,edge=CLAY,shut=false,look=0,dress={}}={}){
+export function puppet(g,name,pose,{x=0,y=0,s=1,face=1,turn=0,only,without,edge=CLAY,shut=false,look=0,dress={},tone={}}={}){
  const parts=shapes(name),at=solve(name,pose)
  g.save();g.translate(x,-y);g.scale(s*face/1000,s/1000);if(turn)g.rotate(turn*Math.PI/180)
  g.lineJoin='round'
@@ -51,9 +52,9 @@ export function puppet(g,name,pose,{x=0,y=0,s=1,face=1,turn=0,only,without,edge=
   const list=group.filter(k=>(!only||only.test(k))&&(!without||!without.test(k)))
   const each=f=>{for(const k of list){const q=at[k];g.save();g.translate(q.x,q.y);g.rotate(q.a);f(parts[k],k);g.restore()}}
   g.strokeStyle=edge;g.lineWidth=20;each(p=>{g.stroke(p.ink);if(p.cap)g.stroke(p.cap)})
-  g.fillStyle=INK;each(p=>{g.fill(p.ink);if(p.cap)g.fill(p.cap)})
+  g.fillStyle=INK;each((p,k)=>{g.fillStyle=tone[k]||INK;g.fill(p.ink);if(p.cap)g.fill(p.cap)})
   each((p,k)=>{
-   if(p.wine){g.fillStyle=WINE;g.fill(p.wine);if(k!=='tail'){g.strokeStyle=edge;g.lineWidth=6;g.stroke(p.wine)}}
+   if(p.wine){g.fillStyle=tone.mane||WINE;g.fill(p.wine);if(k!=='tail'){g.strokeStyle=edge;g.lineWidth=6;g.stroke(p.wine)}}
    if(p.linen){g.fillStyle=LINEN;g.fill(p.linen)}
    if(k===eyes[name][0])eye(g,name,shut,look)
    dress[k]?.(g)

@@ -24,12 +24,12 @@ for(const soft of [false,true]){
    for(let i=0;i<o.count;i++){
     o.getMatrixAt(i,m);unit.copy(o.geometry.boundingBox).applyMatrix4(m)
     const inside=unit.max.x>-3.7&&unit.min.x<3.7
-    if(inside&&unit.max.y>.06&&unit.min.y<3.9&&-unit.max.z<LENGTH+20)assert.fail('scenery on the track at '+(-unit.min.z).toFixed(1)+' '+JSON.stringify(unit))
+    if(inside&&unit.max.y>.06&&unit.min.y<3.9&&-unit.max.z<LENGTH+2.5)assert.fail('scenery on the track at '+(-unit.min.z).toFixed(1)+' '+JSON.stringify(unit))
    }
   }
  }
  // Sails, wheels and animals keep to the outside as well, at every angle.
- const loose=new Set([36,54,81,88]),rows=course.filter(o=>!loose.has(o.id))
+ const loose=new Set([36,54,88]),rows=course.filter(o=>!loose.has(o.id))
  for(let d=0;d<=LENGTH;d+=soft?16:5){
   L.show(d,d,rows,.37,true)
   for(const o of L.meshes){o.geometry.computeBoundingBox();for(let i=0;i<o.count;i++){

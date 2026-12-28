@@ -19,55 +19,51 @@ canvas:active{cursor:grabbing}
 .loading{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:13px;background:#112124;color:var(--gold);font-size:.9rem;letter-spacing:.1em}
 .loading img{width:68px;animation:breathe 1.6s infinite alternate}
 @keyframes breathe{to{opacity:.4}}
-.bar,.glass{display:flex;align-items:center;background:#0d1b1dd9;border:1px solid #d9e6da40;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);box-shadow:0 3px 14px #05101522;border-radius:9px;color:#eef2eb}
-dialog,.panel{background:linear-gradient(145deg,#1e3434,#102023);color:var(--fg);border-radius:14px;padding:23px;border:1px solid #d0c9aa50;box-shadow:0 20px 100px #0006}
-#modalBody p,.panel p{line-height:1.85;font-size:.94rem;color:#d6e2df;margin:14px 0}
+.bar,.glass{display:flex;align-items:center;background:#1b1210d9;border:1px solid #cd744088;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);box-shadow:0 3px 14px #05101522;border-radius:9px;color:#eef2eb}
+dialog,.panel{background:linear-gradient(145deg,#2a1b16,#17100e);color:var(--fg);border-radius:14px;padding:23px;border:1px solid #d0c9aa50;box-shadow:0 20px 100px #0006}
+#modalBody p,.panel p{line-height:1.85;font-size:.94rem;color:#ead9bd;margin:14px 0}
 #modalBody .primary,.panel .primary{width:100%;height:48px;margin-top:8px}
 #track{height:100vh;height:100dvh;position:relative;isolation:isolate;overflow:hidden;background:#92b4ac url(../assets/images/olympia.png) center 78%/cover;touch-action:none}
 #rCanvas canvas{pointer-events:none}
 #hud{pointer-events:none;position:absolute;inset:0;touch-action:none}
 #hud button{pointer-events:auto;touch-action:none}
 #pauseRace{position:absolute;top:max(18px,env(safe-area-inset-top));right:18px}
-.stats{position:absolute;left:18px;top:max(18px,env(safe-area-inset-top));display:flex;gap:14px;align-items:center;border-radius:10px;background:#0f1d20df;min-height:51px;padding:0 16px;box-shadow:0 4px 18px #0002;font-size:.92rem}
+.stats{position:absolute;left:18px;top:max(18px,env(safe-area-inset-top));display:flex;gap:14px;align-items:center;border-radius:10px;background:#1b1210df;min-height:51px;padding:0 16px;box-shadow:0 4px 18px #0002;font-size:.92rem}
 #place{font-size:1.55rem;color:var(--gold);font-weight:800}
 #length{font-variant-numeric:tabular-nums;color:#f8f6ed}
 .dashline{width:min(32vw,340px);height:8px;background:#112627b8;position:absolute;left:50%;top:max(31px,env(safe-area-inset-top));transform:translateX(-50%);border:1px solid #fcefc280;border-radius:4px;overflow:hidden}
 #progress{height:100%;background:var(--gold)}
-#banner,#cue{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;letter-spacing:.04em}
+#banner{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;letter-spacing:.04em}
 #banner{top:21%;color:#fff8dc;text-shadow:0 2px 10px #000b,0 1px 3px #000c;font-weight:850;font-size:clamp(22px,3.1vw,45px)}
 #banner.counting{top:35%;font-size:clamp(54px,12vw,110px);font-family:Georgia,serif}
-#cue{top:13%;font-size:1rem;font-weight:700;background:#142628e8;color:#f5efe2;line-height:1.2;padding:11px 16px;border-radius:24px;border:1px solid #ffffff55;min-width:130px}
-#cue:empty{display:none}
-#cue.go,#gameButtons .go{background:#ecd18b;color:#1a2320;border-color:#fff6d9;box-shadow:0 0 22px #fff1aa77}
 #gameButtons{position:absolute;left:max(3vw,env(safe-area-inset-left));right:max(3vw,env(safe-area-inset-right));bottom:max(4vh,env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
 #move,#attack{display:flex;align-items:end;gap:clamp(6px,1.3vw,20px)}
 #gameButtons button{height:clamp(61px,17vw,84px);width:clamp(61px,17vw,84px);border-radius:50%;color:white;border:1px solid #fff9;background:#0d2226c9;box-shadow:0 5px 15px #0002;backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:3px;transition:.08s}
 #gameButtons button svg{width:28px;height:28px;stroke-width:2}
 #gameButtons #leap{width:clamp(84px,22vw,108px);height:clamp(84px,22vw,108px);font-size:.875rem;font-weight:700;border-color:var(--gold)}
+#gameButtons .go{background:#ecd18b;color:#1a2320;border-color:#fff6d9;box-shadow:0 0 0 5px #ffe9a866,0 0 30px #fff1aacc;transform:scale(1.06)}
 #gameButtons #shove{font-size:.8rem}
 #gameButtons #shove.ready{background:#9e3427df;border-color:#ffe1ae}
 #gameButtons button:active{transform:scale(.95)}
-#racePanel{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;padding:15px;background:#0b1d2480;overflow:auto}
+#racePanel{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;padding:15px;background:#1d0c0780;overflow:auto}
 #racePanel.start{align-content:end;background:linear-gradient(transparent 34%,#0c2024bb);padding-bottom:max(3vh,env(safe-area-inset-bottom))}
-.panel{width:min(100%,440px);text-align:center;box-shadow:0 14px 42px #06161455;background:#112326f5;padding:22px 24px;max-height:92vh;overflow:auto}
+.panel{width:min(100%,440px);text-align:center;box-shadow:0 14px 42px #0f070455;background:#1b1210f7;padding:22px 24px;max-height:92vh;overflow:auto}
 .panel h2{font:700 1.55rem "Hiragino Mincho ProN","Noto Serif CJK JP",serif;letter-spacing:.055em;color:#f1d08b}
 .panel p{font-size:.91rem;margin:9px 0;line-height:1.7}
 .panel .sub{margin:5px 0 -8px;font-size:.87rem;letter-spacing:.05em}
-.panel .eyebrow{justify-content:center;letter-spacing:.15em;color:#c7d3cd;margin-bottom:7px}
+.panel .eyebrow{justify-content:center;letter-spacing:.15em;color:#dcc39d;margin-bottom:7px}
 .panel .eyebrow:before{display:none}
 #you{position:absolute;transform:translate(-50%,-100%);padding:4px 9px;border-radius:5px;background:#f6d485;color:#162827;font:bold .75rem Arial;letter-spacing:.05em;pointer-events:none;box-shadow:0 3px 10px #0003}
 #you:after{content:'';position:absolute;border:5px solid transparent;border-top-color:#f6d485;bottom:-10px;left:50%;transform:translateX(-50%)}
 @media(max-width:780px){
  .dashline{width:calc(100% - 34px);top:calc(max(18px,env(safe-area-inset-top)) + 58px);height:6px}
  .stats{min-height:44px;left:13px;gap:11px;padding:0 14px}#pauseRace{right:13px}
- #cue{top:calc(max(18px,env(safe-area-inset-top)) + 79px);font-size:.88rem}
  #banner{top:calc(max(18px,env(safe-area-inset-top)) + 137px)}
  .panel{padding:18px 15px}.panel p{font-size:.86rem}
 }
 @media(max-height:590px){
- #racePanel.start{align-content:center;justify-items:end;background:#0f1d2044}
+ #racePanel.start{align-content:center;justify-items:end;background:#1d0c0744}
  .panel{padding:14px 15px;max-width:350px}.panel h2{font-size:1.15rem}.panel p{font-size:.81rem;margin:7px 0}.panel .sub{height:35px}.panel .primary{height:40px}
- #cue{top:16px;font-size:.85rem}#banner{top:25%}.dashline{display:none}
  #gameButtons button{height:60px;width:60px}#gameButtons #leap{height:75px;width:75px}
 }
 .panel .eyebrow{display:flex;font-size:.84rem;line-height:1.5;letter-spacing:.07em}
@@ -76,16 +72,15 @@ dialog,.panel{background:linear-gradient(145deg,#1e3434,#102023);color:var(--fg)
 #gameButtons #shove{border-radius:19px;height:41px;font-size:.72rem;white-space:nowrap;width:clamp(66px,17vw,85px)}
 #gameButtons #butt{font-size:.87rem;position:relative;background:#37221dd9;border-color:#cd9c73;font-weight:bold}
 #gameButtons #butt.ready{background:#ad3525ee;border-color:#ffdda3;box-shadow:0 0 0 3px #ffbd6833,0 0 18px #fc894285}
-#gameButtons #butt:disabled:not([data-wait=""]):before{position:absolute;inset:0 0 auto;border-radius:50px;color:#ffedbd;content:attr(data-wait);font:bold 15px/2.6 Arial}
-#butt:disabled:not([data-wait=""]) svg{visibility:hidden}
+#gameButtons .queued{border-style:dashed;border-color:#ffdda3;color:#ffdda3}
 .burst{position:absolute;pointer-events:none;left:0;top:0;color:#fff9cc;filter:drop-shadow(0 0 5px #ff9933)}
 .burst svg{width:56px;height:56px;stroke-width:2.1;fill:#ffc1508c}
 @media(max-width:365px){#gameButtons{left:6px;right:6px;gap:4px}#gameButtons #shove{width:62px}}
-.panel .fps{display:block;margin-top:9px;padding:7px 0;border-top:1px solid #bdcfc73d;color:#b7d6d1;letter-spacing:0;font-size:clamp(.68rem,2.7vw,.78rem)}
+.panel .fps{display:block;margin-top:9px;padding:7px 0;border-top:1px solid #cd744055;color:#d9bd93;letter-spacing:0;font-size:clamp(.68rem,2.7vw,.78rem)}
 #lost{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:24px;background:#112829e8;padding:26px}
 #hud.test #gameButtons button{pointer-events:none}
-#racePanel #testRun{width:auto;font-weight:550;padding:0 14px 0 0;color:#bde1d7}
-#testRun:after{content:"";height:14px;width:1px;margin-left:7px;background:#c8e1d651}
+#racePanel #testRun{width:auto;font-weight:550;padding:0 14px 0 0;color:#ffe2ae}
+#testRun:after{content:"";height:14px;width:1px;margin-left:7px;background:#cd744088}
 #reveal{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #racePanel.result .honour{min-height:1.45em}
 #racePanel.result .panel.watch{max-width:414px}
@@ -104,14 +99,13 @@ dialog,.panel{background:linear-gradient(145deg,#1e3434,#102023);color:var(--fg)
 .endingButtons{display:flex;justify-content:space-evenly;gap:10px;align-items:center}
 #racePanel .endingButtons button{margin:6px 0 0;font-size:clamp(.73rem,2.96vw,.84rem);height:36px;white-space:nowrap;width:auto;letter-spacing:0;padding:0}
 #racePanel .endingButtons .primary{padding:0 12px}
-.panel summary{cursor:pointer;padding:6px;font-size:.78rem;color:#b7d6d1}
+.panel summary{cursor:pointer;padding:6px;font-size:.78rem;color:#d9bd93}
 #racePanel.result .panel .fps{margin-top:0;line-height:1.5;letter-spacing:0;font-variant-numeric:tabular-nums}
 #racePanel.start .panel #how{width:auto}
 @media(max-height:680px){
  #racePanel.result .panel{padding:10px;max-height:48dvh}
  #racePanel.result .honour{font-size:.81rem}
  #racePanel.result .counts{margin-top:4px}
- #racePanel.start .panel{padding:12px 14px}
  #racePanel.start .panel p{font-size:.79rem;line-height:1.5}
  #racePanel.start .panel button.sub{height:34px}
 }
@@ -127,8 +121,7 @@ dialog,.panel{background:linear-gradient(145deg,#1e3434,#102023);color:var(--fg)
  #racePanel.result .panel{width:min(48vw,360px);max-height:92dvh}
 }
 .cpu .bar,.cpu .glass,.cpu #gameButtons button,.cpu dialog::backdrop,#track .glass,#track #gameButtons button{backdrop-filter:none;-webkit-backdrop-filter:none}
-.cpu .bar,.cpu .glass,#track .glass,#track #gameButtons button:not(.ready):not(.go){background-color:#112223e8}
-/* Long course. Fixed-height cue avoids shifting controls with a new row. */
+.cpu .bar,.cpu .glass,#track .glass,#track #gameButtons button:not(.ready):not(.go){background-color:#1b1210e8}
 #hud{--top:max(12px,env(safe-area-inset-top));--edge:max(13px,env(safe-area-inset-left))}
 #hud .stats{top:var(--top);left:var(--edge);min-height:46px;gap:13px;padding:0 14px;font-weight:650;font-size:.91rem}
 #passed{font-size:.86rem;color:#ffedbd;font-variant-numeric:tabular-nums;border-left:1px solid #c7d4cc4d;padding-left:12px;white-space:nowrap}
@@ -137,58 +130,32 @@ dialog,.panel{background:linear-gradient(145deg,#1e3434,#102023);color:var(--fg)
 #hud .dashline{top:calc(var(--top) + 53px);width:min(94%,680px);display:block;height:6px}
 #hud .dashline:after{position:absolute;inset:0;content:"";background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#302119aa calc(10% - 1px) 10%)}
 #progress{background:linear-gradient(90deg,#db9c43,#ffe7a1)}
-#approach{position:absolute;top:calc(var(--top) + 71px);left:50%;transform:translateX(-50%);width:max-content;max-width:97%;padding:7px 10px;background:#10262af2;border:1px solid #efd7ae59;box-shadow:0 3px 11px #0003;border-radius:12px}
-#landmark{font-size:.95rem;color:#fff1cb;line-height:1.5;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
-#route{display:flex;align-items:center;justify-content:center;margin-top:4px;gap:10px}
-#route[hidden]{display:none}
-#lanes{display:flex;gap:4px}
-#lanes span{display:grid;place-content:center;width:26px;height:27px;font-size:.86rem;font-weight:750;background-color:#b4cdde;color:#153341;border-radius:4px}
-#lanes .way-X{background:#ae3c2b;color:#fff}
-#lanes .way-U,#lanes .way-\.{background:#80d5b5;color:#113b2d}
-#lanes .way-S,#lanes .way-W{background:#92d4f3}
-#lanes .way-H,#lanes .way-J,#lanes .way-F,#lanes .way-B{background:#e9c17d;color:#4e2a15}
-#lanes .carrot{position:relative}
-#lanes .carrot:after{content:"";position:absolute;right:-3px;top:-4px;width:10px;height:10px;border-radius:50% 50% 50% 0;background:#ff7a1c;border:1.5px solid #fff}
-#lanes .chosen{outline:2px solid #fff;outline-offset:1px;box-shadow:inset 0 0 0 1px #223}
-#route #cue{position:static;transform:none;background:none;box-shadow:none;font-size:.92rem;letter-spacing:0;border:0;padding:6px 0;border-radius:6px;min-width:114px}
-#route #cue.go{background:#ffe09a;color:#1b1c18}
-#hud #banner{top:max(24%,calc(var(--top) + 157px));font-size:clamp(18px,4vw,36px);line-height:1.3}
+#hud #banner{top:max(17%,calc(var(--top) + 84px));font-size:clamp(18px,4vw,36px);line-height:1.3}
 #hud #banner.counting{top:31%;font-size:clamp(48px,11vw,100px)}
 @media(max-width:390px){
  #hud .stats{gap:9px;padding:0 10px;font-size:.83rem}
  #hud #passed{font-size:.8rem;padding-left:8px}
  #hud #place{font-size:1.27rem}
- #lanes span{width:23px;height:25px}
- #route #cue{font-size:.86rem;min-width:103px}
 }
 @media(max-width:356px){
  #hud .stats{gap:6px;padding:0 9px;font-size:.78rem}
  #hud #place{font-size:1.13rem}
  #hud #passed{font-size:.76rem;padding-left:6px}
- #lanes span{width:21px;height:24px;font-size:.82rem}
- #route{gap:7px}
- #landmark{font-size:.85rem}
 }
 @media(max-height:650px){
  #hud .stats,#hud #pauseRace{min-height:40px;height:40px}
  #hud .dashline{top:calc(var(--top) + 45px);height:5px}
- #approach{top:calc(var(--top) + 56px);padding:4px 8px}
- #hud #banner{top:calc(var(--top) + 126px)}
+ #hud #banner{top:calc(var(--top) + 64px)}
 }
 @media(orientation:landscape) and (max-height:540px){
  #hud .dashline{display:none}
  #hud .stats{display:grid;grid-template-columns:auto auto;gap:0 8px;padding:4px 7px;height:55px;font-size:.8rem}
  #hud #place{grid-row:span 2;font-size:1.22rem}
  #hud #passed{border:0;padding-left:0;font-size:.78rem}
- #approach{top:var(--top);left:55%;padding:4px 9px}
  #hud #banner{top:calc(var(--top) + 66px);font-size:1.05rem}
  #hud #banner.counting{top:27%}
- #landmark{font-size:.82rem}
- #lanes span{width:19px;height:21px;font-size:.82rem}
- #route #cue{font-size:.82rem;min-width:99px;padding:4px 1px}
  #track #gameButtons{left:max(2vw,env(safe-area-inset-left));right:max(2vw,env(safe-area-inset-right))}
 }
-@media(orientation:landscape) and (max-height:540px) and (max-width:640px){#approach{left:59%}}
 @media(orientation:portrait) and (max-height:590px){
  #racePanel.start{align-content:end;justify-items:center;padding:9px 9px 12px}
  #racePanel.start .panel p{margin:5px 0;line-height:1.3}
@@ -199,33 +166,33 @@ dialog,.panel{background:linear-gradient(145deg,#1e3434,#102023);color:var(--fg)
 #progress{transform-origin:left;will-change:transform}
 #hud #you{left:0;top:0;will-change:transform}
 /* Standalone starting grid */
-.loading{z-index:5;background:linear-gradient(#102224ce,#0c1e20f9),url(../assets/images/olympia.png) 50% 75%/cover}
+.loading{z-index:5;background:linear-gradient(#2b130ace,#140d0cf9),url(../assets/images/olympia.png) 50% 75%/cover}
 .loading b,.crest{font:600 1.25rem/1 Georgia,serif;letter-spacing:.2em}
 .loading span{color:#efeee4}
-#racePanel.start{inset:0;justify-items:center;align-content:end;padding:0 12px max(18px,env(safe-area-inset-bottom));background:linear-gradient(#071c20d9,rgba(9,24,25,.4) 19%,transparent 32%,transparent 45%,#0b242d55 58%,#071919e3);touch-action:pan-y}
-.mast{position:absolute;inset:max(5.3dvh,calc(env(safe-area-inset-top) + 9px)) 0 auto;text-align:center;color:#fff5d9;text-shadow:0 2px 20px #041917,0 2px 5px #132221ae;pointer-events:none}
+#racePanel.start{inset:0;justify-items:center;align-content:end;padding:0 12px max(18px,env(safe-area-inset-bottom));background:linear-gradient(#1d0c07e0,#2b130a7a 19%,#5a281400 34%,#5a281400 45%,#2b130a66 58%,#140a07ee);touch-action:pan-y}
+.mast{position:absolute;inset:max(5.3dvh,calc(env(safe-area-inset-top) + 9px)) 0 auto;text-align:center;color:#fff5d9;text-shadow:0 2px 20px #1b0a04,0 2px 5px #1b0a04c0;pointer-events:none}
 .mast h1{font:800 clamp(34px,min(10vw,6.5dvh),73px)/1.25 "Hiragino Mincho ProN","Noto Serif CJK JP",serif;letter-spacing:.1em;margin:10px auto 5px;text-indent:.1em}
 .mast p{font-size:clamp(12px,3.5vw,16px);font-weight:600;letter-spacing:.07em;color:#fff}
 .crest{display:flex;align-items:center;justify-content:center;gap:11px;font-size:clamp(14px,4vw,20px);color:#ffdd97}
 .crest:before,.crest:after{content:"";height:1px;width:clamp(26px,10vw,74px);background:linear-gradient(90deg,transparent,#e8c17b)}
 .crest:after{transform:scaleX(-1)}
 .crest img{width:32px;height:32px}
-#racePanel.start .gridMenu{position:relative;max-width:426px;padding:20px 21px 4px;border:1px solid #daba797d;border-radius:18px;background:linear-gradient(150deg,#1a3535fa,#0b1d20fa 85%);box-shadow:0 13px 35px #0a191d52,inset 0 0 0 4px #ffffff05;overflow:auto;max-height:calc(100dvh - 32px - env(safe-area-inset-bottom));overscroll-behavior:contain;touch-action:pan-y}
+#racePanel.start .gridMenu{position:relative;max-width:426px;padding:29px 0 21px;border:0;border-radius:5px;color:#f0dfbd;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7.5 6'%3E%3Cpath d='M0 5V1H6V4H3V2.7H4.6M0 5H7.5' fill='none' stroke='%23cd7440' stroke-width='.8' stroke-linecap='square'/%3E%3C/svg%3E") 0 7px/15px 12px repeat-x,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7.5 6'%3E%3Cpath d='M0 5V1H6V4H3V2.7H4.6M0 5H7.5' fill='none' stroke='%23cd7440' stroke-width='.8' stroke-linecap='square'/%3E%3C/svg%3E") 0 calc(100% - 7px)/15px 12px repeat-x,linear-gradient(100deg,#0f0a09,#2a1c17 24%,#1b1210 40%,#1b1210 74%,#0c0807);box-shadow:0 14px 38px #1b0a0480,0 0 0 1.5px #cd7440,inset 0 0 0 4px #1b1210;overflow:auto;max-height:calc(100dvh - 32px - env(safe-area-inset-bottom));overscroll-behavior:contain;touch-action:pan-y}
 #racePanel.start h2{font-size:clamp(18px,5.6vw,23px);color:#ffe9bb;line-height:1.3}
-.courseInfo,.selectRow,.links,#pickCoat{display:flex;align-items:center;justify-content:center}
-.courseInfo{margin:7px 0 14px;gap:12px;font:600 .84rem/1.4 system-ui;color:#dae7db;letter-spacing:.04em}
+.courseInfo,.links,#pickCoat{display:flex;align-items:center;justify-content:center}
+.courseInfo{margin-block:5px 12px;gap:12px;font:600 .84rem/1.4 system-ui;color:#f0dfbd;letter-spacing:.04em}
 .courseInfo i{width:4px;height:4px;transform:rotate(45deg);background:#c4a76c}
-.selectRow{justify-content:space-between;text-align:left;border-block:1px solid #d2ceab33;padding:6px 0;gap:6px}
-.selectRow small,.selectRow strong{display:block}
-.selectRow small{color:#aec5b9;font-size:.67rem;letter-spacing:.04em}
-.selectRow strong{color:#ffecbd;font-size:.98rem;letter-spacing:.08em}
-#pickCoat{flex:1;max-width:278px}
-#pickCoat button{width:16.66%;min-width:0;height:46px}
-#pickCoat span{position:relative;width:clamp(25px,7vw,34px);aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse at 25% 0%,#ffffff50,transparent 60%),linear-gradient(125deg,var(--start),var(--end));display:grid;place-items:center;box-shadow:inset 0 0 0 1px #fff4}
-#pickCoat svg{display:none;width:17px;height:17px;stroke-width:3;filter:drop-shadow(0 1px 2px #000c)}
-#pickCoat [aria-pressed=true] span{outline:2px solid #f8cd76;outline-offset:2px}
-#pickCoat [aria-pressed=true] svg{display:block}
-#racePanel.start .gridMenu p{margin:11px 0 4px;line-height:1.62;font-size:clamp(.78rem,3.5vw,.88rem)}
+.frieze{position:relative;height:clamp(92px,15dvh,132px);border-block:3px solid #1b1210;outline:1.5px solid #cd7440;outline-offset:-1px}
+.frieze canvas{position:absolute;inset:0;width:100%;height:100%}
+#pickCoat{position:absolute;inset:0;align-items:stretch}
+#pickCoat button{flex:1;min-width:0;height:100%;border-radius:0}
+#pickCoat button:focus-visible{outline:3px solid #1b1210;outline-offset:-4px}
+.chosen{display:flex;align-items:baseline;justify-content:center;gap:12px;margin-top:9px}
+.chosen small{color:#d9a878;font-size:.74rem;letter-spacing:.06em}
+.chosen strong{color:#f6c75a;font:700 1.16rem/1.3 "Hiragino Mincho ProN","Noto Serif CJK JP",serif;letter-spacing:.12em;min-width:5em;text-align:left}
+#racePanel.start .gridMenu>:not(.frieze){margin-inline:19px}
+#racePanel.start .gridMenu .primary{width:calc(100% - 38px);border-radius:4px;color:#1b1210;background:linear-gradient(#f9d27a,#e2a14b);box-shadow:inset 0 0 0 2px #1b1210,0 0 0 1.5px #e2a14b}
+#racePanel.start .gridMenu p{margin-block:8px 2px;line-height:1.62;font-size:clamp(.78rem,3.5vw,.88rem)}
 #racePanel.start .primary{font-size:1.05rem;height:49px;gap:12px;letter-spacing:.12em}
 .links{gap:0}
 #racePanel.start .links button{flex:1 0 auto;min-width:0;font-size:.79rem;height:44px;margin:0;padding:0;letter-spacing:0}
@@ -237,41 +204,41 @@ dialog,.panel{background:linear-gradient(145deg,#1e3434,#102023);color:var(--fg)
  .mast h1{font-size:clamp(29px,5.7dvh,40px);margin:5px auto}
  .crest img{width:24px;height:24px}
  #racePanel.start{padding:0 9px max(9px,env(safe-area-inset-bottom))}
- #racePanel.start .gridMenu{padding:12px 13px 0}
- .courseInfo{margin:4px 0 9px;font-size:.78rem}
- .selectRow{padding:2px 0}
- #pickCoat button{height:41px}
- #pickCoat span{width:24px}
- #racePanel.start .gridMenu p{margin:6px 0 0;font-size:.75rem;line-height:1.45}
+ #racePanel.start .gridMenu{padding:23px 0 19px;background-position:0 5px,0 calc(100% - 5px),0 0}
+ .frieze{height:clamp(76px,16dvh,96px)}
+ .chosen{margin-top:4px}
+ .courseInfo{margin-block:2px 7px;font-size:.78rem}
+ #racePanel.start .gridMenu p{margin-block:4px 0;font-size:.75rem;line-height:1.45}
  #racePanel.start .primary{height:43px;font-size:.98rem}
  #racePanel.start .links button{font-size:.74rem;height:38px}
 }
 @media(min-aspect-ratio:6/5) and (min-width:560px){
- #racePanel.start{align-content:center;justify-items:end;background:linear-gradient(180deg,#091c25bd,transparent 41%,#06162255),linear-gradient(90deg,transparent 45%,#102021b3);padding:0 max(3vw,env(safe-area-inset-right)) 0 env(safe-area-inset-left)}
+ #racePanel.start{align-content:center;justify-items:end;background:linear-gradient(180deg,#1d0c07c8,#5a281400 41%,#1d0c0766),linear-gradient(90deg,#5a281400 45%,#1b0d08b8);padding:0 max(3vw,env(safe-area-inset-right)) 0 env(safe-area-inset-left)}
  #racePanel.start .gridMenu{width:min(43vw,415px);max-width:none;max-height:90dvh}
  .mast{width:55vw;top:max(6dvh,env(safe-area-inset-top))}
  .mast h1{font-size:clamp(27px,min(5vw,8dvh),68px)}
  .mast p{font-size:clamp(11px,2.7dvh,16px)}
- #pickCoat span{width:clamp(22px,3.2vw,32px)}
 }
+@media(max-width:359px) and (max-aspect-ratio:1/1){#racePanel.start .gridMenu p{display:none}#racePanel.start .gridMenu .primary{margin-top:6px}.chosen{margin-bottom:4px}}
 @media(max-height:440px){.mast{top:max(3dvh,env(safe-area-inset-top))}.mast p{display:none}.crest{font-size:13px}.crest img{width:23px;height:23px}}
-@media(min-aspect-ratio:6/5) and (max-width:720px){.selectRow>div:first-child{display:none}#racePanel.start .links button{font-size:.69rem}#racePanel.start .gridMenu{padding-inline:8px}#racePanel.start .gridMenu p{font-size:.69rem}}
+@media(min-aspect-ratio:6/5) and (max-width:720px){#racePanel.start .links button{font-size:.69rem}#racePanel.start .gridMenu p{font-size:.69rem}}
 
 #guide{width:min(92vw,410px);max-height:85dvh;overflow:auto;overscroll-behavior:contain;padding:20px}
-#guide::backdrop{background:#051416cb}
+#guide::backdrop{background:#120805d6}
 #guide h2{color:#ffe9bb;text-align:center;font-size:1.25rem}
 #guide dt{color:#f3d695;font-weight:700;margin-top:12px}
 #guide p,#guide dd{margin:5px 0 0;font-size:.93rem;line-height:1.6}
 #guide p{margin:12px 0}
 #guide .primary{width:100%}
-#guide .keys{color:#bfd3d2;font-size:.86rem}
+#guide .keys{color:#d9bd93;font-size:.86rem}
 @media(pointer:coarse){#guide .keys{display:none}}
 
 /* One sound switch for every screen. During a race it hangs below the pause key. */
 #track #sound{position:absolute;z-index:4;top:max(12px,env(safe-area-inset-top));right:max(13px,env(safe-area-inset-right));width:42px;height:42px;border-radius:12px;color:#ffe9bb;border:1px solid #efd7ae59}
+@media(min-aspect-ratio:6/5) and (min-width:560px){#track:has(#racePanel.start:not([hidden])) #sound{right:auto;left:max(13px,env(safe-area-inset-left))}}
 #track #sound[aria-pressed=false]{color:#b9c6c2}
-#track #hud:not([hidden])~#sound{top:calc(max(12px,env(safe-area-inset-top)) + 154px);right:max(15px,env(safe-area-inset-right))}
-@media(max-height:650px){#track #hud:not([hidden])~#sound{top:calc(max(12px,env(safe-area-inset-top)) + 128px)}}
+#track #hud:not([hidden])~#sound{top:calc(max(12px,env(safe-area-inset-top)) + 66px);right:max(15px,env(safe-area-inset-right))}
+@media(max-height:650px){#track #hud:not([hidden])~#sound{top:calc(max(12px,env(safe-area-inset-top)) + 58px)}}
 @media(orientation:landscape) and (max-height:540px){#track #hud:not([hidden])~#sound{top:calc(max(12px,env(safe-area-inset-top)) + 54px)}}
 
 /* The painted story. A vase fills the screen; words and keys lie on its black. */
@@ -289,12 +256,13 @@ dialog,.panel{background:linear-gradient(145deg,#1e3434,#102023);color:var(--fg)
 #taleKeys{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:12px;padding:0 18px}
 #taleKeys .primary{height:52px;padding:0 44px;font-size:1.1rem;letter-spacing:.14em}
 #taleKeys .sub{min-width:84px;height:46px;font-size:.92rem;color:#f6e6c8;text-shadow:0 1px 6px #1b0a04}
-#taleDots{display:none;gap:9px;margin-right:auto;align-items:center}
-#taleDots i{width:8px;height:8px;transform:rotate(45deg);background:#f6e6c83d}
+#taleDots{display:none;gap:clamp(4px,1.5vw,9px);margin-right:auto;align-items:center}
+#taleDots i{flex:none;width:7px;height:7px;transform:rotate(45deg);background:#f6e6c83d}
 #taleDots i.on{background:#f6c75a}
-#taleDots span{margin-left:8px;font-size:.8rem;color:#f6e6c8b8;letter-spacing:.04em}
+#taleDots span{margin-left:7px;white-space:nowrap;font-size:.76rem;color:#f6e6c8b8;letter-spacing:.04em}
 #tale:focus{outline:none}
 #tale.playing #taleDots{display:flex}
+@media(max-width:359px){#taleDots span{display:none}}
 #tale.playing #taleSkip{border:1px solid #f6e6c84d;border-radius:9px;background:#140d0ccc}
 #tale.playing #taleGo{display:none}
 #tale.playing{cursor:pointer}

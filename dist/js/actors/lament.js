@@ -1,5 +1,6 @@
 import {MathUtils,Quaternion,Euler,Vector3} from '../../vendor/three/three.module.min.js'
 import {champion} from './celebrate.js'
+import {seat} from '../world/scenery.js'
 import {gaitSeconds,travel,endTravel,walkSeconds} from './steps.js'
 // Not first. The King keeps his word to the winner alone. The same meeting, the
 // same outstretched hand: the light is born, shows both halves what they were,
@@ -7,18 +8,28 @@ import {gaitSeconds,travel,endTravel,walkSeconds} from './steps.js'
 const {PI,sin,cos,min,max,abs}=Math,rad=PI/180
 const S=x=>MathUtils.smoothstep(x,0,1),up=(t,a,b)=>S((t-a)/(b-a)),hump=(t,a,b,c,d)=>up(t,a,b)*(1-up(t,c,d))
 // Seconds. A: over the loser's shoulder. B: the two of them.
-export const cut=5.4,touch=8.1,dream=9.5,wake=11.5,fall=12.2,embrace=16.4,rise=18.4,over=23.5
+// The King needs his time: scene A lasts as long as his two sentences.
+export const cut=9.1,touch=11.8,dream=13.2,wake=15.2,fall=15.9,embrace=21.4,rise=23.4,over=29.6
 const WIN=1.9
-export const verdict=rank=>rank===2?'惜しかったな':rank<6?'なかなか面白かったぞ':'転ぶ姿も、面白かったぞ'
+export const verdict=rank=>rank===2?'惜しい！ 残念だったな':rank<6?'悪くない。面白かったぞ':'ははは！ 転ぶ姿も面白かったぞ'
 // How far the light has left the stadium.
 export const nightAt=t=>t<cut?0:.62+.38*up(t,wake,fall+.8)-.5*hump(t,dream-.2,dream+.2,wake-.5,wake+.2)
 export function lamentCaption(t,rank,name){
- return t<WIN?name+'だけが、王様に呼ばれた':t<3.1?name+'は、元に戻った':t<4.2?'王様「'+verdict(rank)+'」':t<cut?'王様「だが、約束は1位だけだ」'
-  :t<touch-.2?'それでも、そっと手を伸ばす':t<dream?'小さな光が、灯った':t<wake?'……戻れた？':t<fall+.5?'光は、消えた'
-  :t<14.6?'人間「どうして……どうして戻れない」':t<embrace+.4?'馬「ヒィィン……」':t<rise+1.4?'人間「ふたりで、帰りたかった……」':'まだ、元には戻れない'
+ return t<WIN?name+'だけが、王様に呼ばれた':t<2.4?name+'は、元に戻った':t<5.7?'王様「'+verdict(rank)+'」':t<cut?'王様「だが、約束は1位だけだ」'
+  :t<touch-.2?'それでも、そっと手を伸ばす':t<dream?'小さな光が、灯った':t<wake?'……戻れた？':t<fall+.4?'光は、消えた'
+  :t<19.2?'人間「どうして……どうして戻れない」':t<embrace+1.1?'馬「ヒィィン……」':t<rise+3.2?'人間「ふたりで、帰りたかった……」':'まだ、元には戻れない'
 }
-// Sounds of the scene, each given once.
-export const score=[[WIN-.35,'cheer',.4],[touch-.1,'fizzle',.75],[wake+.35,'clunk',.16],[fall-.1,'dirge',.95],[fall+1,'sob',.85],[14.5,'lament',.95],[embrace+1,'sob',.6],[rise+2.6,'lament',.28]]
+// Sounds of the scene, each given once: when, what, how loud. The public of a
+// second place sighs, that of a sixth laughs. A name of music starts the music.
+export const score=rank=>[
+ ...(rank===2?[[.1,'groan',.9]]:rank<6?[[.1,'cheer',.4]]:[[.1,'hush',.7]]),
+ [.5,'pant',.8],[1.2,'magic',.35],[WIN-.1,'hooray',.5],
+ [2.35,rank===2?'king2':rank<6?'king3':'king6',1],[3.7,'pant',.55],
+ ...(rank===6?[[4.6,'laugh',.85]]:rank>2?[[4.7,'laugh',.3]]:[]),
+ [5.75,'rule',1],[cut-1.3,'hush',.55],
+ [touch-.1,'fizzle',.75],[wake+.35,'clunk',.16],[fall-.3,'dirge',.75],[fall+.45,'why',1],[fall+2.9,'sob',.6],
+ [19.2,'lament',1],[embrace+1.2,'home',1],[rise+3.3,'sob',.7],[rise+5,'lament',.22]
+]
 const q=new Quaternion(),e=new Euler(),v=new Vector3()
 // Blend named joints towards angles in degrees, on top of the sampled clip.
 function bend(a,w,table){
@@ -71,7 +82,7 @@ const bow={Root:[PITCH,0,0],FrontL:[-13,0,0],FrontR:[-39,0,0],JointFrontL:[67],J
 const FORE=['JointFront','Foot']
 const LEG=['Knee','Shin','Foot','Toe']
 export function mourner(a,t,z){
- const s=t-cut,down=up(t,fall,fall+1.25),cry=hump(t,14.1,14.7,15.6,16.3),hold=up(t,embrace,embrace+1.1),pant=sin(t*2.6),sob=sin(t*7.2)*hump(t,fall+1,fall+1.6,rise+2,over)
+ const s=t-cut,down=up(t,fall,fall+1.25),cry=hump(t,19,19.7,20.6,21.5),hold=up(t,embrace,embrace+1.1),pant=sin(t*2.6),sob=sin(t*7.2)*hump(t,fall+1,fall+1.6,rise+2,over)
  const hope=hump(t,touch-.4,touch+.3,wake+.1,fall)
  a.group.position.set(.53,.022,z);a.group.rotation.y=PI+.94
  a.motion('tired',(max(0,s)/3.6)%1,1)
@@ -82,7 +93,7 @@ export function mourner(a,t,z){
   const give=up(t,fall,fall+.85)
   bend(a,give,kneel);a.b.Root.position.lerp(v.set(0,KNEE,.02),give)
   a.b.Root.position.y+=.05*hump(t,fall+.75,fall+.85,fall+.9,fall+1.15)
-  a.b.Root.position.y+=max(0,-lowest(a,LEG))
+  const low=lowest(a,LEG);a.b.Root.position.y-=low<0?low:max(0,low-.024)
   bend(a,up(t,fall+.3,fall+1.5),{Neck:[24+1.6*sob+pant,0,0],Poll:[27+pant,0,0],Head:[30+2*sob,0,3],EarL:[-38,0,-16],EarR:[-38,0,16],LidL:[],LidR:[]})
   bend(a,cry,{Root:[0,0,0],Neck:[-15,4,0],Poll:[-20,3,0],Head:[-34+3*sin(t*17),0,0],Jaw:[17+4*sin(t*13)]})
   bend(a,hold,{Neck:[20+1.4*sob,20,-4],Poll:[24,12,-6],Head:[32+2*sob,8,-10],Jaw:[3]})
@@ -150,7 +161,7 @@ export function lamentCamera(cam,t,length,space,side){
  if(t<cut){
   const push=up(t,0,cut)
   cam.fov=side?52:58
-  x=-.62+.12*push;y=1.72;z=-(length-12.1+.6*push);tx=.12;ty=side?3.6:3.35;tz=-(length-.4)
+  x=-.62+.12*push;y=1.72;z=-(length-12.1+.6*push);tx=.12;ty=side?2.35:2.2;tz=-(length-.4)
  }else{
   cam.fov=35
   const near=up(t,cut,touch+.6),low=up(t,fall,fall+1.8),out=up(t,rise,over)
@@ -173,7 +184,7 @@ export function gloom(ctx,w,h,t,cam,length,bodies,flat=0){
  ctx.save()
  const black=max(hump(t,cut-.45,cut-.05,cut+.05,cut+.7),1-up(t,-.01,.5))
  if(t<cut){
-  const z=-(length-1.1),[x,y]=project(-.05,1.15,z),unit=abs(project(-.05,2.15,z)[1]-y),[sx,sy]=project(1.5,7.68,-(length-.2))
+  const z=-(length-1.1),[x,y]=project(-.05,1.15,z),unit=abs(project(-.05,2.15,z)[1]-y),[sx,sy]=project(seat.tip[0],seat.tip[1],-seat.tip[2])
   // The staff sends the light down to one runner only.
   const beam=hump(t,WIN-1.25,WIN-.45,WIN+.5,WIN+1.9),shine=hump(t,WIN-.7,WIN-.12,WIN+.18,WIN+1.7)
   if(beam>0){

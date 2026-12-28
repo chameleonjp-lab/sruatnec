@@ -1,0 +1,403 @@
+{
+ "symbols": {
+  ",": 3,
+  ".": 4,
+  "!": 5,
+  "?": 6,
+  "…": 10,
+  "“": 14,
+  "”": 15,
+  " ": 16,
+  "A": 24,
+  "I": 25,
+  "Q": 33,
+  "W": 39,
+  "a": 43,
+  "b": 44,
+  "d": 46,
+  "f": 48,
+  "h": 50,
+  "i": 51,
+  "j": 52,
+  "k": 53,
+  "l": 54,
+  "m": 55,
+  "n": 56,
+  "p": 58,
+  "s": 61,
+  "t": 62,
+  "u": 63,
+  "v": 64,
+  "w": 65,
+  "z": 68,
+  "ɑ": 69,
+  "ɒ": 71,
+  "ɔ": 76,
+  "ð": 81,
+  "ʤ": 82,
+  "ə": 83,
+  "ɛ": 86,
+  "ɜ": 87,
+  "ɡ": 92,
+  "ɪ": 102,
+  "ŋ": 112,
+  "θ": 119,
+  "ɹ": 123,
+  "ʃ": 131,
+  "ʧ": 133,
+  "ʊ": 135,
+  "ʌ": 138,
+  "ˈ": 156,
+  "ˌ": 157,
+  "ː": 158
+ },
+ "lines": {
+  "tale1": {
+   "voice": "bm_george",
+   "text": "Long ago, there lived a king who loved a good show. But he had seen them all.",
+   "say": [
+    [
+     "lˈɒŋ əɡˈQ, ðɛː lˈɪvd ə kˈɪŋ hˌuː lˈʌvd ə ɡˈʊd ʃˈQ.",
+     0.55
+    ],
+    [
+     "bˌʌt hiː had sˈiːn ðˌɛm ˈɔːl.",
+     0
+    ]
+   ],
+   "hall": 0.06
+  },
+  "tale2": {
+   "voice": "bm_george",
+   "text": "One day, on an old vase, he found something new. Half human. Half horse. “A centaur! I want to see one!”",
+   "say": [
+    [
+     "wˈɒn dˈA, ˌɒn ən ˈQld vˈɑːz, hiː fˈWnd sˈʌmθɪŋ njˈuː.",
+     0.45
+    ],
+    [
+     "hˈɑːf hjˈuːmən. hˈɑːf hˈɔːs.",
+     0.35
+    ],
+    [
+     "“ə sˈɛntɔː! I wˈɒnt tə sˈiː wˌɒn!”",
+     0
+    ]
+   ],
+   "hall": 0.06
+  },
+  "tale3": {
+   "voice": "bm_george",
+   "text": "The wizard searched the whole world. There were none. “Then, Your Majesty... we shall make one.”",
+   "say": [
+    [
+     "ðə wˈɪzəd sˈɜːʧt ðə hˈQl wˈɜːld. ðɛːwˌɜː nˈɒn.",
+     0.6
+    ],
+    [
+     "“ðˈɛn, jɔː mˈaʤɪsti… wiː ʃˌal mˈAk wˌɒn.”",
+     0
+    ]
+   ],
+   "hall": 0.06
+  },
+  "tale4": {
+   "voice": "bm_george",
+   "text": "So a notice went up. “Come and work for the king! Three meals a day!” People came from all over the land.",
+   "say": [
+    [
+     "sˌQ ə nˈQtɪs wɛnt ˈʌp.",
+     0.45
+    ],
+    [
+     "“kˈʌm and wˈɜːk fə ðə kˈɪŋ! θɹˈiː mˈiːlz ə dˈA!”",
+     0.5
+    ],
+    [
+     "pˈiːpəl kˈAm fɹɒm ˈɔːl ˌQvə ðə lˈand.",
+     0
+    ]
+   ],
+   "hall": 0.06
+  },
+  "tale5": {
+   "voice": "bm_george",
+   "text": "There were many tests. Only six people passed. They were so happy, nobody asked what the job was.",
+   "say": [
+    [
+     "ðɛːwˌɜː mˈɛni tˈɛsts. ˈQnli sˈɪks pˈiːpəl pˈast.",
+     0.5
+    ],
+    [
+     "ðA wɜː sˌQ hˈapi, nˈQbɒdi ˈaskt wɒt ðə ʤˈɒb wɒz.",
+     0
+    ]
+   ],
+   "hall": 0.06
+  },
+  "tale6": {
+   "voice": "bm_george",
+   "text": "On the first day, six horses were waiting. “Hold still,” said the wizard. “Half of this... and half of that.”",
+   "say": [
+    [
+     "ɒnðə fˈɜːst dˈA, sˈɪks hˈɔːsɪz wɜː wˈAtɪŋ.",
+     0.5
+    ],
+    [
+     "“hˈQld stˈɪl,” sˈɛd ðə wˈɪzəd. “hˈɑːf ɒv ðˈɪs… and hˈɑːf ɒv ðˈat.”",
+     0
+    ]
+   ],
+   "hall": 0.06
+  },
+  "tale7": {
+   "voice": "bm_george",
+   "text": "And there it stood. A real, living centaur! The crowd went wild!",
+   "say": [
+    [
+     "and ðɛːɹ ɪt stˈʊd. ə ɹˈiəl, lˈɪvɪŋ sˈɛntɔː!",
+     0.45
+    ],
+    [
+     "ðə kɹˈWd wɛnt wˈIld!",
+     0
+    ]
+   ],
+   "hall": 0.06
+  },
+  "tale8": {
+   "voice": "bm_george",
+   "text": "But two halves were left over. Nobody knew what to call it. So they simply turned the name around.",
+   "say": [
+    [
+     "bˌʌt tˈuː hˈɑːvz wɜː lˈɛft ˈQvə.",
+     0.5
+    ],
+    [
+     "nˈQbɒdi njˈuː wɒt tə kˈɔːl ɪt.",
+     0.4
+    ],
+    [
+     "sˌQ ðA sˈɪmpli tˈɜːnd ðə nˈAm əɹˈWnd.",
+     0
+    ]
+   ],
+   "hall": 0.06
+  },
+  "tale9": {
+   "voice": "bm_george",
+   "text": "The centaurs were invited to every feast. The others ate hay, out in the rain.",
+   "say": [
+    [
+     "ðə sˈɛntɔːz wɜːɹ ɪnvˈItɪd tʊ ˈɛvɹɪ fˈiːst.",
+     0.55
+    ],
+    [
+     "ðɪ ˈʌðəz ˈAt hˈA, ˈWt ɪn ðə ɹˈAn.",
+     0
+    ]
+   ],
+   "hall": 0.06
+  },
+  "tale10": {
+   "voice": "bm_george",
+   "text": "“Please! Make us whole again!” The king slapped his knee. “I know! Let them race!”",
+   "say": [
+    [
+     "“plˈiːz! mˌAk ˌʌs hˈQl əɡˈɛn!”",
+     0.5
+    ],
+    [
+     "ðə kˈɪŋ slˈapt hɪz nˈiː. “I nˈQ! lˈɛt ðˌɛm ɹˈAs!”",
+     0
+    ]
+   ],
+   "hall": 0.06
+  },
+  "tale11": {
+   "voice": "bm_george",
+   "text": "“Come first, and you shall be yourself again.” “Come second... and you run again.” And so, the race begins.",
+   "say": [
+    [
+     "“kˈʌm fˈɜːst, and juː ʃˌal biː jɔːsˈɛlf əɡˈɛn.”",
+     0.45
+    ],
+    [
+     "“kˈʌm sˈɛkənd… and juː ɹˈʌn əɡˈɛn.”",
+     0.45
+    ],
+    [
+     "and sˈQ, ðə ɹˈAs bɪɡˈɪnz.",
+     0
+    ]
+   ],
+   "hall": 0.06
+  },
+  "king2": {
+   "voice": "bm_daniel",
+   "text": "So close! What a shame.",
+   "speed": 0.88,
+   "hall": 0.14,
+   "say": [
+    [
+     "sˌQ klˈQs! wˌɒt ə ʃˈAm.",
+     0
+    ]
+   ]
+  },
+  "king3": {
+   "voice": "bm_daniel",
+   "text": "Not bad. You amused me.",
+   "speed": 0.86,
+   "hall": 0.14,
+   "say": [
+    [
+     "nˌɒt bˈad. juː əmjˈuːzd mˌiː.",
+     0
+    ]
+   ]
+  },
+  "king6": {
+   "voice": "bm_daniel",
+   "text": "Ha ha ha! Even your falls were fun.",
+   "speed": 0.88,
+   "hall": 0.14,
+   "say": [
+    [
+     "hˈɑː hˈɑː hˈɑː! ˈiːvən jɔː fˈɔːlz wɜː fˈʌn.",
+     0
+    ]
+   ]
+  },
+  "rule": {
+   "voice": "bm_daniel",
+   "text": "But I promised... only the first.",
+   "speed": 0.84,
+   "hall": 0.14,
+   "say": [
+    [
+     "bˌʌt I pɹˈɒmɪst… ˈQnli ðə fˈɜːst.",
+     0
+    ]
+   ]
+  },
+  "promise": {
+   "voice": "bm_daniel",
+   "text": "A promise is a promise. Make them whole!",
+   "speed": 0.86,
+   "hall": 0.14,
+   "say": [
+    [
+     "ə pɹˈɒmɪs ɪz ə pɹˈɒmɪs. mˌAk ðˌɛm hˈQl!",
+     0
+    ]
+   ]
+  },
+  "why": {
+   "voice": "am_adam",
+   "text": "Why? Why can't we go back?",
+   "speed": 0.8,
+   "hall": 0.12,
+   "say": [
+    [
+     "wˈI? wˌI kˈɑːnt wiː ɡˌQ bˈak?",
+     0
+    ]
+   ]
+  },
+  "home": {
+   "voice": "am_adam",
+   "text": "I only wanted... to go home. Together.",
+   "speed": 0.78,
+   "hall": 0.12,
+   "say": [
+    [
+     "I ˈQnli wˈɒntɪd… tə ɡˌQ hˈQm. təɡˈɛðə.",
+     0
+    ]
+   ]
+  },
+  "free": {
+   "voice": "am_adam",
+   "text": "I'm free! We're free!",
+   "speed": 0.92,
+   "hall": 0.14,
+   "say": [
+    [
+     "Im fɹˈiː! wɪə fɹˈiː!",
+     0
+    ]
+   ]
+  }
+ },
+ "crowd": {
+  "voices": [
+   "af_alloy",
+   "af_bella",
+   "af_heart",
+   "af_jessica",
+   "af_nova",
+   "af_sarah",
+   "am_adam",
+   "am_echo",
+   "am_eric",
+   "am_fenrir",
+   "am_liam",
+   "am_michael",
+   "am_onyx",
+   "am_puck",
+   "bf_alice",
+   "bf_emma",
+   "bf_isabella",
+   "bf_lily",
+   "bm_daniel",
+   "bm_fable",
+   "bm_george",
+   "bm_lewis"
+  ],
+  "every": {
+   "groan": 1,
+   "laugh": 1,
+   "cheer": 1,
+   "talk": 3
+  },
+  "calls": {
+   "shout": [
+    "hˈA!",
+    "jˈɛs!",
+    "ɡˈQ!",
+    "kˈʌm ˈɒn!",
+    "ɹˈʌn!",
+    "jˈɛh!",
+    "bɹˈɑːvQ!"
+   ],
+   "cheer": [
+    "wˈuː!",
+    "hˈɔːɹA!",
+    "jˈɛh!"
+   ],
+   "groan": [
+    "ˈQ…",
+    "ˈɔːwə…",
+    "ˈQ nˈQ…"
+   ],
+   "laugh": [
+    "hˈɑː hˈɑː hˈɑː!",
+    "hˈɑː hˈɑː!",
+    "hˈiː hˈiː hˈiː!"
+   ],
+   "huh": [
+    "hˈʌ?",
+    "wˈɒt?"
+   ],
+   "talk": [
+    "wˌɒt ɪz ðˈat?",
+    "dˈɪd juː sˈiː ðˈat?",
+    "I kˈanɒt bɪlˈiːv ɪt.",
+    "lˈʊk ˌQvə ðˈɛː.",
+    "ðA ɑː sˌQ fˈast.",
+    "pˈʊə θˈɪŋ."
+   ]
+  }
+ }
+}

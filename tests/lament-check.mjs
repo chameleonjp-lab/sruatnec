@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {T,actor,loadActor,createCanvas} from './headless.mjs'
 import {lament,lamentCamera,lamentCaption,gloom,score,nightAt,cut,dream,wake,fall,over} from '../dist/js/actors/lament.js'
 import {restore} from '../dist/js/actors/celebrate.js'
-const LENGTH=1600,scene=new T.Scene(),pair=await restore(scene),winner=actor(3,true),loser=actor(0,true)
+const LENGTH=800,scene=new T.Scene(),pair=await restore(scene),winner=actor(3,true),loser=actor(0,true)
 for(const a of [winner,loser])scene.add(a.group)
 const cam=new T.PerspectiveCamera(35,390/844,.13,106),canvas=createCanvas(195,422),ctx=canvas.getContext('2d')
 const v=new T.Vector3(),sets=new Map(),low={},all=[winner,loser,pair.centaur,pair.human,pair.horse],names=['winner','loser','centaur','human','horse']
@@ -32,5 +32,6 @@ console.log(Object.fromEntries(Object.entries(low).map(([k,a])=>[k,a.map(x=>+x.t
 assert.deepEqual([...sets.keys()].sort(),['human,horse','loser,centaur','loser,human,horse','winner,loser,centaur'].sort())
 for(const [k,[a,b]] of Object.entries(low))assert(a>-.035&&b<.05,k+' leaves the ground '+a+' '+b)
 assert(jump<.16,'pose jump')
-assert(score.every(([t],i)=>!i||t>=score[i-1][0]))
+for(let rank=2;rank<7;rank++){const list=score(rank);assert(list.every(([t,k,gain],i)=>(!i||t>=list[i-1][0])&&t<over+1&&gain>0&&gain<=1&&k),'cues of place '+rank);assert.equal(list.filter(c=>/^king/.test(c[1])).length,1)}
+assert.equal(new Set([2,3,6].map(r=>JSON.stringify(score(r)))).size,3,'every place is answered in its own way')
 console.log('PASS lament')

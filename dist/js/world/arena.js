@@ -1,6 +1,6 @@
 import {filterProps} from './clip.js'
 import * as T from '../../vendor/three/three.module.min.js'
-import {LENGTH,SECTION,course,SPACING,xAt,CUE} from './circuit.js'
+import {LENGTH,SECTION,sections,course,SPACING,xAt,CUE} from './circuit.js'
 import {obstacle,flags} from './obstacles.js'
 import {tiers,CLOSE} from './stands.js'
 import {dress,gateway,royalBox,brazier} from './scenery.js'
@@ -39,7 +39,7 @@ export function batch(scene,mat,sizes){
   }}
 }
 const ground=[0xbb8056,0xb6834c,0x9c754e,0xcc9d69,0xbb8e6b,0xb48054,0xb16d4f,0xaa714d,0xc49972,0xb47950]
-function trail(P,lo,hi,soft){
+function trail(P,lo,hi,soft,reverse){
  const {box,col,bush}=P
  for(let d=lo;d<hi;d+=2){
   const zone=max(0,min(9,floor(d/SECTION))),color=flags[zone]
@@ -93,12 +93,14 @@ function trail(P,lo,hi,soft){
   for(let x=-3.6;x<3.72;x+=.3)for(let j=0;j<3;j++)box((Math.round(x/.3)+j)%2?ivory:0x223632,x,.013,LENGTH+j*.3,.303,.018,.3)
   for(let s of [-1,1]){
    let x=4.25*s
-   box(stone,x,.45,LENGTH,.85,.9,.85);col(ivory,x,2.7,LENGTH,.63,4.82,.67)
-   box(gold,x,5,LENGTH,.9,.27,.87)
+   box(stone,x,.45,LENGTH,.85,.9,.85);col(ivory,x,3.2,LENGTH,.63,5.82,.67)
+   box(gold,x,6,LENGTH,.9,.27,.87)
   }
-  royalBox(P)
-  box(teal,0,4.44,LENGTH,8.6,.93,.25);box(gold,0,4.97,LENGTH,9,.15,.35)
-  for(let i=0;i<22;i++)for(let j=0;j<2;j++)box((i+j)%2?ivory:0x293c37,(i-10.5)*.362,4.24+j*.362,LENGTH-.13,.362,.362,.042)
+  // Seen from behind the finish, the camera itself stands where the box is.
+  if(!reverse)royalBox(P)
+  // High enough to see the King below it from the last straight.
+  box(teal,0,5.44,LENGTH,8.6,.93,.25);box(gold,0,5.97,LENGTH,9,.15,.35)
+  for(let i=0;i<22;i++)for(let j=0;j<2;j++)box((i+j)%2?ivory:0x293c37,(i-10.5)*.362,5.24+j*.362,LENGTH-.13,.362,.362,.042)
  }
 }
 export function arena(scene,soft){
@@ -118,9 +120,9 @@ export function arena(scene,soft){
   const idx=floor(distance/16)
   if(idx!==lastIndex||reverse!==wasReverse){
    const lo=max(-16,(idx-(reverse?7:1))*16),hi=min(LENGTH+32,(idx+(reverse?2:7))*16)
-   field.reset();trail(field,lo,hi,soft);field.flush();lastIndex=idx;wasReverse=reverse
+   field.reset();trail(field,lo,hi,soft,reverse);field.flush();lastIndex=idx;wasReverse=reverse
   }
-  let from=max(0,floor(distance/SECTION)*10-2),to,moving=-1
+  let from=max(0,floor(distance/SECTION)*sections[0].rows.length-2),to,moving=-1
   while(from<rows.length&&distance>rows[from].end+.12)from++
   to=from
   if(visible)for(;to<rows.length&&rows[to].d<distance+67;to++){

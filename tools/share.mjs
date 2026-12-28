@@ -27,5 +27,5 @@ g.textAlign='center';g.fillStyle='#efce8f';g.font='bold 37px serif';g.fillText('
 g.font='bold 76px "Noto Sans CJK JP"';g.fillStyle='#fff6de';g.fillText('スロウケンタ',906,311)
 g.fillStyle='#dbbd82';g.fillRect(690,347,432,2)
 g.font='bold 32px "Noto Sans CJK JP"';g.fillStyle='#f3dfb6';g.fillText('神殿の障害物レース',906,414)
-g.font='bold 26px "Noto Sans CJK JP"';g.fillStyle='#c4dbd5';g.fillText('1,600 m　／　障害 100 種',906,478)
+g.font='bold 26px "Noto Sans CJK JP"';g.fillStyle='#c4dbd5';g.fillText('800 m　／　障害 50 種',906,478)
 writeFileSync('dist/assets/images/share.jpg',c.toBuffer('image/jpeg',93))

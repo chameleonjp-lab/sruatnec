@@ -8,8 +8,10 @@ const from=.53,to=-.771,depth=.182,angle=1.15
 export const change=6.20
 export function flashAt(t){return up(t,5.46,6.01)*(1-up(t,6.38,7.15))}
 export function captionAt(t){
- return t<1?'スロウケンタ、優勝！':t<4.1?'ケンタウロスが迎えに来た':t<5.4?'そっと額に手を伸ばす':t<6.62?'ふたりを包む、金色の光':'馬と人間に戻れた！'
+ return t<1.3?'スロウケンタ、優勝！':t<5?'王様「約束は約束だ。元に戻してやれ」':t<6.7?'ふたりを包む、金色の光':t<7.3?'馬と人間に、戻れた！':t<9.4?'人間「自由だ！ ふたりとも、自由だ！」':'ふたりは馬と人間に戻りました'
 }
+// Sounds of the scene, as in lament.js. The burst of the magic falls on the change.
+export const joy=[[.15,'hooray',.75],[.9,'neigh',.55],[1.3,'promise',1],[change-1.7,'magic',.9],[6.65,'hooray',1],[6.9,'victory',.8],[7.35,'free',1],[9.3,'neigh',.9]]
 export function champion(a,t,z){
  a.group.position.set(from,.022,z)
  a.group.rotation.y=PI+.94
@@ -23,12 +25,25 @@ export function champion(a,t,z){
  a.b.Poll.rotateX(-.0444*meet)
  a.b.EarL.rotateZ(.22*meet);a.b.EarR.rotateZ(-.22*meet)
 }
-export async function restore(scene,renderer){
- // No new skins are decoded during an active race. Reuse the editor cache.
- for(const name of ['Centaur','Horse','Human'])await loadActor(name,renderer)
- const human=actor(0,true,'Human'),horse=actor(0,true,'Horse'),centaur=actor(0,true,'Centaur')
- const bodies=[human,horse,centaur]
- for(let a of bodies){scene.add(a.group);a.group.visible=false}
+// While a race runs, `busy` says so: then every step of the work waits for some
+// frames of the race first, and each body is drawn once behind the camera, so
+// that its shader and its buffers are ready before the finish.
+export async function restore(scene,renderer,cam=null,busy=()=>false){
+ const rest=()=>cam&&busy()?new Promise(go=>setTimeout(go,140)):null
+ const bodies=[]
+ for(const name of ['Centaur','Horse','Human']){
+  await loadActor(name,renderer);await rest()
+  const a=actor(0,true,name);a.group.visible=false;bodies.push(a)
+  if(cam&&busy()&&renderer.compileAsync){
+   try{
+    await renderer.compileAsync(a.group,cam,scene);await rest()
+    renderer.initTexture(a.mesh.material.map);await rest()
+    if(busy()){scene.add(a.group);a.group.position.copy(cam.position).y+=60;a.group.visible=true;await rest();a.group.visible=false}
+   }catch{a.group.visible=false}
+  }
+  scene.add(a.group)
+ }
+ const [centaur,horse,human]=bodies
  function hide(){for(const a of bodies)a.group.visible=false}
  function setCoat(color){for(const a of bodies)a.coat(color)}
  function frame(elapsed,z){
