@@ -3,8 +3,19 @@ import {loadActor,loadDrawOrder,releaseActors} from './actors/actor.js'
 import {makeClock} from './render/clock.js'
 import {createRace} from './race/race.js'
 import {choice} from './navigation.js'
-import {$,applyIcons} from './ui.js'
+import {$,applyIcons,icon} from './ui.js'
+import {createSound} from './audio/sound.js'
 applyIcons()
+const sound=createSound(),toggle=$('#sound')
+function paintSound(){
+ toggle.innerHTML=icon(sound.muted?'mute':'sound')
+ toggle.setAttribute('aria-pressed',String(!sound.muted));toggle.title=sound.muted?'音を出す':'音を消す'
+}
+paintSound()
+toggle.onclick=()=>{sound.setMuted(!sound.muted);paintSound()}
+// Browsers only start sound inside a tap or a key press. Sound is optional,
+// so a refusal is left alone until the next one.
+for(const type of ['click','keydown'])window.addEventListener(type,()=>{if(!document.hidden)sound.unlock()},true)
 const canvas=$('#canvas'),stage=$('#rCanvas'),loading=$('#loading')
 let renderer,race,clock,ready=false,started=false,disposed=false,lost=false,observer,resizeFrame=0,heartbeat=-Infinity
 let selected=0,interrupted='',saved
@@ -49,12 +60,13 @@ function queue(){
  resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;aspect()})
 }
 function suspend(){
- clock?.stop()
+ clock?.stop();sound.sleep()
  if(resizeFrame)cancelAnimationFrame(resizeFrame)
  resizeFrame=0;renderer?.stopPool?.();race?.pause()
 }
 function resume(){
  if(disposed||document.hidden||lost)return
+ sound.wake()
  if(!started){started=true;build();return}
  if(ready){aspect();clock.start()}
 }
@@ -65,7 +77,7 @@ window.addEventListener('pagehide',e=>{
  if(e.persisted){suspend();return}
  disposed=true;clock?.stop();observer?.disconnect()
  if(resizeFrame)cancelAnimationFrame(resizeFrame)
- race?.dispose();releaseActors();renderer?.dispose()
+ race?.dispose();sound.dispose();releaseActors();renderer?.dispose()
  if(renderer&&!renderer.soft&&!lost)renderer.forceContextLoss?.()
  canvas.width=canvas.height=1;note('closed')
 })
@@ -93,12 +105,12 @@ async function build(){
   // are fetched one at a time during the victory sequence.
   await Promise.all([loadActor('Ruatnec',renderer),gl?loadDrawOrder():renderer.ready])
   if(disposed)return
-  race=createRace(renderer,goBack,note,interrupted,remember)
+  race=createRace(renderer,goBack,note,interrupted,remember,sound)
   aspect();race.open(selected)
   observer=new ResizeObserver(queue);observer.observe(stage)
   clock=makeClock(renderer,update,()=>!document.hidden&&!lost&&race.needsFrame(),()=>race.refresh())
   ready=true;loading.hidden=true
-  remember(selected);note('ready')
+  remember(selected);note('ready');if(!sound.muted)sound.preload()
   resume()
  }catch(error){
   if(disposed)return

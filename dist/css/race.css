@@ -261,3 +261,10 @@ dialog,.panel{background:linear-gradient(145deg,#1e3434,#102023);color:var(--fg)
 #guide .primary{width:100%}
 #guide .keys{color:#bfd3d2;font-size:.86rem}
 @media(pointer:coarse){#guide .keys{display:none}}
+
+/* One sound switch for every screen. During a race it hangs below the pause key. */
+#track #sound{position:absolute;z-index:4;top:max(12px,env(safe-area-inset-top));right:max(13px,env(safe-area-inset-right));width:42px;height:42px;border-radius:12px;color:#ffe9bb;border:1px solid #efd7ae59}
+#track #sound[aria-pressed=false]{color:#b9c6c2}
+#track #hud:not([hidden])~#sound{top:calc(max(12px,env(safe-area-inset-top)) + 154px);right:max(15px,env(safe-area-inset-right))}
+@media(max-height:650px){#track #hud:not([hidden])~#sound{top:calc(max(12px,env(safe-area-inset-top)) + 128px)}}
+@media(orientation:landscape) and (max-height:540px){#track #hud:not([hidden])~#sound{top:calc(max(12px,env(safe-area-inset-top)) + 54px)}}

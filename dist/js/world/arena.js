@@ -2,8 +2,9 @@ import {filterProps} from './clip.js'
 import * as T from '../../vendor/three/three.module.min.js'
 import {LENGTH,SECTION,course,SPACING,xAt,CUE} from './circuit.js'
 import {obstacle,flags} from './obstacles.js'
+import {tiers,CLOSE} from './stands.js'
 const {min,max,floor,ceil,PI}=Math
-const ivory=0xf4e2bb,gold=0xddaa4e,teal=0x176057,stone=0xc7b897
+const color9=flags[9],ivory=0xf4e2bb,gold=0xddaa4e,teal=0x176057,stone=0xc7b897
 // Three sets of fixed-size buffers. A moving part never forces a rebuild of
 // either the static obstacles or the ground. No allocation scales with length.
 function batch(scene,shapes,mat,sizes){
@@ -61,6 +62,15 @@ function trail({box,col,bush},lo,hi,soft){
    }else if(cliff&&d%4===0){
     bush(rand()>.48?0xb67551:0x8b5140,s*9,1.1,d,5+rand()*2,5+rand()*6,5.4)
     bush(0xcf9364,s*6,.41,d,2.5,1.3,4.1)
+   }else if(zone===9){
+    // Tiers of the home stadium instead of trees. The public sits in stands.js.
+    if(d%8===0&&d<CLOSE-4){
+     box(stone,s*4.72,.58,d+3,.16,1.16,8);box(ivory,s*4.72,1.18,d+3,.24,.09,8)
+     for(const n of [1,5])box(flags[(d/8+n)%10],s*4.63,.62,d+n,.04,.72,2.3)
+     tiers.forEach(({x,y},r)=>{box(r%2?0xd2c19b:0xdfcfa9,s*x,y/2,d+3,.86,y,8);box(0xa38c69,s*(x-.42),y-.03,d+3,.05,.07,8)})
+     box(stone,s*9.5,3.1,d+3,.4,6.2,8);box(ivory,s*9.4,6.26,d+3,.8,.18,8)
+     col(ivory,s*9.2,7.25,d+3,.34,1.9,.34);box(flags[(d/8)%10],s*9.2,7.4,d+3.9,.06,1.5,1.4);box(gold,s*9.15,7.4,d+3.9,.05,.42,.42,0,.785)
+    }
    }else if(d%4===0){
     const h=3+rand()*4,x=s*(6.1+rand()*3),round=zone===2
     col(0x664934,x,.8,d,.33,1.62,.33)
@@ -71,7 +81,7 @@ function trail({box,col,bush},lo,hi,soft){
      bush(0x385a3a,x+s*4,2,d+2,4,6,3.5)
     }
    }
-   if(d%10===0&&d!==LENGTH){
+   if(d%10===0&&d!==LENGTH&&zone<9){
     let x=s*4.55
     col(stone,x,1.64,d,.095,3.28,.095)
     box(color,x+s*.37,2.59,d,.73,1.31,.042)
@@ -79,7 +89,7 @@ function trail({box,col,bush},lo,hi,soft){
     box(gold,x+s*.37,2.65,d,.29,.29,.058,.785)
     bush(gold,x,3.3,d,.18,.22,.18)
    }
-   const classical=zone===0||zone===3||zone===4||zone>=8
+   const classical=zone===0||zone===3||zone===4||zone===8
    if((d+4)%14===0&&classical){
     let x=5.72*s
     box(stone,x,.4,d,1.3,.8,1.3)
@@ -102,6 +112,13 @@ function trail({box,col,bush},lo,hi,soft){
   }
  }
  if(lo<0&&hi>0)box(ivory,0,.012,.5,7.42,.014,.092)
+ if(hi>CLOSE){
+  // The track ends in front of the public.
+  box(stone,0,.47,CLOSE-.62,20,.94,.18);box(ivory,0,.96,CLOSE-.62,20,.09,.26)
+  tiers.forEach(({y},r)=>{box(r%2?0xd2c19b:0xdfcfa9,0,y/2,CLOSE+r*.85,20,y,.86);box(0xa38c69,0,y-.03,CLOSE+r*.85-.42,20,.07,.05)})
+  box(stone,0,3.1,CLOSE+4.3,20,6.2,.4);box(ivory,0,6.26,CLOSE+4.2,20,.18,.8)
+  for(let j=-2;j<=2;j++){box(j%2?color9:gold,j*3.6,7.2,CLOSE+4.1,1.7,1.7,.06);box(j%2?gold:color9,j*3.6,7.2,CLOSE+4.05,.5,.5,.05,.785)}
+ }
  if(lo<=LENGTH&&hi>LENGTH){
   for(let x=-3.6;x<3.72;x+=.3)for(let j=0;j<3;j++)box((Math.round(x/.3)+j)%2?ivory:0x223632,x,.013,LENGTH+j*.3,.303,.018,.3)
   for(let s of [-1,1]){
