@@ -25,17 +25,19 @@ for(const seed of [0,9,77]){
  const a=run(seed,60,false),b=run(seed,60,true)
  assert.equal(state(a.g),state(b.g))
  const {total,per,g}=b
- assert(total.butt>0&&total.neigh<=total.butt&&total.land>0&&total.step>600)
- assert(per.length>6&&per.length<90,'cheers '+per.length)
+ assert(total.butt>0&&total.land>0&&total.step>300)
+ // Horses answer what happens to them, and one takes the start.
+ assert(total.neigh>0&&total.snort>0&&total.squeal>=total.butt&&total.yelp>0&&total.nicker>0,JSON.stringify(total))
+ assert(per.length>4&&per.length<60,'cheers '+per.length)
  // The home stadium is the loud place and the finish is always answered.
  const loud=x=>Math.max(0,...per.filter(p=>x(p[0])).map(p=>p[1]))
- assert(loud(d=>d>=LENGTH-46)>.55&&loud(d=>d<1200)<.5)
+ assert(loud(d=>d>=LENGTH-46)>.55&&loud(d=>d<600)<.5)
  assert(per.at(-1)[2]>=g.me.finish-.05)
 }
 // About 3.6 soles a second for a lone runner, never more than one per frame.
 const {total,g}=run(0,20,true,true)
-assert(total.groan>20&&total.fall>=total.groan)
-assert(noiseAt(400)===0&&noiseAt(1040)===0&&noiseAt(LENGTH)>.9)
+assert(total.groan>10&&total.fall>=total.groan)
+assert(noiseAt(100)===0&&noiseAt(520)===0&&noiseAt(700)===0&&noiseAt(LENGTH)>.9)
 for(let d=0;d<LENGTH;d++)assert(Math.abs(noiseAt(d+1)-noiseAt(d))<.03)
 for(const soft of [false,true]){
  const scene=new T.Scene(),s=stands(scene,soft);let top=0
@@ -43,9 +45,9 @@ for(const soft of [false,true]){
  for(let d=0;d<=LENGTH;d+=.5){
   s.show(d,true);s.live(1/60,.5,false)
   const [body]=s.meshes;assert(body.count<=s.capacity);top=Math.max(top,body.count)
-  if(d<1360)assert(!body.visible)
-  if(d>1450)assert(body.count>(soft?30:200),d+' '+body.count)
-  if(d%40===0)for(let i=0;i<body.count;i++){
+  if(d<640)assert(!body.visible)
+  if(d>735)assert(body.count>(soft?30:200),d+' '+body.count)
+  if(d%20===0)for(let i=0;i<body.count;i++){
    const e=body.instanceMatrix.array,x=e[i*16+12],z=-e[i*16+14]
    assert(Math.abs(x)>4.7||z>CLOSE-1,'on the track '+x+' '+z);assert(z>HOME&&z<CLOSE+6)
   }

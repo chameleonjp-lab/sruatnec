@@ -98,10 +98,10 @@ export function life(scene,soft,mat){
     const f=(time*.36+i/3+l*.21)%1;box(0xe9fffa,x+(f-.5)*.95,.054,o.d+(i-1)*.36+.05*sin(time*2+i),.34*sin(f*PI),.012,.045)
    }
    if(o.id===36&&k==='X')for(let i=0;i<5;i++){const f=(time*.9+i/5)%1,q=i*2.5;bush(0xd9fbf8,x+cos(q)*.6*f,2.1+1.1*f-1.9*f*f,o.d+sin(q)*.45*f,.15,.2,.15)}
-   if(o.id===81&&k==='X')bush(0x7fe3ea,x,2.35+.12*sin(time*2+l),o.d,.24,.24,.24)
    if(o.id===88&&k==='X'&&sin(time*3.1+l*2)>.55)for(let i=0;i<3;i++)box(0xfff3a8,x+(i%2?.2:-.12),2+i*.42,o.d-.1,.1,.55,.08,i%2?.75:-.6)
   }
-  if(o.id===54)for(const x of [xAt(2),xAt(3)])for(const q of [-.4,.4])box(0x4a3527,x+q,2.92,o.d,.045,.75,.045)
+  // The cranes hold their loads on ropes, before and after they work.
+  if(o.id===54&&(t<=0||t>=1)){const at=t<=0?o.states[1-(o.state||0)]:lanes;for(let l=0;l<6;l++)if(at[l]==='U')for(const q of [-.4,.4])box(0x4a3527,xAt(l)+q,3.35,o.d,.045,1.6,.045)}
  }
  function show(distance,front,rows,dt,visible,ahead=true){
   time=(time+dt)%7200

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {createSound} from '../dist/js/audio/sound.js'
+const late={end:['hooray','laugh','hush','fizzle','pant','lament','sob','king2','king3','king6','rule','promise','why','home','free','victory','dirge']}
 const store={};globalThis.localStorage={getItem:k=>store[k]??null,setItem(k,v){store[k]=v}}
 const sources=new Set();let made=0,resumes=0,writes=0,refuse=true
 const param=()=>({value:0,setTargetAtTime(v,t,c){writes++;assert([v,t,c].every(Number.isFinite)&&c>0);this.value=v},cancelScheduledValues(){}})
@@ -11,7 +12,7 @@ class Device{
  constructor(){made++;this.state='suspended';this.currentTime=0;this.destination={}}
  createGain(){return node()}createDynamicsCompressor(){return node()}createStereoPanner(){return node()}
  createBufferSource(){const s={...node(),playbackRate:param(),start(){assert(this.buffer);assert(!this.used);this.used=true;sources.add(this)},stop(t){this.until=t;if(!t||t<=.1)sources.delete(this)}};return s}
- async decodeAudioData(b){assert(b.byteLength>44);return {size:b.byteLength}}
+ async decodeAudioData(b){assert(b.byteLength>44);return {size:b.byteLength,duration:60}}
  async resume(){resumes++;if(refuse)throw Error('NotAllowed');this.state='running'}
  async suspend(){this.state='suspended'}async close(){this.state='closed'}
 }
@@ -25,16 +26,16 @@ s.preload();await new Promise(r=>setTimeout(r,20))
 assert.equal(await s.unlock(),false);s.play({k:'butt'});assert.equal(sources.size,0)
 refuse=false
 assert.equal(await s.unlock(),true);assert.equal(made,1)
-assert.equal(s.loaded,17)
+assert.equal(s.loaded,28)
 // The sounds of the lost race are fetched by that scene alone.
-await s.prepare();assert.equal(s.loaded,21)
+await s.prepare();assert.equal(s.loaded,45)
 // So are those of the story.
-await s.prepare('tale');assert.equal(s.loaded,24)
+await s.prepare('tale');assert.equal(s.loaded,58);s.forget('tale');assert.equal(s.loaded,45);await s.prepare('tale')
 s.play({k:'lyre',speed:1.5,wait:.4});assert.equal(sources.size,1);s.hush()
 for(let i=0;i<60;i++)s.play({k:'step',gain:.6,pan:9})
-assert(sources.size<=16,'step voices '+sources.size)
+assert(sources.size<=20,'step voices '+sources.size)
 s.play({k:'butt'});s.play({k:'cheer'});s.play({k:'fall',gain:1})
-assert(sources.size<=16);assert.equal(s.voices,sources.size)
+assert(sources.size<=20);assert.equal(s.voices,sources.size)
 s.play({k:'unknown'});s.play({k:'step',gain:0})
 s.hush();assert.equal(sources.size,0)
 writes=0;for(let i=0;i<300;i++)s.crowd(.2+i*.0001)
@@ -58,14 +59,24 @@ assert.equal(sources.size,0);assert.equal(made,1)
 s.crowd(.5);s.dispose();s.dispose();s.play({k:'butt'});assert.equal(await s.unlock(),false);assert.equal(sources.size,0)
 // No Web Audio at all: silence, not an error.
 const none=createSound({make(){throw Error('no device')},get});assert.equal(await none.unlock(),false);none.play({k:'butt'})
+// Music: one piece at a time, on where it stopped, silent when muted.
+{
+ const m=createSound({make:()=>new Device(),get});m.music('song',.6);assert.equal(sources.size,0);await m.unlock()
+ const now=()=>[...sources].filter(x=>!(x.until>0));assert.equal(m.tune,'song');assert.equal(now().length,1);assert(now()[0].loop&&now()[0].loopEnd-now()[0].loopStart===42.048)
+ m.music('song',.3);assert.equal(now().length,1);m.music('race',.5);assert.equal(m.tune,'race');assert.equal(now().length,1);m.pace(1.07);assert.equal(now()[0].playbackRate.value,1.07)
+ m.sleep();assert.equal(now().length,0);m.wake();await 0;await 0;assert.equal(m.tune,'race');assert.equal(now().length,1)
+ await m.setMuted(true);assert.equal(now().length,0);m.music('song',.5);assert.equal(now().length,0);await m.setMuted(false);assert.equal(m.tune,'song')
+ m.music('victory',.8);assert.equal(m.tune,'song','goes on until the next piece is here');await m.prepare();assert.equal(m.tune,'victory');assert(!now()[0].loop);m.music(null);assert.equal(m.tune,'');m.hush(true);m.dispose();sources.clear()
+}
 let bytes=0,after=0,tale=0
 for(const f of readdirSync('dist/assets/sounds')){
- const b=readFileSync('dist/assets/sounds/'+f);if(/^(fizzle|lament|sob|dirge)/.test(f))after+=b.length;else if(/^(lyre|drum|magic)/.test(f))tale+=b.length;else bytes+=b.length
+ const b=readFileSync('dist/assets/sounds/'+f);if(/^(tale|lyre|drum)/.test(f))tale+=b.length;else if(late.end.includes(f.replace(/\..*/,'')))after+=b.length;else bytes+=b.length
+ if(f.endsWith('.mp3')){assert(b.toString('latin1',0,3)==='ID3'||b[0]===255&&(b[1]&224)===224,f);continue}
  assert.equal(b.toString('ascii',0,4)+b.toString('ascii',8,12),'RIFFWAVE');assert.equal(b.readUInt32LE(40),b.length-44)
  let top=0,sum=0;for(let i=44;i<b.length;i+=2){const v=b.readInt16LE(i)/32768;top=Math.max(top,Math.abs(v));sum+=v}
  assert(top>.6&&top<.97,f+' peak '+top);assert(Math.abs(sum/(b.length/2-22))<.02,f+' offset')
- if(f==='crowd.wav')assert(Math.abs(b.readInt16LE(44)-b.readInt16LE(b.length-2))/32768<.12,'loop seam')
- else assert(Math.abs(b.readInt16LE(b.length-2))<200,f+' ends on a click')
+ assert(Math.abs(b.readInt16LE(b.length-2))<200,f+' ends on a click')
 }
-assert(bytes<900000&&after<640000&&tale<260000)
-console.log('PASS sound',{made,resumes,kilobytes:Math.round(bytes/1024)})
+console.log('kilobytes: race',bytes>>10,'after',after>>10,'story',tale>>10)
+assert(bytes<2.3e6&&after<1.6e6&&tale<1.4e6)
+console.log('PASS sound',{made,resumes})

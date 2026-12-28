@@ -27,7 +27,10 @@ for(let [x,z] of [[1.24,0],[-1.24,0],[0,1.07],[1.24,.27],[-1.24,.22]]){
 }
 for(let [x,z] of [[2.4,0],[0,-1.24],[1.24,1.47],[0,2]]){
  let {g,a}=match(x,z)
- assert(!g.headbutt(a));assert.equal(a.cd,0);count++
+ // Nobody in reach: the player strikes the air, a rival keeps its head.
+ const r=g.list[1],from=r.x;r.x=99;assert(!g.near(r)&&!g.headbutt(r));r.x=from
+ assert(g.strike(a,'butt'));for(let i=0;i<130;i++)g.tick(.01)
+ assert.equal(a.butts,0);assert(!g.list.some(o=>o.hit));assert(!a.attack&&canStrike(a));count++
 }
 for(let how of ['left','jump','guard','finish','fail']){
  let {g,a,b}=match()
@@ -38,7 +41,7 @@ for(let how of ['left','jump','guard','finish','fail']){
  if(how==='finish')b.finish=1
  if(how==='fail')b.fail=.78
  for(let i=0;i<110;i++)g.tick(.01)
- assert(!b.hit&&!a.butts&&a.cd>0,how)
+ assert(!b.hit&&!a.butts,how)
  count++
 }
 {
@@ -84,18 +87,18 @@ for(let seed=0;seed<races;seed++){
   for(let r of g.list){
    assert(Number.isFinite(r.v+r.d+r.phase+r.x));assert(Math.abs(r.x)<=3.41&&r.d<=LENGTH&&r.v>=0&&r.v<=9.101)
    assert(r.butts<=r.attempts&&r.clears<=r.obs)
-   if(r.strikes>(r.reported||0)){sectors[Math.min(9,Math.floor(r.d/160))]++;r.reported=r.strikes}
+   if(r.strikes>(r.reported||0)){sectors[Math.min(9,Math.floor(r.d/80))]++;r.reported=r.strikes}
   }
  }
- assert(g.done&&a.obs===100&&a.finish>0)
+ assert(g.done&&a.obs===course.length&&a.finish>0)
  while(g.finishers.length<6&&g.time<440)g.tick(.01)
  assert.equal(g.finishers.length,6)
  assert.equal(new Set(g.finishers).size,6)
- if(a.clears===100)cleared++
+ if(a.clears===course.length)cleared++
  if(g.rank()===1)wins++
  order[g.finishers[0].i]++
  for(let r of g.list){
-  assert(r.finish&&r.obs===100&&r.d===LENGTH)
+  assert(r.finish&&r.obs===course.length&&r.d===LENGTH)
   if(!r.i)continue
   attacks+=r.attempts;hits+=r.butts;pushes+=r.strikes-r.butts;passed+=r.clears;avoids+=r.dodges;replans+=r.replans;n++
  }
@@ -104,4 +107,4 @@ for(let seed=0;seed<races;seed++){
 assert([...sides.values()].every(s=>s.size===2))
 console.log(JSON.stringify({scenarios:count,races,wins,cleared,hits,attacks,received,pushes,avoids,replans,all,order,sectors,bots:n,passed,avg:passed/n}))
 assert(wins>0&&wins<races&&cleared&&hits>0&&hits<attacks&&received)
-assert(order.every(n=>n>0)&&sectors.every(n=>n>0)&&pushes&&avoids&&passed/n>94)
+assert(order.every(n=>n>0)&&sectors.every(n=>n>0)&&pushes&&avoids&&passed/n>45)

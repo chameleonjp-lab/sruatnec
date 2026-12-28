@@ -8,7 +8,9 @@ export {leapTime} from './crossing.js'
 export {LENGTH,SPACING,course,xAt,safeLane,blocked} from '../world/circuit.js'
 const {abs,min,max,sign}=Math,clamp=(v,a,b)=>max(a,min(b,v))
 const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)}
-const timers=['wet','hit','cd','fail','guard','boost','sweet','shove','move']
+// How long a press waits for the end of a jump or a stumble.
+const PATIENCE=1.1
+const timers=['patience','wet','hit','cd','fail','guard','boost','sweet','shove','move']
 export function strikePose(r){
  const a=r.attack,p=a.t/duration,f=ease((p-.135)/.282)*ease((.78-p)/.30)
  const x=a.nx*f*a.step,z=a.nz*f*a.step,turn=a.turn*f
@@ -24,13 +26,14 @@ export class Meet{
   this.rand=random;this.time=0;this.done=false;this.finishers=[];this.events=[];this.debt=0;this.impacts=[]
   this.course=buildCourse(random);this.front=0;this.carrots=sow(this.course,random)
   for(let o of this.course)o.bands=makeBands(o)
-  this.list=[2,3,1,4,0,5].map((l,i)=>({i,l,x:xAt(l),d:0,v:0,scale:1,slow:0,ramp:0,jumps:0,top:7.55,phase:random(),facing:0,dashMix:0,apex:.52,step:i,obs:0,clears:0,strikes:0,butts:0,attempts:0,attack:null,hitDir:1,hit:0,cd:i?1.2+random()*2.4:0,shove:0,jump:-1,fail:0,guard:0,boost:0,sweet:0,zest:0,place:0,bites:0,kicks:0,move:0,lean:0,think:1+random(),decided:-1,draft:0,goal:l,threat:0,wet:0,replans:0,dodges:0,mark:'',fault:'',precise:false,finish:0,xPush:0}))
+  this.list=[2,3,1,4,0,5].map((l,i)=>({i,l,x:xAt(l),d:0,v:0,scale:1,slow:0,ramp:0,jumps:0,top:7.55,phase:random(),facing:0,dashMix:0,apex:.52,step:i,obs:0,clears:0,strikes:0,butts:0,attempts:0,shoves:0,want:'',patience:0,attack:null,hitDir:1,hit:0,cd:i?1.2+random()*2.4:0,shove:0,jump:-1,fail:0,guard:0,boost:0,sweet:0,zest:0,place:0,bites:0,kicks:0,move:0,lean:0,think:1+random(),decided:-1,draft:0,goal:l,threat:0,wet:0,replans:0,dodges:0,mark:'',fault:'',precise:false,finish:0,xPush:0}))
   this.me=this.list[0]
  }
  rank(r=this.me){return r.finish?this.finishers.indexOf(r)+1:this.position(r)}
  position(r){let n=1;for(const o of this.list)if(o!==r&&(o.finish||o.d>r.d+.001))n++;return n}
  move(r,s){if(!r.finish&&r.fail<.35&&r.hit<.35&&(!r.attack||r.attack.t>.42)){r.l=clamp(r.l+s,0,5);r.move=.28}}
  jump(r){
+  r.want=''
   if(r.jump<0&&r.hit<.23&&(!r.attack||r.attack.t>.415)&&r.fail<.26&&!r.finish){let o=this.course[r.obs],key=o?.lanes[r.l],eta=o?takeoffTime(r,o.d+offset(key)-r.d):1
    // The leading foot reaches a high bar or the first rail before the hip.
    r.apex=(o&&jumpTiles.includes(key)&&eta>=.243&&eta<=.746)?clamp(eta-(key==='H'?.035:key==='W'?.046:0),.29,.687):.52
@@ -52,14 +55,31 @@ export class Meet{
   }
   return best
  }
+ // The player's two attack keys always answer: at once, or as soon as the
+ // feet are back on the ground.
+ strike(r,key){
+  if(r.finish)return false
+  if(canStrike(r)){r.want='';return key==='butt'?this.headbutt(r):this.push(r)}
+  r.want=key;r.patience=PATIENCE;return false
+ }
+ // With nobody in reach the player strikes the air, towards whoever is nearest.
+ side(r){
+  let best=9,to=r.x>0?-1:1
+  for(const o of this.list)if(o!==r&&!o.finish&&abs(o.d-r.d)<3){const w=abs(o.x-r.x)+abs(o.d-r.d);if(w<best){best=w;to=sign(o.x-r.x)||to}}
+  return to
+ }
  headbutt(r){
   if(!canStrike(r))return false
   let o=this.near(r)
-  if(!o){if(!r.i)this.events.push(['前か横の相手に近づこう',.55]);return false}
+  if(!o){
+   if(r.i)return false
+   const dir=this.side(r);r.attack={t:0,target:-1,dir,turn:-.5,step:.2,nx:dir*.5,nz:.87,spent:false};r.attempts++
+   return true
+  }
   const dx=o.x-r.x,dz=o.d-r.d+clamp((o.v-r.v)*.33,-.34,.34)+.075
   const dir=sign(dx)||(r.x>0?-1:1),dist=Math.hypot(dx,dz)||1
   r.attack={t:0,target:o.i,dir,turn:Math.atan2(abs(dx),dz)-1.36,step:clamp(dist-.872,0,.414),nx:dx/dist,nz:dz/dist,spent:false}
-  o.threat=.44;r.attempts++;r.cd=2.52
+  o.threat=.44;r.attempts++;r.cd=r.i?2.52:0
   return true
  }
  resolve(r,dt){
@@ -73,10 +93,11 @@ export class Meet{
    if(!r.i)this.events.push(['空振り',.45])
    return
   }
-  const o=this.list[a.target],contact=strikePose(r)
+  const contact=strikePose(r)
   // Forehead sphere against the other runner's upright neck capsule. Both
   // players have moved since the button press. Never retarget a dodge.
-  if(!vulnerable(o)||Math.hypot(contact.hx-o.x,contact.hz-o.d-.075,contact.hy-clamp(contact.hy,1.03,1.55))>.246)return
+  const o=(a.target<0?this.list.filter(o=>o!==r):[this.list[a.target]]).find(o=>vulnerable(o)&&Math.hypot(contact.hx-o.x,contact.hz-o.d-.075,contact.hy-clamp(contact.hy,1.03,1.55))<=.246)
+  if(!o)return
   a.spent=true;r.strikes++;r.butts++
   this.impact(r,o,a.dir,true,contact.hx,contact.hy,contact.hz)
  }
@@ -92,15 +113,15 @@ export class Meet{
  push(r){
   if(!canStrike(r))return false
   let o=this.near(r,true)
-  if(!o){if(!r.i)this.events.push(['体当たりはすぐ隣で',.55]);return false}
-  r.lean=sign(o.x-r.x)||1;r.shove=.58;r.cd=1.75;r.bump=o.i
+  if(!o&&r.i)return false
+  r.lean=o?sign(o.x-r.x)||1:this.side(r);r.shove=.58;r.cd=r.i?1.75:0;r.bump=o?o.i:-1;r.shoves++
   return true
  }
  bump(r){
   if(r.bump==null||r.shove>.426)return
-  let o=this.list[r.bump]
-  if(r.shove<.246){r.bump=null;return}
-  if(!vulnerable(o)||abs(o.x-r.x)>.918||abs(o.d-r.d)>.54||sign(o.x-r.x)!==r.lean)return
+  if(r.shove<.246){if(r.bump<0&&!r.i)this.events.push(['空振り',.45]);r.bump=null;return}
+  const o=(r.bump<0?this.list.filter(o=>o!==r):[this.list[r.bump]]).find(o=>vulnerable(o)&&abs(o.x-r.x)<=.918&&abs(o.d-r.d)<=.54&&sign(o.x-r.x)===r.lean)
+  if(!o)return
   r.bump=null
   r.strikes++
   this.impact(r,o,r.lean,false,(o.x+r.x)*.5,1.11,o.d)
@@ -127,6 +148,7 @@ export class Meet{
    for(let key of timers)r[key]=max(0,r[key]-dt)
    if(r.jump>=0){r.jump+=dt;if(r.jump>1.04)r.jump=-1}
    if(r.i)this.bot(r,dt);else if(this.pilot)this.pilot(this)
+   if(r.want){if(r.patience<=0)r.want='';else if(canStrike(r))this.strike(r,r.want)}
    r.dashMix=clamp(r.dashMix+(r.boost>0||r.sweet>0?1:-1)*dt*7,0,1)
    let target=r.top+(r.sweet>0?r.zest:r.boost>0?.55:r.draft)
    if(r.wet>0)target*=.81

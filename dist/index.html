@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101c1d">
 <title>スロウケンタ ｜ 神殿の障害物レース</title>
-<meta name="description" content="人間の脚で1,600 m。6匹のスロウケンタが100種類の障害を越え、元の姿を目指します。">
+<meta name="description" content="人間の脚で800 m。6匹のスロウケンタが50種類の障害を越え、元の姿を目指します。">
 <link rel="canonical" href="https://chameleonjp.com/sruatnec/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="スロウケンタ ｜ 神殿の障害物レース">
-<meta property="og:description" content="人間の脚で1,600 m。6匹で100種類の障害を越え、優勝して馬と人間に戻ろう。">
+<meta property="og:description" content="人間の脚で800 m。6匹で50種類の障害を越え、優勝して馬と人間に戻ろう。">
 <meta property="og:url" content="https://chameleonjp.com/sruatnec/">
 <meta property="og:image" content="https://chameleonjp.com/sruatnec/assets/images/share.jpg">
 <meta property="og:image:width" content="1200">
@@ -29,10 +29,7 @@
   <div class="stats"><div id="place"></div><div id="length"></div><div id="passed"></div></div>
   <div class="dashline"><div id="progress"></div></div>
   <button id="pauseRace" class="glass" data-ico="pause" aria-label="レースを一時停止"></button>
-  <div id="banner" role="status"></div><div id="approach">
-   <div id="landmark"></div>
-   <div id="route"><div id="lanes" aria-label="左から6列の通り方"></div><div id="cue"></div></div>
-  </div>
+  <div id="banner" role="status"></div>
   <div id="gameButtons"><span id="brake" hidden></span>
    <div id="move"><button id="left" data-ico="left" aria-label="左へ移動"></button><button id="right" data-ico="right" aria-label="右へ移動"></button></div>
    <div id="attack"><div id="fight"><button id="shove">体当たり</button><button id="butt" data-ico="burst">頭突き</button></div><button id="leap" data-ico="leap">ジャンプ</button></div>
@@ -46,10 +43,11 @@
   <h2 id="guide-title">遊び方</h2>
   <p>自動で前に進みます。6匹の中で最初にゴールすると、馬と人間に戻れます。</p>
   <dl>
-   <dt>左右で列を選ぶ</dt><dd>長押しで続けて移動できます。上の6マスは各列の通り方です。白枠が移動先です。</dd>
-   <dt>走るか、跳ぶか</dt><dd>「走」「門」はそのまま進み、「壁」は横へ避けます。柵や水濠では金色の合図でジャンプ。跳ぶと2秒間、最大12％減速します。</dd>
-   <dt>人参</dt><dd>2位から6位は、拾うと加速します。後ろの順位ほど速く、長く加速します。1位は拾えず、隣の列へ蹴ってしまいます。上のマスに付いたオレンジの印は、人参がある列です。</dd>
-   <dt>頭突きと体当たり</dt><dd>頭突きは前か横の相手を減速させ、体当たりは隣の相手を押します。ボタンが光ったら届く距離です。</dd>
+   <dt>左右で列を選ぶ</dt><dd>長押しで続けて移動できます。×印の壁がある列は通れません。</dd>
+   <dt>走るか、跳ぶか</dt><dd>何もない列と門は、そのまま走り抜けます。柵や水濠は、ジャンプのボタンが金色に光ったら跳びます。跳ぶと2秒間、少し遅くなります。</dd>
+   <dt>動くしかけ</dt><dd>後半の障害は、全部動きます。灯りが橙色の間はまだ変わります。緑になったら、形が決まった合図です。</dd>
+   <dt>人参</dt><dd>2位から6位は、拾うと加速します。後ろの順位ほど速く、長く加速します。1位は拾えず、隣の列へ蹴ってしまいます。</dd>
+   <dt>頭突きと体当たり</dt><dd>頭突きは前か横の相手を減速させ、体当たりは隣の相手を押します。ボタンはいつでも押せます。光っている時は、相手に届く距離です。跳んでいる間に押すと、着地してすぐに出します。</dd>
   </dl>
   <p>「自動走行」では操作を任せて観戦できます。自己ベストは更新されません。</p>
   <p class="keys">キーボード　← → で移動、スペースでジャンプ、J で頭突き、X で体当たり、Esc で一時停止。</p>

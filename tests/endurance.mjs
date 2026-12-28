@@ -90,8 +90,8 @@ for(let r=0;r<runs;r++){
    writeFileSync('/tmp/snap'+i+'.png',c.toBuffer('image/png'))
   }
   if(!panel.hidden){
-   assert(panel.innerHTML.includes('1,600 m'))
-   assert(all['#length'].textContent==='1600 / 1600 m')
+   assert(panel.innerHTML.includes('800 m'))
+   assert(all['#length'].textContent==='800 / 800 m')
    if(r===0)first=i+1;else assert.equal(i+1,first)
    break
   }
@@ -115,7 +115,7 @@ for(let r=0;r<runs;r++){
 if(raster){
  assert(!soft.failed)
  if(check){
-  assert.equal(seen.size,100);assert(images>=times.length);assert(!soft.pending&&!soft.pool)
+  assert.equal(seen.size,50);assert(images>=times.length);assert(!soft.pending&&!soft.pool)
   console.log({images,checks,seen:seen.size,peakRSS:Math.round(peakRSS/1048576)})
  }
  soft.dispose()

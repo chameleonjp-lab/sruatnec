@@ -49,14 +49,14 @@ const run=()=>{
  for(let j=0;j<2;j++){
   const rows=state[j]
   check(0,0,402/874,true,rows)
-  for(let k=0;k<=800;k++){
+  for(let k=0;k<=400;k++){
    const d=2*k,dx=Math.sin(d*.103)*3.2
    check(d,dx,j?874/402:402/874,false,rows)
    if(k%25===0)for(let ratio of [320/568,390/844,402/874,430/932,874/402]){
     check(d+.01,-dx,ratio,false,rows);check(d+.06,-dx+.02,ratio,false,rows)
    }
   }
-  check(1600,0,402/874,true,rows)
+  check(800,0,402/874,true,rows)
  }
  return {frames,src,dst,total,shown,savedPct:100*(1-shown/total)}
 }

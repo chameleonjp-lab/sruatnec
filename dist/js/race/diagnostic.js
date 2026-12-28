@@ -3,7 +3,7 @@ import {steer} from './strategy.js'
 // Same controls, fixed timestep and hit checks as a human player.
 export function pilot(g){steer(g,g.me,.01)}
 export function trial(){
- let seed=150
+ let seed=143
  return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 }
 export class Meter{
@@ -42,6 +42,6 @@ export class Meter{
   const r=this.renderer,kind=r.soft?'補助描画'+(r.failed?'・単独':r.pool?.every(w=>w.accelerated)?'・並列Wasm':r.pool?'・並列':''):'WebGL 2'
   const display=(1000*Math.min(this.frames,this.presentations+1)/this.ms).toFixed(1)
   const extra=r.soft?'<br>ブラウザの更新に合った描画 '+display+' 回 / 秒':''
-  return '<small class="fps">'+kind+'　描画平均 '+(1000*this.frames/this.ms).toFixed(1)+' コマ / 秒'+extra+'<br>50ミリ秒超 '+this.gaps+' 回　最長 '+Math.round(this.worst)+' ミリ秒<br>95％が '+p+' ミリ秒以内　描画の切断 '+this.loss+' 回'+(this.sectors.length?'<br>160 m ごと　'+this.sectors.join(' ／ '):'')+'</small>'
+  return '<small class="fps">'+kind+'　描画平均 '+(1000*this.frames/this.ms).toFixed(1)+' コマ / 秒'+extra+'<br>50ミリ秒超 '+this.gaps+' 回　最長 '+Math.round(this.worst)+' ミリ秒<br>95％が '+p+' ミリ秒以内　描画の切断 '+this.loss+' 回'+(this.sectors.length?'<br>'+SECTION+' m ごと　'+this.sectors.join(' ／ '):'')+'</small>'
  }
 }

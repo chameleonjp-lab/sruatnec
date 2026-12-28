@@ -1,30 +1,48 @@
 import {puppet,upper,INK,CLAY,WINE,LINEN} from './puppet.js'
-// Five pictures on a black vase. Everything is a function of time, so a picture
+// Eleven pictures on a black vase. Everything is a function of time, so a picture
 // can be drawn at any moment, in any size, without a browser.
 export const GOLD='#f6c75a'
-const {PI,sin,cos,min,max,abs,floor}=Math
+const {PI,sin,cos,min,max,abs,floor,exp}=Math
 const clamp=v=>max(0,min(1,v)),up=(t,a,b)=>{const u=clamp((t-a)/(b-a));return u*u*(3-2*u)},mix=(a,b,k)=>a+(b-a)*k
 const spring=(t,a,l=.5)=>{const u=(t-a)/l;return u<=0?0:u>=1?1:1-Math.exp(-5*u)*cos(7*u)*(1-u)}
 const spread=n=>{const v=sin(n*127.1+31.7)*43758.5453;return v-floor(v)}
+// How long each picture stays, and what is written under it from when. The
+// narrator starts VOICE seconds in; the times follow his sentences.
+export const VOICE=.5
 export const pictures=[
- {len:3.9,said:[[0,'王様','ケンタウロスを見てみたい！']]},
- {len:4.5,said:[[0,'魔法使い','では、半分ずつ混ぜましょう']]},
- {len:3.3,said:[[.5,'国民','おおーっ！ ケンタウロスだ！']]},
- {len:5.4,said:[[0,'','歓声が、ぴたりと止まる'],[1.7,'国民','……そっちは、なに？']]},
- {len:6,said:[[0,'王様','せっかくだ、競走させよう！'],[2.7,'王様','1位は、元に戻してやる']]}
+ {len:8.4,said:[[0,'','見せ物が大好きな王様がいました。'],[4.6,'','でも、もう何を見ても退屈です。']]},
+ {len:11,said:[[0,'','ある日、古い壺に見つけたのは……'],[4.3,'','半分は人、半分は馬の姿。'],[6.7,'王様','ケンタウロス！ 見てみたい！']]},
+ {len:9.2,said:[[0,'','魔法使いは、世界中を探しました。'],[2.6,'','でも、どこにもいません。'],[4.1,'魔法使い','では、作りましょう。']]},
+ {len:11,said:[[0,'','町に、貼り紙が出ました。'],[2.8,'貼り紙','王様の元で働く者、求む！'],[4.9,'貼り紙','三食つき！'],[6.3,'','国じゅうから、人が集まりました。']]},
+ {len:9.8,said:[[0,'','たくさんの試験がありました。'],[2.1,'','合格したのは、たった6人。'],[4.1,'','うれしくて、だれも仕事の中身を聞きませんでした。']]},
+ {len:10.8,said:[[0,'','仕事の初日。6頭の馬が待っていました。'],[3.8,'魔法使い','じっとして。'],[6,'魔法使い','これを半分、あれを半分……']]},
+ {len:8.2,said:[[0,'','本物の、生きたケンタウロスです！'],[4,'','国民は、大よろこび！']]},
+ {len:11.4,said:[[0,'','でも、半分ずつ余りました。'],[3.2,'国民','……そっちは、なに？'],[5.9,'','だから、名前もひっくり返しました。']]},
+ {len:9.2,said:[[0,'','ケンタウロスは、毎日ごちそう。'],[4.1,'','余った方は、雨の中で干し草。']]},
+ {len:8.6,said:[[0,'スロウケンタ','お願いです！ 元に戻して！'],[2.8,'王様','そうだ！ 競走させよう！']]},
+ {len:12.2,said:[[0,'王様','1位は、元に戻してやる。'],[3.8,'王様','2位なら、もう一度走れ。'],[6.6,'','こうして、競走が始まりました。']]}
 ]
 export const line=(i,t)=>pictures[i].said.findLast(s=>t>=s[0])||[0,'','']
+// How loud the song goes on under each picture. It breaks off with the cheers.
+export const beds=[.3,.26,.3,.3,.32,.16,.36,0,.16,.12,.34]
 // Cues for the sound layer: when, what, how loud, how fast.
 const tune=(list,gain)=>list.map(([t,n])=>[t,'lyre',gain,2**(n/12)])
+const V=i=>[VOICE,'tale'+i,1,1]
 export const score=[
- [...tune([[.15,0],[.45,7],[.75,3],[1.05,7],[1.35,10],[1.95,7],[2.55,3],[2.85,2],[3.15,0]],.75),[.15,'drum',.5,1],[1.35,'drum',.4,1],[2.55,'drum',.5,1]],
- [[.7,'magic',.8,1],...tune([[.1,0],[.4,1],[.7,3],[3.5,12]],.6)],
- [[.15,'cheer',1,1],[.45,'drum',.8,1],[.75,'drum',.6,1],[.9,'drum',.8,1],...tune([[.45,12],[.6,15],[.75,19],[1.2,17],[1.5,19]],.7)],
- [[2.3,'lyre',.7,.84],[2.75,'lyre',.6,.75],[3.7,'neigh',.55,.72],[4.3,'lyre',.5,.63]],
- [[.55,'shove',.9,1.15],[.6,'cheer',.7,1],[3.3,'drum',.9,1],[3.6,'drum',.6,1.2],[3.9,'drum',.9,1],[4.2,'drum',.6,1.2],[4.5,'drum',1,1],...tune([[2.7,7],[2.9,10],[3.1,12],[4.5,12]],.75)]
+ [V(1),...[.4,1,1.6,2.2,2.8,3.4].map(t=>[t,'drum',.14,1.5]),[5.6,'groan',.12,1],[6.1,'clunk',.18,1.3]],
+ [V(2),[6.5,'drum',.5,1],[8.6,'drum',.3,1]],
+ [V(3),[5.2,'magic',.25,1.2]],
+ [V(4),[.35,'shove',.35,1.5],[.75,'shove',.35,1.6],[6.4,'hush',.35,1]],
+ [V(5),[.6,'grunt',.2,.8],[2.3,'clunk',.2,1.2],[4.3,'cheer',.3,1]],
+ [V(6),[.8,'snort',.5,1],[2.2,'neigh',.25,1],[5.3,'magic',.3,.8],[8.4,'magic',.7,1.3]],
+ [V(7),[.1,'cheer',.5,1],[1.2,'neigh',.3,1],[4.2,'hooray',.75,1]],
+ [V(8),[3.1,'huh',.55,1],[4.9,'neigh',.22,.72],...tune([[2.7,-3],[3,-5],[9.6,-9]],.5)],
+ [V(9),[.6,'laugh',.2,1],[4.1,'splash',.2,.7],[5.4,'splash',.16,.8],[6.4,'snort',.4,.85],[7.4,'splash',.16,.7]],
+ [V(10),[.4,'neigh',.3,.8],[3,'drum',.8,1.2],[3.05,'shove',.5,1.3],[4.4,'huh',.3,1]],
+ [V(11),[.8,'cheer',.35,1],[4.9,'laugh',.3,1],[6.9,'drum',.7,1],[7.2,'drum',.5,1.2],[7.5,'drum',.7,1],[7.8,'drum',.5,1.2],[8.1,'drum',1,1],[8.3,'cheer',.8,1],[8.5,'neigh',.5,1]]
 ]
 // ---- ornament ----
-function meander(g,x,y,w,h,ink){
+export function meander(g,x,y,w,h,ink){
  const n=max(1,Math.round(w/h/1.25)),s=w/n;g.beginPath();const u=h/6
  for(let i=0;i<n;i++){const o=x+i*s,q=s/7.5;g.moveTo(o,y+h-u);for(const [a,b] of [[0,1],[6,1],[6,4],[3,4],[3,2.7],[4.6,2.7]])g.lineTo(o+a*q,y+b*u);g.moveTo(o,y+h-u);g.lineTo(o+s,y+h-u)}
  g.strokeStyle=ink;g.lineWidth=u*.8;g.lineJoin=g.lineCap='square';g.lineJoin='miter';g.stroke()
@@ -63,22 +81,22 @@ const cloak=(g,p,tone)=>{g.beginPath();g.moveTo(...p[0]);for(let i=1;i<p.length;
 const TORSO=[[-60,-484],[52,-480],[122,-400,154,-300],[144,24],[-142,24],[-170,-200,-172,-370],[-150,-462,-60,-484]]
 const folds=(g,list)=>{g.strokeStyle=CLAY;g.lineWidth=6;g.beginPath();for(const [a,b,c,d,e,f] of list){g.moveTo(a,b);g.quadraticCurveTo(c,d,e,f)}g.stroke()}
 // Seated: hips 0.37 m lower, thighs forward. The mantle covers lap and shins.
-function king(g,{x,y,s=1,face=1,lean=0,arm=[-70,-15],nod=0}){
+function king(g,{x,y,s=1,face=1,lean=0,arm=[-70,-15],nod=0,shut=false,gape=0,far=[-38,-52]}){
  const f=v=>x+face*s*v
  g.save();const S=s*face
  // Throne.
  poly(g,[[f(-.34),y],[f(-.27),y],[f(-.24),y+.56*s],[f(-.31),y+1.42*s],[f(-.40),y+1.46*s]],INK);slab(g,min(f(-.30),f(.24)),y+.46*s,.54*s,.07*s,INK);poly(g,[[f(.15),y],[f(.21),y],[f(.23),y+.48*s],[f(.16),y+.48*s]],INK)
  g.fillStyle=GOLD;g.beginPath();g.arc(f(-.37),-(y+1.49*s),.05*s,0,7);g.fill()
- const pose={thighL:-84,shinL:80,thighR:-80,shinR:70,chest:lean,head:nod-lean*.4,armL:arm[0]-lean,handL:arm[1],armR:-38,handR:-52}
- const at=puppet(g,'man',pose,{x,y:y-.37*s,s,face,dress:{
+ const pose={thighL:-84,shinL:80,thighR:-80,shinR:70,chest:lean,head:nod-lean*.4,armL:arm[0]-lean,handL:arm[1],armR:far[0],handR:far[1]}
+ const at=puppet(g,'man',pose,{x,y:y-.37*s,s,face,shut,dress:{
   hips:q=>{cloak(q,[[-158,-225],[160,-225],[180,-110,360,-88],[508,-60,488,70],[500,420],[262,440],[250,170],[60,170,-150,130]],WINE);folds(q,[[100,-140,190,-30,340,0],[20,-80,160,60,300,60],[340,20,370,220,320,420],[420,10,440,220,400,410]]);q.strokeStyle=LINEN;q.lineWidth=16;q.beginPath();q.moveTo(266,424);q.lineTo(494,406);q.stroke()},
   chest:q=>{cloak(q,TORSO,WINE);folds(q,[[-90,-440,10,-250,70,0],[-140,-330,-60,-160,-50,10]]);q.fillStyle=GOLD;q.beginPath();q.arc(6,-408,22,0,7);q.fill()},
-  head:q=>{beard(q,96,LINEN);crown(q)}}})
+  head:q=>{beard(q,96,LINEN);crown(q);if(gape>.05){q.fillStyle=INK;q.beginPath();q.ellipse(92,-20,22+8*gape,30*gape,.1,0,7);q.fill()}}}})
  g.restore();return at
 }
-function wizard(g,{x,y,s=1,face=1,bow=0,arm=[-50,-30],far=[-10,-40],glow=0,t=0}){
- const pose={chest:bow,head:bow*.3,armL:arm[0]-bow,handL:arm[1],armR:far[0]-bow,handR:far[1]}
- const at=puppet(g,'man',pose,{x,y,s,face,dress:{
+function wizard(g,{x,y,s=1,face=1,bow=0,arm=[-50,-30],far=[-10,-40],glow=0,t=0,legs={}}){
+ const pose={...legs,chest:bow,head:bow*.3,armL:arm[0]-bow,handL:arm[1],armR:far[0]-bow,handR:far[1]}
+ const at=puppet(g,'man',pose,{x,y,s,face,shut:t%3.3>3.15,dress:{
   hips:q=>{cloak(q,[[-158,-215],[166,-215],[180,300,262,920],[0,966,-250,920],[-190,300,-158,-215]],INK);folds(q,[[-60,-120,-90,400,-150,900],[24,-120,40,400,30,920],[90,-60,130,400,180,900]]);q.fillStyle=WINE;q.fillRect(-160,-190,328,46)
    for(const [a,b,r] of [[-56,150,15],[62,320,17],[-92,520,17],[24,640,14],[116,760,15],[-20,360,12],[-140,800,13]])star(q,a,b,r,GOLD)},
   chest:q=>{cloak(q,TORSO,INK);star(q,-34,-150,14,GOLD);star(q,34,-60,12,GOLD)},
@@ -133,22 +151,71 @@ const SLOW=-1.2,CENT=.78
 function apart(g,name,only,part,x,y,turn,rot,s=1){
  const j={man:[0,-1.12],horse:[.31,-.93]}[name];g.save();g.translate(x,-y);g.rotate(rot);g.scale(turn*s,s);g.translate(-j[0],-j[1]);puppet(g,name,part,{only});g.restore()
 }
-const acts=[
- // 1. The wish.
- (g,t,half,calm)=>{
-  column(g,-half+.12,3.55);column(g,half-.12,3.55);slab(g,-half-.3,3.55,2*half+.6,.09,INK);meander(g,-half-.3,-3.79,2*half+.6,.14,INK)
-  slab(g,-half-.3,0,half-.3+.35,.14,INK);slab(g,-half-.3,.16,half-.3+.18,.14,INK)
-  const a=up(t,.35,.8),shake=calm?0:sin(t*11)*max(0,1-abs(t-1.3)/.9)*4,bob=calm?0:breath(t)*1.2
-  // What he sees: an outline only, in a wreath of dots.
-  const w=up(t,1,2.1);if(w){g.save();g.globalAlpha=w;g.fillStyle='#e8a06a';g.beginPath();g.ellipse(.66,-2.62,1.02*mix(.7,1,w),.86*mix(.7,1,w),0,0,7);g.fill()
-   for(let i=0;i<34;i++){const q=i/34*2*PI+t*.12;g.fillStyle=i%2?LINEN:INK;g.beginPath();g.arc(.66+1.02*cos(q)*mix(.7,1,w),-2.62+.86*sin(q)*mix(.7,1,w),.026,0,7);g.fill()}
-   puppet(g,'centaur',{body:-7,foreL:-62,foreLowL:86,foreR:-20,foreLowR:34,tail:12,armL:-128,handL:-20,armR:-60,handR:-30},{x:.62,y:1.98,s:.56,edge:'#e8a06a'});g.restore()
-   for(const [x,y,r] of [[-.42,1.86,.075],[-.6,1.74,.045]]){g.fillStyle='#e8a06a';g.beginPath();g.arc(x,-y,r*w,0,7);g.fill()}}
-  king(g,{x:-1.18,y:.3,lean:mix(2,20,a)+bob,arm:[mix(-30,-104,a)+shake,mix(-50,-12,a)],nod:mix(6,-9,a)})
-  const b=up(t,2.5,3.1);wizard(g,{x:1.12,y:0,face:-1,bow:mix(4,30,b)+bob,arm:[-32,-52],far:[mix(-10,-58,b),mix(-30,-70,b)]})
- },
- // 2. Half and half.
- (g,t,half,calm)=>{
+// ---- moving parts of the new pictures ----
+// One stride of a man, c in turns. Hips rise twice, arms swing against the legs.
+const stride=(c,k=1,arms=1)=>{const a=c*2*PI,l=q=>({t:-4*k-27*k*sin(a+q),s:8*k+26*k*max(0,cos(a+q))}),x=l(0),y=l(PI);return {thighL:x.t,shinL:x.s,thighR:y.t,shinR:y.s,footL:-6*k*sin(a),footR:6*k*sin(a),armL:24*k*sin(a)*arms,handL:-18*k,armR:-24*k*sin(a)*arms,handR:-18*k,chest:4*k+1.5*sin(2*a)*k,head:-3*k}}
+const rise=c=>.022*abs(cos(c*2*PI))
+// Clothes of the people. Each number is somebody else.
+const SHIRT=[[-60,-484],[52,-480],[112,-400,136,-300],[126,24],[-128,24],[-150,-200,-150,-370],[-140,-462,-60,-484]]
+const wear=(n,o={})=>({
+ hips:q=>{cloak(q,[[-138,-150],[142,-150],[176,60,190,268],[20,300,-176,270],[-160,60,-138,-150]],n%3===0?WINE:n%3===1?LINEN:INK);q.strokeStyle=n%3===1?WINE:LINEN;q.lineWidth=9;q.beginPath();q.moveTo(-168,232);q.quadraticCurveTo(20,262,182,230);q.stroke()},
+ chest:q=>{cloak(q,SHIRT,n%3===0?WINE:n%3===1?LINEN:INK);folds(q,[[-40,-400,30,-220,20,10]]);if(n%3===1){q.strokeStyle=INK;q.stroke()}},
+ head:q=>{if(o.laurel){q.fillStyle=GOLD;for(let i=0;i<6;i++){q.beginPath();q.ellipse(-120+i*46,-176+abs(i-2)*7,30,12,-.7,0,7);q.fill()}}
+  if(n%4===1)beard(q,56,INK);else if(n%4===2){q.fillStyle=CLAY;q.strokeStyle=INK;q.lineWidth=7;q.beginPath();q.moveTo(-190,-150);q.quadraticCurveTo(-60,-190,-70,-262);q.quadraticCurveTo(10,-290,66,-250);q.quadraticCurveTo(70,-180,170,-150);q.closePath();q.fill();q.stroke()}
+  else if(n%4===3){q.strokeStyle=GOLD;q.lineWidth=18;q.beginPath();q.moveTo(-122,-150);q.lineTo(116,-172);q.stroke()}},
+ ...(o.bundle?{armL:null}:{})
+})
+const dot=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,-y,r,0,7);g.fill()}
+// A torch of the hall: its flame never stands still.
+function torch(g,x,y,t,calm){
+ slab(g,x-.03,y-.34,.06,.34,INK);poly(g,[[x-.1,y],[x+.1,y],[x+.06,y-.1],[x-.06,y-.1]],INK)
+ const w=calm?0:sin(t*9+x*5)*.03+sin(t*14.3+x)*.02,h=.27+(calm?0:.04*sin(t*11+x*3));for(const [k,c] of [[1,GOLD],[.55,LINEN]]){g.fillStyle=c;g.beginPath();g.moveTo(x-.075*k,-y);g.quadraticCurveTo(x-.1*k,-y-h*.45*k,x+w*k,-y-h*k);g.quadraticCurveTo(x+.1*k,-y-h*.45*k,x+.075*k,-y);g.fill()}
+}
+function hall(g,half,t,calm){column(g,-half+.12,3.55);column(g,half-.12,3.55);slab(g,-half-.3,3.55,2*half+.6,.09,INK);meander(g,-half-.3,-3.79,2*half+.6,.14,INK);torch(g,-half+.55,2.7,t,calm);torch(g,half-.55,2.7,t+2,calm)}
+const steps=(g,half,to=.35)=>{slab(g,-half-.3,0,half-.3+to,.14,INK);slab(g,-half-.3,.16,half-.3+to-.17,.14,INK)}
+// The amphora of the second picture, with the centaur on its belly.
+function amphora(g,x,y,s,show,both){
+ g.save();g.translate(x,-y);g.scale(s,s);g.fillStyle=INK;g.strokeStyle=INK;g.lineWidth=.07;for(const q of [-1,1]){g.beginPath();g.moveTo(q*.17,-1.62);g.bezierCurveTo(q*.62,-1.7,q*.62,-1.3,q*.42,-1.14);g.stroke()}
+ g.beginPath();g.moveTo(-.24,-1.78);g.lineTo(.24,-1.78);g.lineTo(.17,-1.68);g.bezierCurveTo(.12,-1.4,.24,-1.3,.42,-1.18);g.bezierCurveTo(.72,-.9,.62,-.4,.3,-.16);g.lineTo(.2,-.07);g.lineTo(.3,0);g.lineTo(-.3,0);g.lineTo(-.2,-.07);g.lineTo(-.3,-.16);g.bezierCurveTo(-.62,-.4,-.72,-.9,-.42,-1.18);g.bezierCurveTo(-.24,-1.3,-.12,-1.4,-.17,-1.68);g.closePath();g.fill()
+ g.save();g.clip();g.fillStyle='#e8a06a';g.fillRect(-.8,-1.1,1.6,.74);meander(g,-.8,-1.19,1.6,.07,CLAY);meander(g,-.8,-.33,1.6,.07,CLAY)
+ if(show>0){g.globalAlpha=show;puppet(g,'centaur',{foreL:-34,foreLowL:60,tail:8,armL:-110,handL:-20,armR:-30},{x:-.02,y:.385,s:.33,edge:'#e8a06a'});g.globalAlpha=1}
+ const l=g.createLinearGradient(-.6,0,.6,0);l.addColorStop(0,'#0008');l.addColorStop(.3,'#fff2d644');l.addColorStop(.5,'#fff2d600');l.addColorStop(1,'#0009');g.fillStyle=l;g.fillRect(-.8,-1.8,1.6,1.8)
+ g.restore()
+ // Two halves, pointed out one after the other.
+ g.strokeStyle=GOLD;g.lineWidth=.028;for(const [k,h] of [[both[0],-.93],[both[1],-.6]])if(k>0){g.globalAlpha=k;g.beginPath();g.ellipse(-.0,h,.4,.17,0,0,2*PI*k);g.stroke()}
+ g.restore()
+}
+// Hills, sea and far wonders that pass behind the traveller.
+function world(g,half,x){
+ const at=(d,w)=>((d-x)%w+w)%w-w/2
+ g.fillStyle='#b05f34';for(let i=0;i<6;i++){const q=at(i*1.7+x*.62,10.2);poly(g,[[q-1.1,0],[q-.25,1.1+.6*spread(i)],[q,1.35+.7*spread(i)],[q+.35,.95+.5*spread(i)],[q+1.2,0]],'#b05f34')}
+ const w=14,p=at(1.5,w);poly(g,[[p-.95,0],[p,1.5],[p+.95,0]],INK);g.strokeStyle=CLAY;g.lineWidth=.014;g.beginPath();for(let i=1;i<6;i++){g.moveTo(p-.95+i*.158,-i*.25);g.lineTo(p+.95-i*.158,-i*.25)}g.stroke()
+ const c=at(5.2,w);for(const q of [0,.75]){g.strokeStyle=INK;g.lineWidth=.09;g.beginPath();g.moveTo(c+q,0);g.quadraticCurveTo(c+q+.12,-.7,c+q+.04,-1.35);g.stroke();for(let i=0;i<6;i++){g.save();g.translate(c+q+.04,-1.35);g.rotate(i*1.05-.2);g.fillStyle=INK;g.beginPath();g.ellipse(.3,.05,.32,.055,.25,0,7);g.fill();g.restore()}}
+ const m=at(8.4,w);poly(g,[[m-1.2,0],[m-.6,1.2],[m-.42,1],[m-.05,1.95],[m+.4,1.1],[m+.6,1.3],[m+1.25,0]],INK);poly(g,[[m-.24,1.46],[m-.05,1.95],[m+.17,1.53],[m+.02,1.42],[m-.1,1.55]],LINEN)
+ const b=at(11.8,w),y=.05*sin(x*3);g.fillStyle=INK;g.beginPath();g.moveTo(b-.95,-.42-y);g.quadraticCurveTo(b-.6,-.02,b+.5,-.08-y);g.quadraticCurveTo(b+.9,-.12-y,b+1.02,-.75-y);g.quadraticCurveTo(b+.8,-.44-y,b+.4,-.42-y);g.closePath();g.fill();slab(g,b-.03,.4+y,.06,1.25,INK);poly(g,[[b-.55,1.52+y],[b+.55,1.52+y],[b+.44,.78+y],[b-.44,.78+y]],LINEN,INK,.03);g.strokeStyle=CLAY;g.lineWidth=.025;for(let i=0;i<9;i++){g.beginPath();g.arc(b-1.3+i*.32,-.02,.13,PI*1.05,PI*1.9);g.stroke()}
+}
+// The notice: a crown, somebody at work, three bowls.
+function notice(g,x,y,s,t,k,calm){
+ g.save();g.translate(x,-y);g.rotate(calm?0:.05*exp(-t*1.6)*sin(t*15));g.scale(s,s*mix(.04,1,k));g.fillStyle=LINEN;g.strokeStyle=INK;g.lineWidth=.02;g.beginPath();g.moveTo(-.55,0);g.lineTo(.55,.02);for(let i=0;i<=8;i++)g.lineTo(.55-i*.1375,1.5+(i%2?.035:0));g.closePath();g.fill();g.stroke()
+ g.save();g.translate(.02,.42);g.scale(.0013,.0013);g.translate(0,60);crown(g);g.restore()
+ g.fillStyle=INK;g.textAlign='center';g.textBaseline='middle';g.save();g.translate(0,.66);g.scale(.002,.002);g.font='700 92px Georgia,"Times New Roman",serif';g.fillText('WORK FOR',0,-52);g.fillStyle=WINE;g.fillText('THE KING',0,48);g.restore()
+ for(let i=0;i<3;i++){const u=(i-1)*.33,h=calm?1:spring(t,2.9+i*.35,.5);g.save();g.translate(u,1.24);g.scale(max(.001,h),max(.001,h));g.fillStyle=INK;g.beginPath();g.arc(0,0,.125,0,PI);g.fill();g.fillRect(-.06,.1,.12,.045);g.fillStyle=GOLD;g.beginPath();g.ellipse(0,0,.12,.03,0,0,7);g.fill();g.strokeStyle=INK;g.lineWidth=.016;for(const q of [-.045,.045]){g.beginPath();for(let j=0;j<=8;j++)g.lineTo(q+.016*sin(j*.9+t*5+i),-.05-j*.013);g.stroke()}g.restore()}
+ dot(g,0,-.06,.035,WINE);g.restore()
+}
+function rain(g,x0,x1,top,t,a){
+ g.strokeStyle=LINEN;g.lineWidth=.014;g.lineCap='round';g.globalAlpha=a;g.beginPath()
+ for(let i=0;i<64;i++){const y=top-((spread(i)*top+t*(4.6+spread(i+2)*1.4))%top),x=x0+(((spread(i+5)*(x1-x0)+(top-y)*-.16)%(x1-x0))+(x1-x0))%(x1-x0);g.moveTo(x,-y);g.lineTo(x-.035,-max(0,y-.2))}
+ g.stroke();g.beginPath();for(let i=0;i<14;i++){const u=(t*2.1+spread(i+40))%1,x=x0+spread(i+floor(t*2.1+spread(i+40))*7)*(x1-x0),r=.02+.09*u;g.moveTo(x+r,-.02);g.ellipse(x,-.02,r,r*.3,0,0,7)}g.globalAlpha=a*.7;g.stroke();g.globalAlpha=1
+}
+function first(g,t,half,calm){
+ const b=calm?0:breath(t),n=6,step=min(.6,(half+.35)/6),slow=.8
+ for(let i=0;i<4;i++)column(g,-half+.12+i*(2*half-.24)/3,3.4);slab(g,-half-.3,3.4,2*half+.6,.09,INK);meander(g,-half-.3,-3.64,2*half+.6,.14,INK)
+ // Horses at the far side, one head behind the other.
+ for(let i=5;i>=0;i--){const x=half-.62-i*.2+(i>2?.1:0),toss=calm?0:max(0,sin(t*2.1+i*1.7))**6;puppet(g,'horse',{neck:5+7*sin(i*2)+(calm?0:2.4*breath(t,i))-13*toss,face:-6+8*sin(i*3)+16*toss,tail:6+8*(calm?0:sin(t*3+i)),foreL:i===1?-26*max(0,sin(t*3.2)):0,foreLowL:i===1?46*max(0,sin(t*3.2)):0},{x,y:i*.075,s:.9,face:-1,shut:(t+i*.55)%2.8>2.66})}
+ // And the six, marching in as if it were a feast.
+ for(let i=5;i>=0;i--){const u=clamp((t+.4)/2.7),x=mix(-half-2.2,-half+1.82,u*(2-u)*.98)-i*.38,run=calm?0:1-up(t,1.9,2.4),c=t*1.25+i*.5,w=stride(c,run),wave=up(t,2.2+i*.06,2.6+i*.06);puppet(g,'man',{...w,armL:mix(w.armL,-138+14*sin(t*8+i),i%2?0:wave),handL:-18,head:mix(-3,5,wave)},{x,y:rise(c)*run+(i%2)*.06,s:.9,shut:(t+i*.4)%2.9>2.75,dress:wear(i+(i>2?1:0),{laurel:true})})}
+}
+function halves(g,t,half,calm){
   const lift=up(t,1.15,1.75),go=up(t,1.75,3.45),arm=up(t,.15,.8),float=calm?0:sin(t*5)*.025*lift
   sprig(g,-half+.12,1.0,.6,-1.3);sprig(g,half-.16,2.5,.6,-1.75)
   // A bank of cloud carries the magician.
@@ -169,17 +236,115 @@ const acts=[
   apart(g,'man',upper.man,{armL:-70*lift,handL:-20*lift,armR:-120*lift,head:-8*lift},mix(SLOW,CENT-.44,go),mix(1.12+.2*lift,1.48,go)+.62*wave-float,face(turn),.3*wave)
   if(!calm)for(let i=0;i<26;i++){const q=(spread(i)+t*(.3+.3*spread(i+9)))%1,a=spread(i+4)*6.3+t*2,r=(.2+.9*q)*(.4+.6*lift);g.globalAlpha=lift*(1-q);star(g,-.2+cos(a)*r*1.3,-1.45+sin(a)*r*.8,.03,i%3?GOLD:LINEN)}
   g.globalAlpha=1;burst(g,-.2,1.4,mix(.3,6.5,up(t,3.35,4.45)),up(t,3.3,4.2)*1.2)
- },
- // 3. The wonder.
+ }
+const acts=[
+ // 1. The king has seen it all.
  (g,t,half,calm)=>{
-  shine(g,CENT-.1,1.5,4.5,calm?0:t,.8);stands(g,half,{joy:up(t,.35,.8),t:calm?.4:t})
-  const rear=calm?.8:up(t,.45,1)*(.86+.14*breath(t*1.6)),b=calm?0:breath(t*2)
+  hall(g,half,t,calm);steps(g,half,.2)
+  const q=calm?.4:t,yawn=up(t,5.1,5.9)*(1-up(t,7.6,8.2)),turn=up(t,4.4,4.9),drop=up(t,6,6.12),sway=calm?0:breath(t,1)
+  // A juggler. Five balls on one path, each a little later than the last.
+  const X=.72,hand=calm?0:sin(q*7.2)*11
+  puppet(g,'man',{armL:mix(-46+hand,-22,drop),handL:mix(-66-hand,-20,drop),armR:mix(-52-hand,-14,drop),handR:mix(-62+hand,-16,drop),head:mix(-12+3*sin(q*3.6),18,drop),chest:mix(-3,6,drop),thighL:-6-3*sway,shinL:12,thighR:6,shinR:8-3*sway},{x:X,face:-1,y:calm?0:.018*abs(sin(q*7.2)),dress:wear(3)})
+  for(let i=0;i<5;i++){const u=((q*.92+i/5)%1+1)%1,x=X-.42+.44*(u<.5?u*2:2-u*2),y=1.38+1.12*sin(((u*2)%1)*PI)*(u<.5?1:.82),fall=max(0,t-6-i*.07),land=.07+(y*exp(-fall*2.6))*abs(cos(fall*7.5));dot(g,drop?mix(x,x+(i-2)*.24,min(1,fall)):x,drop?land:y,.066,[GOLD,WINE,LINEN,INK,GOLD][i]);}
+  // A dancer on one hand, further back, keeps trying.
+  const s=half-.62,k=calm?0:q*1.05,flip=(k%1)
+  puppet(g,'man',{...stride(k,.7),armL:-150+20*sin(k*6.28),armR:-196-20*sin(k*6.28),handL:-10,handR:10},{x:s,y:.02+(calm?0:.16*max(0,sin(k*2*PI))),s:.8,face:floor(k)%2?1:-1,dress:wear(4,{laurel:true})})
+  // Chin in hand; then the longest yawn in the land.
+  const b=calm?0:sin(t*1.5)*1.4,wave=turn*(1-yawn)*(calm?0:sin(t*9)*12)
+  king(g,{x:-1.18,y:.3,lean:mix(13,-7,yawn)+b,arm:[mix(mix(-74,-86,turn)+wave,-88,yawn),mix(mix(-96,-34,turn)+wave,-112,yawn)],nod:mix(9,-15,yawn)-b*.5,shut:yawn>.35||t%2.9>2.74,gape:yawn})
+  if(yawn>.1){g.fillStyle=INK;g.globalAlpha=yawn;for(let i=0;i<3;i++){const u=((t*.55+i/3)%1);g.globalAlpha=yawn*(1-u)*.9;g.save();g.translate(-.62+.45*u,-(2.35+.55*u));g.rotate(-.2);g.scale(.0016+.0016*u,.0016+.0016*u);g.font='italic 700 100px Georgia,serif';g.fillText('z',0,0);g.restore()}g.globalAlpha=1}
+ },
+ // 2. The old vase.
+ (g,t,half,calm)=>{
+  hall(g,half,t,calm)
+  const see=up(t,.5,1.6),a=[up(t,3.95,4.7),up(t,5,5.7)],jump=up(t,6.6,6.9),b=calm?0:breath(t)
+  poly(g,[[.28,0],[1.32,0],[1.2,.1],[1.16,.62],[1.3,.74],[.3,.74],[.44,.62],[.4,.1]],INK);meander(g,.44,-.56,.72,.1,CLAY)
+  if(jump)shine(g,.8,1.65,3.4,calm?0:t,.75*jump)
+  else{g.save();g.globalAlpha=.5*see;g.fillStyle='#e8a06a';g.beginPath();g.ellipse(.8,-1.62,.86,1.02,0,0,7);g.fill();g.restore()}
+  amphora(g,.8,.74+(calm?0:.02*jump*abs(sin(t*6))),1.02,mix(.25,1,see),a.map(v=>v*(1-jump*.6)))
+  // Dust of a hundred years, blown off.
+  if(!calm&&t<3)for(let i=0;i<22;i++){const u=clamp((t-.9-spread(i)*.4)/1.7);if(u>0&&u<1){g.globalAlpha=(1-u)*.8;dot(g,.5+u*(.9+spread(i+3)*.8),1.6+spread(i+6)*.8+u*.5-.4*u*u,.02+.05*u,LINEN)}}g.globalAlpha=1
+  // He walks around it, bends closer, and then forgets his age.
+  const near=up(t,.2,1.5),lean=near*(1-jump),hop=calm?0:jump*.16*abs(sin((t-6.6)*5.2))*(t<9.6?1:max(0,1-(t-9.6))),w=stride(t*1.25,(1-up(t,1.1,1.5)))
+  const trace=calm?0:sin(t*2.2)*9
+  puppet(g,'man',{...w,chest:mix(w.chest,17,lean)-7*jump,head:mix(4,7,lean)-11*jump,armL:mix(mix(w.armL,-66+trace,near),-164+9*b,jump),handL:mix(mix(-18,-34-trace,near),-12,jump),armR:mix(mix(w.armR,28,near),-190-9*b,jump),handR:mix(-22,10,jump)},{x:mix(-1.75,-.62,near)+.08*jump,y:hop,s:1.04,shut:t%3.1>2.95,dress:{
+   hips:q=>{cloak(q,[[-158,-225],[160,-225],[196,200,214,700],[20,760,-226,690],[-190,200,-158,-225]],WINE);folds(q,[[-60,-120,-90,300,-150,660],[24,-120,40,300,30,690],[90,-60,130,300,170,670]]);q.strokeStyle=LINEN;q.lineWidth=16;q.beginPath();q.moveTo(-212,650);q.quadraticCurveTo(20,712,204,656);q.stroke()},
+   chest:q=>{cloak(q,TORSO,WINE);folds(q,[[-90,-440,10,-250,70,0]]);dot(q,6,408,22,GOLD)},head:q=>{beard(q,96,LINEN);crown(q)}}})
+  // The one who dug it up holds a lamp and hopes.
+  const h=half-.42;if(h>1.45)puppet(g,'man',{armL:-70+2*b,handL:-40,armR:12,head:8+16*up(t,6.7,7.2),chest:4+10*up(t,6.7,7.2)},{x:h,s:.94,face:-1,dress:wear(1)})
+ },
+ // 3. Everywhere, and nowhere.
+ (g,t,half,calm)=>{
+  const stop=up(t,2.6,3.6),travel=calm?0:3.3*(t<2.6?t:2.6+(1-exp(-(t-2.6)*2.2))/2.2),make=up(t,4.1,4.8),b=calm?0:breath(t)
+  dot(g,half-.6-.24*up(t,0,4),3.5-.5*up(t,0,4),.34,mix(0,1,1)?GOLD:GOLD);g.strokeStyle=GOLD;g.lineWidth=.03;for(let i=0;i<14;i++){const q=i*PI/7+t*.1,x=half-.6-.24*up(t,0,4),y=3.5-.5*up(t,0,4);g.beginPath();g.moveTo(x+cos(q)*.42,-y+sin(q)*.42);g.lineTo(x+cos(q)*.54,-y+sin(q)*.54);g.stroke()}
+  world(g,half,travel)
+  if(!calm)for(let i=0;i<4;i++){const x=((spread(i)*5-travel*.35-t*.12)%5+5)%5-2.5,y=3.2+.45*spread(i+3),f=sin(t*7+i)*.07;g.strokeStyle=INK;g.lineWidth=.026;g.beginPath();g.moveTo(x-.14,-y-f);g.quadraticCurveTo(x-.05,-y-.05,x,-y);g.quadraticCurveTo(x+.05,-y-.05,x+.14,-y-f);g.stroke()}
+  // Long steps, a hand above the eyes, a look behind every hill.
+  const w=stride(travel*.42,1-stop),peer=(1-stop)*(.5+.5*sin(t*2.4)),miss=stop*(1-make)
+  const tip=wizard(g,{x:mix(-.3,-.7,make),y:calm?0:rise(travel*.42)*(1-stop),bow:mix(5+w.chest,3,stop)+b+7*miss,legs:w,arm:[mix(mix(-44+7*sin(travel*2.6),-34,stop),-118,make),mix(-44,-14,make),.0,mix(.12,.1,make)],far:[mix(mix(-128,-22,miss),-60,make),mix(-104*peer-20,-40,max(miss,make))],glow:make*(.7+.3*(calm?1:sin(t*6)*.3+.7)),t})
+  // The king himself, waiting at the end of the road.
+  if(make>0){const x=mix(half+1.6,half-.74,up(t,3.9,4.7));king(g,{x,y:0,s:.92,face:-1,lean:6+14*up(t,6.2,6.9)+b,arm:[-60-50*up(t,6.2,6.9),-40],nod:-4})
+   if(!calm)for(let i=0;i<20;i++){const a=t*1.6+i*.63,r=.18+.5*((spread(i)+t*.3)%1);g.globalAlpha=make*(1-((spread(i)+t*.3)%1));star(g,tip[0]+cos(a)*r,-tip[1]+sin(a)*r,.032,i%3?GOLD:LINEN)}g.globalAlpha=1}
+ },
+ // 4. Help wanted.
+ (g,t,half,calm)=>{
+  const b=calm?0:breath(t),k=up(t,.05,.35),knock=t<1.5&&!calm?max(0,sin((t-.1)*15.7))*(1-up(t,1.1,1.4)):0
+  // A town wall with its gate.
+  for(let i=0;i<5;i++)slab(g,half-1.5+i*.4,2.95,.24,.2,'#b05f34');slab(g,half-1.55,0,2.2,2.96,'#b05f34');g.strokeStyle=CLAY;g.lineWidth=.016;g.beginPath();for(let y=0;y<9;y++){g.moveTo(half-1.55,-y*.33);g.lineTo(half+.6,-y*.33);for(let x=0;x<6;x++){const q=half-1.55+(x+(y%2)*.5)*.46;g.moveTo(q,-y*.33);g.lineTo(q,-(y+1)*.33)}}g.stroke()
+  const px=half-.86;notice(g,px,2.62,1.02,t,k,calm)
+  // The herald nails it up, steps aside and shows it to all.
+  const show=up(t,1.7,2.2),hx=mix(px-.62,px-.98,show)
+  if(t<10)puppet(g,'man',{armL:mix(-128-26*knock,-96+4*b,show),handL:mix(-30-32*knock,-10,show),armR:mix(-100,16,show),handR:-14,chest:4,head:-7*(1-show)},{x:hx,face:1,s:.96,shut:t%2.7>2.55,dress:wear(4)})
+  // They come: first one, then all of them, out of breath and full of hope.
+  for(let i=0;i<8;i++){
+   const go=5.6+i*.34,stopAt=hx-.62-i*.43,from=-half-.7-i*.25,u=clamp((t-(i===0?2.6:go))/(i===0?1.9:1.7+.1*i)),x=mix(from,stopAt,u*(2-u)),run=(1-up(u,.72,1))*(u>0?1:0)*(calm?0:1),c=t*1.7+i*.37;if(u<=0||x<-half-.6)continue
+   const w=stride(c,run*1.15),joy=up(t,7.4+i*.09,7.9+i*.09)*(i%3!==1?1:.35),q=sin(t*7+i*2)*8*joy
+   puppet(g,'man',{...w,armL:mix(w.armL,i%2?-150:-62,joy)+q,handL:mix(w.handL-run*30,-16,joy),armR:mix(w.armR,i%2?-60:-170,joy)-q,head:-8*joy-3},{x,y:rise(c)*run+(calm?0:.05*joy*abs(sin(t*5.2+i))),s:.9+.09*spread(i+3),shut:(t+i*.6)%3>2.87,dress:wear(i*5+i%4)})
+   if(run>.3&&!calm)for(let j=0;j<3;j++){const v=(t*2.2+j/3+i*.2)%1;g.globalAlpha=(1-v)*.55*run;dot(g,x-.2-.4*v,.05+.12*v,.03+.05*v,LINEN)}g.globalAlpha=1
+  }
+ },
+ // 5. Six of them.
+ (g,t,half,calm)=>{
+  const pass=up(t,2.1,2.35),b=calm?0:breath(t)
+  if(pass<1){
+   g.save();g.globalAlpha=1-pass;slab(g,-half-.3,1.98,2*half+.6,.07,INK);meander(g,-half-.3,-2.23,2*half+.6,.13,INK)
+   // Strength, balance, speed, and the letters.
+   const heave=calm?1:up(t,.3,.9)-.12*max(0,sin(t*18))*up(t,.3,.9)
+   puppet(g,'man',{armL:mix(-30,-168,heave),armR:mix(-30,-190,heave),handL:0,handR:0,chest:mix(24,0,heave),thighL:mix(-50,-6,heave),shinL:mix(70,8,heave),thighR:mix(-30,8,heave),shinR:mix(64,4,heave)},{x:-half+.72,y:mix(-.17,0,heave),s:.9,dress:wear(0)})
+   g.save();g.translate(-half+.74,-mix(.72,2.02,heave)*.9);g.strokeStyle=INK;g.lineWidth=.05;g.beginPath();g.moveTo(-.5,0);g.quadraticCurveTo(0,-.05,.5,0);g.stroke();for(const q of [-1,1]){g.fillStyle=INK;g.strokeStyle=CLAY;g.lineWidth=.02;g.beginPath();g.ellipse(q*.5,.02,.1,.22,0,0,7);g.fill();g.stroke()}g.restore()
+   const tilt=calm?0:sin(t*4.4)*9;puppet(g,'man',{armL:-92+tilt,armR:-268+tilt,thighL:-52,shinL:88,chest:tilt*.4,head:-tilt*.4},{x:half-.75,s:.88,face:-1,dress:wear(2)});for(let i=0;i<4;i++){g.save();g.translate(half-.75+tilt*.0022*i,-1.66-i*.115);g.rotate(tilt*.01);g.fillStyle=[WINE,LINEN,INK,GOLD][i];g.strokeStyle=INK;g.lineWidth=.014;g.beginPath();g.moveTo(-.13,-.05);g.lineTo(.13,-.05);g.lineTo(.08,.04);g.lineTo(-.08,.04);g.closePath();g.fill();g.stroke();g.restore()}
+   for(let i=0;i<4;i++){const c=t*2.1+i*.31,x=((i*1.15+t*1.5)%(2*half+1.4))-half-.7,w=stride(c,calm?.3:1.35);puppet(g,'man',{...w,handL:-70,handR:-70},{x,y:2.05+rise(c),s:.68,dress:wear(i*3+1)})}
+   g.restore()
+  }
+  if(pass>0){
+   g.save();g.globalAlpha=pass;shine(g,0,1.6,4.6,calm?0:t,.55)
+   // A row of six, a wreath for each, and one jump that goes through all.
+   for(let i=0;i<6;i++){
+    const n=[0,5,1,4,2,3][i],step=min(.62,(2*half-.42)/6),x=(n-2.5)*step,back=n%2,at=2.25+n*.12,a=spring(t,at,.6),f=(t-4.2-n*.16)*2.4,air=calm||f<0?0:max(0,sin(f*PI))*.26*(t<9?1:.5),joy=up(t,3.9+n*.1,4.4+n*.1),crouch=calm||f<0?0:max(0,-sin(f*PI))
+    puppet(g,'man',{armL:mix(-12,-160-14*air,joy)+3*b,handL:mix(-14,-16,joy),armR:mix(8,-198+14*air,joy),handR:-8,thighL:-6-34*air/.26-24*crouch,shinL:8+66*air/.26+44*crouch,thighR:6+10*air/.26-22*crouch,shinR:4+58*air/.26+44*crouch,chest:3+7*crouch,head:mix(0,-9,joy)},{x,y:back*.1+air-.045*crouch,s:.92*max(.01,a),shut:(t+n*.5)%2.6>2.46||joy>.9&&(t+n*.3)%1.6<.7,dress:wear(n+(n>2?1:0),{laurel:t>2.9+n*.1})})
+    const w=clamp((t-2.7-n*.1)/.35);if(w<1&&w>0){g.fillStyle=GOLD;for(let j=0;j<9;j++){g.save();g.translate(x,-(1.72+back*.1+(1-w)*1.3));g.rotate(j*.7);g.beginPath();g.ellipse(.13,0,.05,.018,.5,0,7);g.fill();g.restore()}}
+   }
+   if(!calm)for(let i=0;i<34;i++){const y=4.2-((spread(i)*4.4+t*(.6+.5*spread(i+3)))%4.4),x=(spread(i+7)-.5)*2*half+.12*sin(t*3+i);g.save();g.translate(x,-y);g.rotate(t*3+i);g.fillStyle=[GOLD,LINEN,WINE][i%3];g.beginPath();g.ellipse(0,0,.05,.02,0,0,7);g.fill();g.restore()}
+   // One of them has a question. Nobody hears it.
+   const q=up(t,7.2,7.6);if(q){g.save();g.globalAlpha=q;g.fillStyle=INK;g.textAlign='center';g.font='700 100px Georgia,serif';g.translate(min(.62,(2*half-.42)/6)*2.5+.05,-2.35-.04*b);g.scale(.004,.004);g.fillText('?',0,0);g.restore()}
+   g.restore()
+  }
+ },
+ // 6. The first day: six horses, then half and half.
+ (g,t,half,calm)=>{const cover=up(t,3.45,3.8)*(1-up(t,3.85,4.3));if(t<3.82)first(g,t,half,calm);else halves(g,(t-3.9)*.68,half,calm);if(cover>0)burst(g,0,1.6,7.5,cover*1.3)},
+ // 7. The wonder.
+ (g,t,half,calm)=>{
+  shine(g,CENT-.1,1.5,4.5,calm?0:t,.8);const wild=up(t,4.05,4.5);stands(g,half,{joy:up(t,.35,.8)*(.42+.58*wild),t:calm?.4:t})
+  // Up on the hind legs, down for a bow, and up again when they roar.
+  const rear=calm?.8:(up(t,.45,1)*(1-up(t,2.3,2.8))+up(t,3.9,4.35)*(1-.25*up(t,6.6,7.4)))*(.86+.14*breath(t*1.6)),b=calm?0:breath(t*2)
   puppet(g,'centaur',{body:12*rear*-1,hindL:9*rear,hindR:14*rear,foreL:-66*rear+b*3,foreLowL:96*rear,foreR:-38*rear-b*3,foreLowR:78*rear,tail:16+6*b,armL:-158*rear+b*6,handL:-14,armR:-196*rear-b*6,handR:14,head:-6*rear},{x:CENT+.02,y:.07*rear,face:-1})
   if(!calm)for(let i=0;i<30;i++){const y=4.2-((spread(i)*4.4+t*(.7+.5*spread(i+3)))%4.4),x=(spread(i+7)-.5)*4.2+CENT+.1*sin(t*3+i);g.save();g.translate(x,-y);g.rotate(t*3+i);g.fillStyle=[GOLD,LINEN,WINE][i%3];g.beginPath();g.ellipse(0,0,.05,.02,0,0,7);g.fill();g.restore()}
   burst(g,-.2,1.4,6.5,1-up(t,0,.75))
  },
- // 4. The rest.
+ // 8. The rest.
  (g,t,half,calm)=>{
+  // The glances of the cast, slowed down to the pace of the narrator.
+  t=calm?9:t*.6
   const hush=up(t,.1,.55),see=up(t,1.4,1.9)
   shine(g,CENT-.1,1.5,4.5,0,.8*(1-hush));stands(g,half,{joy:1-hush,gaze:see>.5?-1:0,t:min(t,.6)})
   const r=1-up(t,.15,.9),b=calm?0:breath(t)
@@ -191,8 +356,54 @@ const acts=[
   const q=clamp((t-.7)/3.9);if(!calm&&q<1){g.save();g.translate(mix(1.5,-1.9,q),-(.05+.22*abs(sin(q*14))));g.rotate(-q*22);g.fillStyle=WINE;g.beginPath();g.ellipse(0,0,.075,.03,0,0,7);g.fill();g.restore()}
   if(see){g.save();g.globalAlpha=see*(1-up(t,4,4.5));g.fillStyle=INK;g.font='700 100px Georgia,serif';g.textAlign='center';g.translate(SLOW+.02,-2.12-.03*b);g.scale(.0036,.0036);g.fillText('?',0,0);g.restore()}
  },
- // 5. The race.
+ // 9. A feast for one half, the rain for the other.
  (g,t,half,calm)=>{
+  const b=calm?0:breath(t),wall=mix(.1,-.02,up(t,3.6,4.6)),out=up(t,3.7,4.5),storm=calm?0:max(0,1-abs(t-5.5)/.09)+max(0,1-abs(t-5.75)/.06)
+  // Outdoors on the left: night, a leaking roof, a little hay.
+  g.fillStyle=storm>.2?'#e8a06a':'#7d4022';g.fillRect(-half-.5,-4.4,wall+half+.5,4.4)
+  for(let i=0;-half+.1+i*.42<wall-.2;i++){const x=-half+.1+i*.42,y=3.75-.12*(i%2);for(let j=0;j<3;j++)dot(g,x+j*.13+(calm?0:.03*sin(t*.8+i)),y+(j===1?.08:0),.17,INK)}
+  if(storm>.2){g.strokeStyle=LINEN;g.lineWidth=.035;g.beginPath();for(const [x,y] of [[-1.5,3.5],[-1.28,2.95],[-1.45,2.85],[-1.12,2.1]])g.lineTo(x,-y);g.stroke()}
+  g.fillStyle=INK;for(let i=0;i<5;i++){g.beginPath();g.ellipse(-half+.78+i*.13,-.015,.19,.05,0,0,7);g.fill()}
+  // The feast on the right.
+  hallRight(g,wall,half,t,calm)
+  const toast=calm?1:up(t,.5,1.1)*(.5+.5*max(0,sin(t*2.1-.6))),chew=calm?0:sin(t*7)*2.4*(1-out*.5)
+  puppet(g,'centaur',{foreL:mix(0,-10,toast),foreLowL:mix(0,22,toast),tail:5+7*b,armL:mix(-52,-118,toast),handL:mix(-62,-34,toast),armR:-54+3*b,handR:-50,head:-7*toast+chew*.4,chest:-3*toast},{x:wall+1.42,s:.9,face:-1,shut:(t%2.2)>2.05})
+  // A table that bends under the food, and guests who cannot stop looking.
+  const tx=wall+.52;slab(g,tx-.42,.78,.92,.07,INK);for(const q of [-.34,.4])slab(g,tx+q-.03,0,.06,.78,INK);meander(g,tx-.4,-.9,.88,.05,CLAY)
+  g.fillStyle=GOLD;g.strokeStyle=INK;g.lineWidth=.014;for(let i=0;i<3;i++){g.beginPath();g.ellipse(tx-.28+i*.27,-.93,.13,.05,0,0,7);g.fill();g.stroke()}
+  for(let i=0;i<7;i++)dot(g,tx+.18+(i%3)*.055+(i>2?.027:0),.99+floor(i/3)*.05,.032,i%2?WINE:INK)
+  g.fillStyle=WINE;g.beginPath();g.ellipse(tx-.28,-1.02,.13,.085,-.2,0,7);g.fill();g.stroke();g.fillStyle=LINEN;g.beginPath();g.ellipse(tx,-1.0,.1,.06,0,0,7);g.fill();g.stroke()
+  if(!calm)for(let i=0;i<3;i++){const u=(t*.5+i/3)%1;g.globalAlpha=(1-u)*.8;g.strokeStyle=LINEN;g.lineWidth=.016;g.beginPath();for(let j=0;j<8;j++)g.lineTo(tx-.28+.03*sin(j*.8+t*4+i)+i*.03,-1.12-u*.3-j*.022);g.stroke()}g.globalAlpha=1
+  // The wall between them, seen from its edge. Light falls out through a slit.
+  slab(g,wall-.09,0,.18,3.6,INK);g.save();g.globalAlpha=.32+.08*(calm?0:sin(t*11));poly(g,[[wall-.09,2.3],[wall-.09,1.95],[-half*.62,0],[-half*.62-.62,0]],GOLD);g.restore()
+  // Head down in the hay. A look towards the light, and down again.
+  const look=up(t,5.9,6.4)*(1-up(t,7.4,7.9)),munch=calm?0:max(0,sin(t*6.2))*5*(1-look),cold=calm?0:sin(t*31)*.9*out
+  puppet(g,'slow',{hips:4,neck:mix(52,2,look)+cold+b,face:mix(36,-6,look)+munch,thighL:-8,shinL:12+cold,thighR:7,shinR:8-cold},{x:-half+.62,s:1.0,shut:look<.1&&t%2.5>1.6||look>.9&&t%.8>.7,look:look})
+  g.strokeStyle=GOLD;g.lineWidth=.018;g.beginPath();for(let i=0;i<34;i++){const o=(spread(i)-.5)*.62,x=-half+.76+o,h=.1+.2*spread(i+2)*(1-abs(o)*2);g.moveTo(x,0);g.lineTo(x+(spread(i+4)-.5)*.3,-h)}g.stroke()
+  g.save();g.beginPath();g.rect(-half-.5,-3.62,wall+half+.41,3.7);g.clip();rain(g,-half-.4,wall-.05,3.55,calm?.3:t,.9);g.restore()
+  // Drops from the mane.
+  if(!calm)for(let i=0;i<3;i++){const u=(t*.9+i*.37)%1;dot(g,-half+.78+i*.16,mix(1.05,.05,u*u),.02,LINEN)}
+ },
+ // 10. A request, and an idea.
+ (g,t,half,calm)=>{
+  hall(g,half,t,calm);steps(g,half,-.2)
+  const beg=up(t,.25,.9)*(1-up(t,3.1,3.5)),b=calm?0:breath(t),slap=t<3.1?up(t,2.75,3):1-up(t,3.1,3.35),idea=up(t,3.2,3.6),bored=(1-up(t,2.3,2.7)),nod=calm?0:sin(t*5.6)*beg
+  // The King hears them out with half an ear.
+  king(g,{x:-1.24,y:.3,lean:mix(mix(2,-4,bored),17,idea)-9*slap+b,arm:[mix(mix(mix(-60,-74,bored),-158,slap),-150-6*b,idea*(1-slap)),mix(mix(-40,-92,bored),-14,max(slap,idea))],nod:mix(7,-9,idea),shut:bored>.5&&t>1.2&&t<2.1})
+  if(idea){shine(g,-.95,3.2,1.1,calm?0:t*2,idea*.85);dot(g,-.95,3.2,.17*spring(t,3.2,.6),GOLD);g.strokeStyle=INK;g.lineWidth=.03;g.beginPath();for(let i=0;i<8;i++){const q=i*PI/4+t;g.moveTo(-.95+cos(q)*.25,-3.2+sin(q)*.25);g.lineTo(-.95+cos(q)*.36,-3.2+sin(q)*.36)}g.stroke()}
+  // They have no hands to fold, so they bow, all the way down.
+  const span=min(.52,(half+.35)/4.4)
+  for(let i=3;i>=0;i--){
+   const x=.02+i*span,d=beg*(1-.09*i),lift=up(t,3.3+i*.08,3.8+i*.08),hop=calm?0:.07*max(0,sin((t-3.6)*6+i))*up(t,4.1,4.4)*(1-up(t,6.6,7.2))
+   puppet(g,'slow',{hips:24*d,neck:mix(3,46,d)+7*nod-7*lift,face:mix(4,30,d)-5*nod-10*lift,thighL:-44*d-7,shinL:72*d+9,thighR:-6*d+7,shinR:66*d+4,footL:-6*d},{x,y:-.13*d+hop+(i%2)*.05,s:.94,face:-1,shut:d>.6&&(t+i*.4)%2>1.2,look:-.4})
+   if(!calm&&beg>.5)for(let j=0;j<2;j++){const u=(t*.8+i*.3+j*.5)%1;g.globalAlpha=beg*(1-u*u);dot(g,x-.36-.02*j,mix(1.12,.03,u*u),.024,LINEN)}g.globalAlpha=1
+  }
+  const w=half-.42;if(w>2)wizard(g,{x:w+.12,y:0,s:.9,face:-1,bow:4+b+6*idea,arm:[-34,-54],glow:.6*idea,t})
+ },
+ // 11. The race.
+ (g,t,half,calm)=>{
+  // The old clock of this picture, slower while the King speaks.
+  t=calm?9:t<6.7?.6+t*.51:4.02+(t-6.7)*.92
   const slap=t<.55?up(t,.2,.45):1-up(t,.58,.8),rise=up(t,.7,1.2),point=up(t,2.6,3),b=calm?0:breath(t*2)
   public_(g,2.32,half,{joy:up(t,.55,.9),t:calm?.3:t,row:1,s:.52,step:.36,skip:[-1.0,1.05]})
   slab(g,-1.05,2.1,2.12,.3,INK);g.fillStyle=CLAY;for(let i=0;i<12;i++){g.beginPath();g.arc(-.96+i*.176,-2.25,.05,0,PI,true);g.fill()}
@@ -205,20 +416,33 @@ const acts=[
   const step=min(.6,(2*half-.5)/6)
   for(let i=0;i<6;i++){
    const a=spring(t,1.05+i*.16,.55);if(a<=0)continue
-   const p=i*.31,run=calm?0:start,c=(t*2.1+p)%1*2*PI,x=(i-2.5)*step+(calm?0:up(t,4.6,6.6)*(.5+.25*spread(i+2))*1.5),lift=run*abs(sin(c))*.045
+   const p=i*.31,run=calm?0:start,c=(t*2.1+p)%1*2*PI,x=(i-2.5)*step+(calm?0:max(0,t-4.5)**1.7*(.2+.06*spread(i+2))),lift=run*abs(sin(c))*.045
    const swing=q=>({th:mix(q>0?-13:9,-8-34*sin(c+(q>0?0:PI)),run),sh:mix(6,34+34*cos(c+(q>0?0:PI)),run)}),l=swing(1),r=swing(-1),low=mark*(1-start)
    puppet(g,'slow',{hips:7*run,neck:mix(4*breath(t,i),14,low)+6*run,face:mix(6,-6,mark),thighL:l.th-10*low,shinL:l.sh+12*low,footL:4*run,thighR:r.th,shinR:r.sh+8*low},{x,y:lift,s:.78*a,shut:(t+i*.7)%3>2.88})
    burst(g,x,.75,.75,(1-up(t,1.15+i*.16,1.55+i*.16))*.9)
   }
  }
 ]
+// The hall of the feast, from the wall to the edge of the picture.
+function hallRight(g,wall,half,t,calm){
+ slab(g,wall,3.55,half-wall+.4,.09,INK);meander(g,wall,-3.79,half-wall+.4,.14,INK);column(g,half-.1,3.55);torch(g,wall+.42,2.75,t,calm);torch(g,half-.45,2.75,t+1,calm)
+ g.strokeStyle=WINE;g.lineWidth=.05;g.beginPath();for(let i=0;i<3;i++){const x=wall+.1+i*.62;g.moveTo(x,-3.5);g.quadraticCurveTo(x+.31,-3.12,x+.62,-3.5)}g.stroke()
+}
 function stands(g,half,o){g.save();g.translate(-.21,0);public_(g,3.32,half+1.2,{...o,row:2});public_(g,2.72,half+1.2,{...o,row:3});g.restore()}
 // Where the eye stands: centre in metres and enlargement.
+// A slow move goes through every picture, towards what matters in it.
 const views=[
- t=>[mix(-.2,0,up(t,0,1.2)),mix(1.06,1,up(t,0,1.2))],t=>[-.05,1+.05*up(t,1.2,4.4)],
- t=>[mix(CENT-.35,CENT-.45,up(t,.5,3)),mix(1.12,1.05,up(t,.5,3))],
- t=>[mix(CENT-.45,-.21,up(t,.2,1.2)),mix(1.05,1,up(t,.2,1.2))],
- t=>[0,1]
+ t=>[mix(0,-.18,up(t,3.6,7)),1+.11*up(t,3.6,7.4)],
+ t=>[mix(-.1,.22,up(t,.6,5)*(1-up(t,6.4,7.2))),1+.13*up(t,.6,5)*(1-up(t,6.4,7))],
+ t=>[mix(-.1,.05,up(t,3.4,5)),1.06-.06*up(t,3.4,5)],
+ t=>[mix(.22,0,up(t,4.4,6.4)),mix(1.13,1,up(t,4.4,6.4))],
+ t=>[0,t<2.2?1.03:1+.05*up(t,3.8,8)],
+ t=>t<3.82?[mix(.18,-.05,up(t,.2,3.2)),1.05]:[-.05,1+.05*up(t,5.5,10)],
+ t=>[mix(CENT-.35,CENT-.45,up(t,.5,3)),mix(1.14,1.02,up(t,3.4,4.6))],
+ t=>[mix(CENT-.45,-.21,up(t,.4,2.2)),mix(1.05,1,up(t,.4,2.2))+.05*up(t,5.4,9)*(1-up(t,9.4,11))*0],
+ t=>[mix(.2,-.2,up(t,3.3,4.7)),1.06],
+ t=>[mix(.1,-.14,up(t,2.3,3)),mix(1.0,1.07,up(t,2.3,3))],
+ t=>[0,mix(1.05,1,up(t,1.2,3))]
 ]
 // ---- the vase ----
 export function layout(w,h,safe=0){
@@ -238,7 +462,7 @@ function scene(g,L,i,t,calm,shift){
  g.save();g.translate(L.x+L.pw/2+shift,ground);g.scale(k,k);g.translate(-cx,0)
  g.lineJoin='round';acts[i](g,t,L.pw/k/2,calm);g.restore()
  g.save();g.translate(L.x+L.pw/2+shift,ground);const u=k/zoom;g.scale(u,u);g.fillStyle=INK;g.fillRect(-L.pw/u/2-.05,0,L.pw/u+.1,.6);g.fillStyle=CLAY;g.fillRect(-L.pw/u/2-.05,.035,L.pw/u+.1,.014)
- if(i===2)word(g,calm?9:t-.7,0,t);if(i===3)word(g,9,calm?9:t-2,t)
+ if(i===6)word(g,calm?9:t-.7,0,t);if(i===7)word(g,9,calm?9:t-6.1,t)
  g.restore()
 }
 // from: the picture that is leaving, slide: 0 to 1 while the vase turns.
@@ -249,6 +473,8 @@ export function paint(g,w,h,i,t,{from=-1,slide=1,safe=0,calm=false,make}={}){
  const e=slide*slide*(3-2*slide),d=L.pw+14
  if(from>=0&&slide<1&&!calm){scene(g,L,from,pictures[from].len,calm,-e*d);scene(g,L,i,t,calm,(1-e)*d);g.fillStyle='#140d0c';g.fillRect(L.x+(1-e)*d-14,L.y,14,L.ph)}
  else{scene(g,L,i,t,calm,0);if(calm&&slide<1){g.globalAlpha=1-e;g.fillStyle='#140d0c';g.fillRect(L.x,L.y,L.pw,L.ph);g.globalAlpha=1}}
+ // The lamp that lights the vase is a flame.
+ if(!calm){g.globalAlpha=.05+.022*sin(t*9.7)+.016*sin(t*23.1);g.fillStyle='#ffd9a0';g.fillRect(L.x,L.y,L.pw,L.ph);g.globalAlpha=1}
  g.restore()
  // Ornament runs round the whole vase and turns with it.
  const x=L.flat?L.x:0,ww=L.flat?L.pw:w

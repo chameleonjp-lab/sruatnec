@@ -22,7 +22,7 @@ guardTouch(document,window)
 const keepPlace=guardBack(window,()=>{if(race?.racing)race.pause()})
 for(const type of ['click','keydown'])window.addEventListener(type,keepPlace)
 // The story covers the starting screen. The race draws nothing meanwhile.
-const tale=createTale({sound,closed(){clock?.schedule();$('#begin')?.focus?.({preventScroll:true,focusVisible:false})}})
+const tale=createTale({sound,closed(){sound.forget('tale');sound.music('song',.6);clock?.schedule();$('#begin')?.focus?.({preventScroll:true,focusVisible:false})}})
 const canvas=$('#canvas'),stage=$('#rCanvas'),loading=$('#loading')
 let renderer,race,clock,ready=false,started=false,disposed=false,lost=false,observer,resizeFrame=0,heartbeat=-Infinity
 let selected=0,interrupted='',saved
@@ -108,8 +108,8 @@ async function build(){
   }
   document.documentElement.classList.toggle('cpu',!!renderer.soft)
   renderer.shadowMap.enabled=false
-  // Only this site's race assets are initialized. The other three actors
-  // are fetched one at a time during the victory sequence.
+  // Only the runners are needed now. The other three actors are fetched one at
+  // a time once a race has begun.
   await Promise.all([loadActor('Ruatnec',renderer),gl?loadDrawOrder():renderer.ready])
   if(disposed)return
   race=createRace(renderer,goBack,note,interrupted,remember,sound,()=>tale.open())

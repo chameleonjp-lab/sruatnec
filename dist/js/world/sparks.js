@@ -32,7 +32,7 @@ export function sparks(scene,soft){
  }
  // What came off a fence depends on the fence.
  function strike(id,x,d,speed){
-  const o=course[id-1],leafy=id===2||id===25||id===24||id===28,k=o.section
+  const o=course[id-1],leafy=o.id===28,k=o.section
   burst(leafy?'leaf':'chips',x,d,1,speed,.5,!leafy&&(k===3||k===4||k===6)?0xcab99e:undefined);burst('land',x,d,.6,speed)
  }
  // Leaves, spray, embers and confetti that belong to the place itself.

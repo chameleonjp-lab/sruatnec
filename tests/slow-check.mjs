@@ -7,7 +7,7 @@ import {xAt,buildCourse,jumpTiles,offset,makeBands} from '../dist/js/world/circu
 const solo=i=>{
  const g=new Meet(trial())
  g.bot=()=>{}
- g.course=[];g.me=g.list[i]
+ g.course=[];g.carrots.length=0;g.me=g.list[i]
  for(const r of g.list){if(r!==g.me)r.finish=1;else r.v=r.top}
  return g
 }
@@ -53,7 +53,7 @@ for(let stop=0;stop<2;stop++){
    if(!r.finish){assert(r.slow<=200&&r.slow>=0);assert(r.v<=9.100001)}
   }
  }
- for(let r of g.list){assert.equal(r.obs,100);assert.equal(r.d,LENGTH);total[stop]+=r.clears;contacts[stop]+=r.strikes;jumps[stop]+=r.jumps}
+ for(let r of g.list){assert.equal(r.obs,50);assert.equal(r.d,LENGTH);total[stop]+=r.clears;contacts[stop]+=r.strikes;jumps[stop]+=r.jumps}
 }
-assert.deepEqual(checks,[600,600])
+assert.deepEqual(checks,[300,300])
 console.log({flats,repeatedJumps:42,checks,jumps,total,contacts})

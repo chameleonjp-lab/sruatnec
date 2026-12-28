@@ -10,7 +10,7 @@ import {patch} from '../dist/js/world/carrots.js'
 const dice=s=>()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)
 const layouts=new Set(),lanes=Array(6).fill(0)
 for(let s=0;s<200;s++){
- const g=new Meet(dice(s*7919+3));assert(g.carrots.length>=30&&g.carrots.length<=80,g.carrots.length)
+ const g=new Meet(dice(s*7919+3));assert(g.carrots.length>=50&&g.carrots.length<=100,g.carrots.length)
  layouts.add(g.carrots.map(c=>c.l+':'+c.d.toFixed(1)).join())
  for(const c of g.carrots){
   lanes[c.l]++;assert.equal(c.x,xAt(c.l));const prev=g.course.filter(o=>o.d<c.d).at(-1)

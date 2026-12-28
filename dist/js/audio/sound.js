@@ -1,5 +1,6 @@
 // Optional sound. The race never waits for it and never reads it back.
-// Files are written by tools/sounds.mjs.
+// Effects and horses are written by tools/sounds.mjs, human voices by
+// tools/voices.py, the music by tools/music.py.
 const files={
  step1:new URL('../../assets/sounds/step1.wav',import.meta.url).href,
  step2:new URL('../../assets/sounds/step2.wav',import.meta.url).href,
@@ -7,35 +8,79 @@ const files={
  step4:new URL('../../assets/sounds/step4.wav',import.meta.url).href,
  land:new URL('../../assets/sounds/land.wav',import.meta.url).href,
  splash:new URL('../../assets/sounds/splash.wav',import.meta.url).href,
+ swing:new URL('../../assets/sounds/swing.wav',import.meta.url).href,
  butt:new URL('../../assets/sounds/butt.wav',import.meta.url).href,
  shove:new URL('../../assets/sounds/shove.wav',import.meta.url).href,
  fall:new URL('../../assets/sounds/fall.wav',import.meta.url).href,
+ snort1:new URL('../../assets/sounds/snort1.wav',import.meta.url).href,
+ snort2:new URL('../../assets/sounds/snort2.wav',import.meta.url).href,
+ squeal:new URL('../../assets/sounds/squeal.wav',import.meta.url).href,
+ grunt:new URL('../../assets/sounds/grunt.wav',import.meta.url).href,
+ yelp:new URL('../../assets/sounds/yelp.wav',import.meta.url).href,
+ nicker:new URL('../../assets/sounds/nicker.wav',import.meta.url).href,
  neigh:new URL('../../assets/sounds/neigh.wav',import.meta.url).href,
- cheer:new URL('../../assets/sounds/cheer.wav',import.meta.url).href,
- groan:new URL('../../assets/sounds/groan.wav',import.meta.url).href,
- gear:new URL('../../assets/sounds/gear.wav',import.meta.url).href,
- clunk:new URL('../../assets/sounds/clunk.wav',import.meta.url).href,
- fizzle:new URL('../../assets/sounds/fizzle.wav',import.meta.url).href,
- lament:new URL('../../assets/sounds/lament.wav',import.meta.url).href,
- sob:new URL('../../assets/sounds/sob.wav',import.meta.url).href,
- dirge:new URL('../../assets/sounds/dirge.wav',import.meta.url).href,
- lyre:new URL('../../assets/sounds/lyre.wav',import.meta.url).href,
- drum:new URL('../../assets/sounds/drum.wav',import.meta.url).href,
- magic:new URL('../../assets/sounds/magic.wav',import.meta.url).href,
  crunch:new URL('../../assets/sounds/crunch.wav',import.meta.url).href,
  kick:new URL('../../assets/sounds/kick.wav',import.meta.url).href,
- crowd:new URL('../../assets/sounds/crowd.wav',import.meta.url).href
+ gear:new URL('../../assets/sounds/gear.wav',import.meta.url).href,
+ clunk:new URL('../../assets/sounds/clunk.wav',import.meta.url).href,
+ magic:new URL('../../assets/sounds/magic.wav',import.meta.url).href,
+ cheer:new URL('../../assets/sounds/cheer.mp3',import.meta.url).href,
+ groan:new URL('../../assets/sounds/groan.mp3',import.meta.url).href,
+ huh:new URL('../../assets/sounds/huh.mp3',import.meta.url).href,
+ crowd:new URL('../../assets/sounds/crowd.mp3',import.meta.url).href,
+ song:new URL('../../assets/sounds/song.mp3',import.meta.url).href,
+ race:new URL('../../assets/sounds/race.mp3',import.meta.url).href,
+ hooray:new URL('../../assets/sounds/hooray.mp3',import.meta.url).href,
+ laugh:new URL('../../assets/sounds/laugh.mp3',import.meta.url).href,
+ hush:new URL('../../assets/sounds/hush.mp3',import.meta.url).href,
+ fizzle:new URL('../../assets/sounds/fizzle.wav',import.meta.url).href,
+ pant:new URL('../../assets/sounds/pant.wav',import.meta.url).href,
+ lament:new URL('../../assets/sounds/lament.wav',import.meta.url).href,
+ sob:new URL('../../assets/sounds/sob.wav',import.meta.url).href,
+ king2:new URL('../../assets/sounds/king2.mp3',import.meta.url).href,
+ king3:new URL('../../assets/sounds/king3.mp3',import.meta.url).href,
+ king6:new URL('../../assets/sounds/king6.mp3',import.meta.url).href,
+ rule:new URL('../../assets/sounds/rule.mp3',import.meta.url).href,
+ promise:new URL('../../assets/sounds/promise.mp3',import.meta.url).href,
+ why:new URL('../../assets/sounds/why.mp3',import.meta.url).href,
+ home:new URL('../../assets/sounds/home.mp3',import.meta.url).href,
+ free:new URL('../../assets/sounds/free.mp3',import.meta.url).href,
+ victory:new URL('../../assets/sounds/victory.mp3',import.meta.url).href,
+ dirge:new URL('../../assets/sounds/dirge.mp3',import.meta.url).href,
+ tale1:new URL('../../assets/sounds/tale1.mp3',import.meta.url).href,
+ tale2:new URL('../../assets/sounds/tale2.mp3',import.meta.url).href,
+ tale3:new URL('../../assets/sounds/tale3.mp3',import.meta.url).href,
+ tale4:new URL('../../assets/sounds/tale4.mp3',import.meta.url).href,
+ tale5:new URL('../../assets/sounds/tale5.mp3',import.meta.url).href,
+ tale6:new URL('../../assets/sounds/tale6.mp3',import.meta.url).href,
+ tale7:new URL('../../assets/sounds/tale7.mp3',import.meta.url).href,
+ tale8:new URL('../../assets/sounds/tale8.mp3',import.meta.url).href,
+ tale9:new URL('../../assets/sounds/tale9.mp3',import.meta.url).href,
+ tale10:new URL('../../assets/sounds/tale10.mp3',import.meta.url).href,
+ tale11:new URL('../../assets/sounds/tale11.mp3',import.meta.url).href,
+ lyre:new URL('../../assets/sounds/lyre.wav',import.meta.url).href,
+ drum:new URL('../../assets/sounds/drum.wav',import.meta.url).href
 }
 // Level of each kind in the mix, and which bus carries it.
-const mix={step:[.42,'body'],land:[.62,'body'],splash:[.42,'body'],butt:[.95,'body'],shove:[.62,'body'],fall:[.72,'body'],crunch:[.62,'body'],kick:[.62,'body'],neigh:[.34,'body'],cheer:[.62,'stand'],groan:[.6,'stand'],gear:[.34,'body'],clunk:[.5,'body'],fizzle:[.5,'body'],lament:[.5,'body'],sob:[.42,'body'],dirge:[.5,'body'],lyre:[.5,'body'],drum:[.6,'body'],magic:[.5,'body']}
-// Two scenes have sounds of their own. Fetched when the scene begins.
-const scenes={lament:['fizzle','lament','sob','dirge'],tale:['lyre','drum','magic']}
+const mix={step:[.42,'body'],land:[.55,'body'],splash:[.42,'body'],swing:[.5,'body'],butt:[1,'body'],shove:[.95,'body'],fall:[.72,'body'],
+ snort:[.3,'body'],squeal:[.42,'body'],grunt:[.6,'body'],yelp:[.42,'body'],nicker:[.55,'body'],neigh:[.46,'body'],lament:[.6,'body'],pant:[.6,'body'],
+ crunch:[.62,'body'],kick:[.62,'body'],gear:[.34,'body'],clunk:[.5,'body'],fizzle:[.5,'body'],sob:[.42,'body'],lyre:[.5,'body'],drum:[.6,'body'],magic:[.5,'body'],
+ cheer:[.72,'stand'],hooray:[.85,'stand'],groan:[.72,'stand'],laugh:[.75,'stand'],huh:[.6,'stand'],hush:[.6,'stand']}
+for(const k of ['king2','king3','king6','rule','promise','why','home','free'])mix[k]=[.95,'voice']
+for(let i=1;i<12;i++)mix['tale'+i]=[1,'voice']
+// Takes that alternate, so that no two in a row are the same recording.
+const takes={step:4,snort:2}
+// Scenes with sounds of their own, fetched when the scene comes near.
+const scenes={end:['hooray','laugh','hush','fizzle','pant','lament','sob','king2','king3','king6','rule','promise','why','home','free','victory','dirge'],tale:['tale1','tale2','tale3','tale4','tale5','tale6','tale7','tale8','tale9','tale10','tale11','lyre','drum']}
 const late=new Set(Object.values(scenes).flat())
-const VOICES=16,KEY='ruatnec.sound'
-export const silent={prepare(){},play(){},crowd(){},finale(){},hush(){}}
+// Music: seconds until it repeats, 0 for once. The files carry a quarter of a
+// second more at both ends, so the seam lies inside whatever a decoder trims.
+const loops={song:42.048,race:30.688,victory:0,dirge:0},EDGE=.25
+const VOICES=20,KEY='ruatnec.sound'
+export const silent={prepare(){},forget(){},ready:()=>true,play(){},crowd(){},music(){},pace(){},finale(){},hush(){}}
 export function createSound({make=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),get=url=>fetch(url).then(r=>{if(!r.ok)throw Error('Sound '+r.status);return r.arrayBuffer()})}={}){
  const raw={},buffers={},live=new Set(),wanted=new Set()
- let ctx=null,master,bus,loop=null,level=0,turn=0,sent=0,muted=false,closed=false,broken=false
+ let ctx=null,master,bus,tune=null,wish=null,loop=null,level=0,turn=0,sent=0,muted=false,closed=false,broken=false
  try{muted=localStorage.getItem(KEY)==='0'}catch{}
  // Bytes may arrive before the first tap, the context may not exist yet.
  function preload(){for(const k in files)if(wanted.has(k)||!late.has(k))raw[k]??=get(files[k]).catch(()=>{delete raw[k];return null})}
@@ -46,7 +91,7 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
    if(buffers[k]||!raw[k])return
    const bytes=await raw[k]
    if(!bytes||closed||ctx!==target||buffers[k])return
-   try{const b=await target.decodeAudioData(bytes.slice(0));if(!closed&&ctx===target)buffers[k]=b}catch{}
+   try{const b=await target.decodeAudioData(bytes.slice(0));if(!closed&&ctx===target&&(wanted.has(k)||!late.has(k))){buffers[k]=b;if(wish?.name===k)strike()}}catch{}
   }))
  }
  function build(){
@@ -54,9 +99,10 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
   master=ctx.createGain();master.gain.value=muted?0:.85
   const limit=ctx.createDynamicsCompressor()
   limit.threshold.value=-9;limit.knee.value=8;limit.ratio.value=9;limit.attack.value=.003;limit.release.value=.16
-  bus={body:ctx.createGain(),stand:ctx.createGain()}
+  bus={body:ctx.createGain(),stand:ctx.createGain(),voice:ctx.createGain(),song:ctx.createGain()}
   bus.stand.gain.value=.8
-  bus.body.connect(master);bus.stand.connect(master);master.connect(limit);limit.connect(ctx.destination)
+  for(const k in bus)bus[k].connect(master)
+  master.connect(limit);limit.connect(ctx.destination)
  }
  // Call from inside a tap or a key press. Safe to repeat: each one retries a
  // context that the browser refused, suspended or interrupted.
@@ -66,10 +112,13 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
    if(!ctx)build()
    const loading=decode()
    const go=ctx.state==='running'||ctx.state==='closed'?null:ctx.resume?.()
+   go?.then?.(strike,()=>{});strike()
    return Promise.all([loading,go]).then(()=>ctx?.state==='running',()=>false)
   }catch{broken=!ctx;return Promise.resolve(false)}
  }
- function prepare(scene='lament'){for(const k of scenes[scene])wanted.add(k);if(closed||muted)return Promise.resolve();if(ctx)return decode();preload();return Promise.resolve()}
+ function prepare(scene='end'){for(const k of scenes[scene])wanted.add(k);if(closed||muted)return Promise.resolve();if(ctx)return decode();preload();return Promise.resolve()}
+ // The words of the story are long. Give their memory back once it is told.
+ function forget(scene){for(const k of scenes[scene]){wanted.delete(k);delete raw[k];delete buffers[k]}}
  const audible=()=>!!ctx&&!muted&&!closed&&(ctx.state==='running'||!!ctx.startRendering)
  function release(v){
   if(!live.delete(v))return
@@ -88,7 +137,7 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
  }
  function play({k,gain=1,pan=0,speed=0,wait=0}){
   if(!audible()||!mix[k])return
-  const name=k==='step'?'step'+(1+turn%4):k
+  const name=takes[k]?k+(1+turn%takes[k]):k
   if(!buffers[name]||gain<.02)return
   if(live.size>=VOICES){
    // Soles give way first, and never displace anything.
@@ -98,19 +147,54 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
   }
   // A fixed pattern of small detunings. The race keeps its own random numbers.
   turn++
-  const rate=speed||1+((turn*7)%9-4)*(mix[k][1]==='stand'?.006:.014)
+  const rate=speed||1+((turn*7)%9-4)*(mix[k][1]==='voice'?0:mix[k][1]==='stand'?.006:.014)
   const v=source(name,bus[mix[k][1]],gain*mix[k][0],pan,rate,false,wait)
   if(k==='step')v.k='step'
+ }
+ // One piece of music at a time. Asked for early, it starts as soon as it can.
+ function halt(fade){
+  if(!tune)return
+  const v=tune,now=ctx.currentTime;tune=null
+  if(wish?.name===v.name)wish.at=loops[v.name]?(v.at+(now-v.since)*v.rate)%loops[v.name]:v.at+(now-v.since)*v.rate
+  v.gain.gain.cancelScheduledValues(now);v.gain.gain.setTargetAtTime(0,now,Math.max(.012,fade/4))
+  v.src.onended=()=>{v.src.disconnect();v.gain.disconnect()}
+  try{v.src.stop(now+Math.max(.07,fade*1.3))}catch{}
+ }
+ function strike(){
+  if(!wish||!audible())return
+  const {name,level,rate,fade}=wish,now=ctx.currentTime
+  if(tune?.name===name){if(tune.level!==level){tune.level=level;tune.gain.gain.cancelScheduledValues(now);tune.gain.gain.setTargetAtTime(level,now,fade/3)}return}
+  if(!buffers[name])return
+  halt(fade)
+  const src=ctx.createBufferSource(),gain=ctx.createGain(),long=loops[name],at=wish.at
+  if(!long&&at>buffers[name].duration-.3)return
+  src.buffer=buffers[name];src.playbackRate.value=rate
+  if(long){src.loop=true;src.loopStart=EDGE;src.loopEnd=EDGE+long}
+  gain.gain.value=0;gain.gain.setTargetAtTime(level,now,at?.12:.03);src.connect(gain);gain.connect(bus.song)
+  src.start(now,(long?EDGE:0)+at);tune={name,src,gain,level,rate,since:now,at}
+ }
+ function music(name,level=.5,fade=1){
+  if(!name){wish=null;if(audible())halt(fade);else tune=null;return}
+  if(wish?.name===name){wish.level=level;wish.fade=fade}else wish={name,level,fade,rate:1,at:0}
+  if(!muted&&!closed&&!buffers[name]&&ctx)decode()
+  strike()
+ }
+ // The last straight is a little faster.
+ function pace(rate){
+  if(!wish||wish.rate===rate)return
+  wish.rate=rate
+  if(!tune||!audible())return
+  const now=ctx.currentTime;tune.at+=(now-tune.since)*tune.rate;tune.since=now;tune.rate=rate;tune.src.playbackRate.setTargetAtTime?.(rate,now,.5)
  }
  // Continuous murmur, 0 to 1. Silence stops the loop instead of muting it.
  function crowd(to,seconds=.5){
   level=to
   if(!audible())return
   const now=ctx.currentTime
-  if(to>.004&&!loop&&buffers.crowd){loop=source('crowd',bus.stand,0,0,1,true);sent=0}
+  if(to>.004&&!loop&&buffers.crowd){loop=source('crowd',bus.stand,0,0,1,true);Object.assign(loop.src,{loopStart:EDGE,loopEnd:EDGE+9});sent=0}
   if(!loop)return
   if(to<=.004){const v=loop;loop=null;v.gain.gain.cancelScheduledValues(now);v.gain.gain.setTargetAtTime(0,now,.12);try{v.src.stop(now+.7)}catch{}}
-  else if(Math.abs(to-sent)>.012){sent=to;loop.gain.gain.cancelScheduledValues(now);loop.gain.gain.setTargetAtTime(.55*to,now,seconds/3)}
+  else if(Math.abs(to-sent)>.012){sent=to;loop.gain.gain.cancelScheduledValues(now);loop.gain.gain.setTargetAtTime(.7*to,now,seconds/3)}
  }
  // The stands calm down on the audio clock, even if no frame follows.
  function finale(seconds=9){
@@ -121,8 +205,9 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
   try{v.src.stop(now+seconds+1.2)}catch{}
  }
  // Fade over a few milliseconds, so that a cut never becomes a click.
- function hush(){
+ function hush(all=false){
   level=0;loop=null
+  if(all&&tune)halt(.05)
   if(!live.size)return
   const now=ctx.currentTime
   for(const v of [...live]){
@@ -135,12 +220,14 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
   muted=!!value
   try{localStorage.setItem(KEY,muted?'0':'1')}catch{}
   if(master){const now=ctx.currentTime;master.gain.cancelScheduledValues(now);master.gain.setTargetAtTime(muted?0:.85,now,.015)}
-  if(muted)hush();else return unlock()
+  if(muted){hush(true)}else return unlock()
   return Promise.resolve(false)
  }
- function sleep(){hush();if(ctx?.state==='running')ctx.suspend?.()?.catch?.(()=>{})}
- function wake(){if(ctx&&!muted&&!closed&&ctx.state!=='running'&&ctx.state!=='closed')ctx.resume?.()?.catch?.(()=>{})}
- function dispose(){if(closed)return;hush();closed=true;const old=ctx;ctx=null;old?.close?.()?.catch?.(()=>{})}
- return {preload,prepare,unlock,play,crowd,finale,hush,setMuted,sleep,wake,dispose,
-  get muted(){return muted},get state(){return ctx?ctx.state:'none'},get voices(){return live.size},get level(){return level},get loaded(){return Object.keys(buffers).length}}
+ function sleep(){hush(true);if(ctx?.state==='running')ctx.suspend?.()?.catch?.(()=>{})}
+ function wake(){if(ctx&&!muted&&!closed&&ctx.state!=='running'&&ctx.state!=='closed')ctx.resume?.()?.then?.(strike,()=>{});else strike()}
+ function dispose(){if(closed)return;hush(true);wish=null;closed=true;const old=ctx;ctx=null;old?.close?.()?.catch?.(()=>{})}
+ return {preload,prepare,forget,unlock,play,crowd,music,pace,finale,
+  // Whether waiting for a file can still make sense, and is over.
+  ready:k=>!audible()||!!buffers[k],hush,setMuted,sleep,wake,dispose,
+  get muted(){return muted},get state(){return ctx?ctx.state:'none'},get voices(){return live.size},get level(){return level},get tune(){return tune?.name??''},get loaded(){return Object.keys(buffers).length}}
 }

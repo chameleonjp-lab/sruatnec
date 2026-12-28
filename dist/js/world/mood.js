@@ -1,7 +1,7 @@
 import * as T from '../../vendor/three/three.module.min.js'
 import {SECTION,LENGTH} from './circuit.js'
 // One day, from the first practice ground to the evening of the home stadium.
-// Haze, sky, sunlight and far hills of each section, mixed over 46 metres.
+// Haze, sky, sunlight and far hills of each section, mixed over 36 metres.
 const {min,max,floor,round,PI,sin,cos,abs}=Math
 //  haze, top of the sky, sky light, bounce, sun, light levels (sky, sun), hill height, hill tint, how much sky is repainted
 const days=[
@@ -45,7 +45,7 @@ export function mood(scene,lights,soft,sky){
  }
  function at(distance){
   const d=max(0,min(LENGTH-1,distance)),zone=floor(d/SECTION),into=d-zone*SECTION
-  const f=zone?min(1,into/46):1,u=f*f*(3-2*f),a=days[max(0,zone-1)],b=days[zone]
+  const f=zone?min(1,into/36):1,u=f*f*(3-2*f),a=days[max(0,zone-1)],b=days[zone]
   const blend=(k,to)=>to.copy(a[k]).lerp(b[k],u),n=k=>a[k]+(b[k]-a[k])*u
   blend('haze',now.haze);blend('top',now.top);blend('tint',now.tint);now.hill=n('hill');now.paint=n('paint')
   if(scene.fog)scene.fog.color.copy(now.haze)
@@ -62,9 +62,9 @@ export function mood(scene,lights,soft,sky){
   if(soft)return
   const dark=round(night*40)/40,block=(visible?round(distance):-9)+dark*1e5
   if(block!==last){last=block;now.night=dark;at(visible?distance:0)}
-  for(const m of far)m.visible=visible&&distance<LENGTH-150
+  for(const m of far)m.visible=visible&&distance<LENGTH-SECTION+10
   if(visible){
-   const near=min(1,distance/(LENGTH-160))
+   const near=min(1,distance/(LENGTH-SECTION))
    far.forEach((m,i)=>{
     m.position.set(i===2?x*.86:x*.94-distance*(i?.006:.003),0,-distance-m.userData.z)
     if(i<2)m.scale.y=now.hill
