@@ -110,6 +110,8 @@ const server=createServer((req,res)=>{
    res.end('ok')
    const data=JSON.parse(msg)
    console.log(baseline?'Reference':webkit?'WebKit':'Safari',JSON.stringify(data))
+   // An annotation stays readable even when the log of a broken machine is lost.
+   if(data.kind==='fail')console.log('::error::'+msg.slice(0,900))
    if(data.kind==='pass'||data.kind==='fail')finish(data.kind==='pass'?0:1)
   })
   return

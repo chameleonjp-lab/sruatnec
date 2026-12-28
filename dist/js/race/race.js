@@ -113,6 +113,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    return
   }
   renderer.warm?.(subjects[0].mesh);sound.music('song',.6)
+  wings.relax();prime()
   const figures=coats.map(([name],i)=>'<button type="button" data-coat="'+i+'" aria-label="'+name+'" aria-pressed="'+(i===selected)+'"></button>').join('')
   sheet.hidden=false;sheet.className='start'
   sheet.innerHTML='<header class="mast"><div class="crest"><img src="./assets/images/mark.svg" alt=""><span>RUATNEC</span></div><h1>スロウタンケ</h1><p>優勝して、馬と人間に戻ろう。</p></header>'+
@@ -152,14 +153,14 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   $('#hud').classList.toggle('test',diagnostic)
   playerTag.textContent=diagnostic?'自動走行':'YOU'
   playerTag.hidden=true
-  wings.relax();rehearse()
+  wings.relax();prime();rehearse()
  }
  // Both endings are fetched, built and shown to the GPU from the first count,
  // one short job at a time and only while nothing is happening to the player,
  // so that nobody waits after the finish. Without a GPU the memory goes to the
  // race first, and all of it happens afterwards.
  const wings=backstage(()=>{
-  if(mode==='count')return true
+  if(mode==='count'||mode==='ready')return true
   const r=game.me,next=game.course[r.obs]
   return mode==='run'&&r.jump<0&&!r.attack&&!r.shove&&!r.hit&&!r.fail&&!(next&&next.d-r.d<5)
  })
@@ -178,6 +179,18 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   task.catch(()=>{if(set===task)set=null})
   return task
  }
+ // Shaders of all that the course will ever show, one at a time from the start
+ // screen on. Otherwise the first sight of each thing would stop the race.
+ const primed=new Set()
+ function prime(){
+  if(!renderer.compileAsync)return
+  scene.traverse(o=>{
+   if(!o.material||Array.isArray(o.material))return
+   const key=o.material.uuid+(o.isSkinnedMesh?'s':o.isInstancedMesh?'i':'')
+   if(primed.has(key))return
+   primed.add(key);wings.soon(()=>renderer.compileAsync(o,cam,scene)).catch(()=>primed.delete(key))
+  })
+ }
  // One triangle is enough to send a whole shape to the GPU.
  const slim=root=>{
   const held=new Map()
@@ -190,8 +203,6 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(renderer.soft||dressed)return
   dressed=true
   try{
-   // Shaders of things that only appear further along the course.
-   if(renderer.compileAsync)await wings.soon(()=>renderer.compileAsync(scene,cam))
    await raise()
    if(!renderer.compileAsync)return
    const lens=new T.PerspectiveCamera()
