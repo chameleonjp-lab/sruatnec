@@ -4,7 +4,7 @@ import {restore,champion,ceremonyCamera,makeCourt,duration,glowIn,glowOut,magic,
 import {pilot,trial,Meter} from './diagnostic.js'
 import {CUE,offset,jumpTiles} from '../world/circuit.js'
 import {warmups} from '../actors/motion.js'
-import {loadActor,actor,coarseness,packRacers} from '../actors/actor.js'
+import {fetchEnding,loadActor,actor,coarseness,packRacers} from '../actors/actor.js'
 import {arena} from '../world/arena.js'
 import {Meet,LENGTH,course,canStrike,strikePose,leapTime} from './meet.js'
 import {$,icon,coats} from '../ui.js'
@@ -157,8 +157,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  function rehearse(){
   sound.prepare()
   if(renderer.soft||pair||arrival)return
-  arrival=restore(scene,renderer,cam,()=>mode==='count'||mode==='run')
-  arrival.catch(()=>{arrival=null})
+  void fetchEnding()
  }
  function pause(){
   if(mode!=='run'&&mode!=='count')return
@@ -174,15 +173,17 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    if(key!==request||mode!=='finish')return
    pair=p
    if(!lost&&!court) court=makeCourt()
-   ;(lost?pair:court).setCoat((selected+winner.i)%6);showTime=0;played=0;script=lost?score(rank):joy;settled=space
+   const cast=lost?pair:court
+   cast.setCoat((selected+winner.i)%6);showTime=0;played=0;script=lost?score(rank):joy;settled=space
    $('#againFilm').textContent=preview||lost?'もう一度見る':'再会を再生'
    $('#againFilm').disabled=false;$('#againFilm').onclick=()=>{showTime=0;played=0;pair.hide();clearGlow();sound.hush();sound.music(null,0,.3);if(lost){sheet.classList.add('sorrow')}}
   }
   if(pair&&(lost||court)){ready(pair);return}
-  arrival??=restore(scene,renderer,cam)
+  arrival??=restore(scene,renderer,true)
   // No extra court downloads or palace geometry while racing. A request
   // abandoned via Back or Restart may finish fetching but never start a film.
   const pending=arrival
+  pending.catch(()=>{if(arrival===pending)arrival=null})
   pending.then(async p=>{
    if(key!==request||mode!=='finish')return
    if(!lost&&!court){
@@ -194,7 +195,6 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    ready(p)
   }).catch(()=>{
    if(key!==request||mode!=='finish')return
-   if(!pair&&arrival===pending)arrival=null
    setText(title,'モデルを読み込めませんでした');$('#againFilm').textContent='再読み込み';$('#againFilm').disabled=false;$('#againFilm').onclick=prepareVictory
   })
  }

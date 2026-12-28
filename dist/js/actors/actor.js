@@ -2,7 +2,7 @@ import * as T from '../../vendor/three/three.module.min.js'
 import {GLTFLoader} from '../../vendor/three/GLTFLoader.js'
 import {coats} from '../ui.js'
 import {solveLeg} from './motion.js'
-const bodies=new Map(),loads=new Map()
+const bodies=new Map(),loads=new Map(),prefetched=new Map()
 const active=new AbortController()
 let raceIndex,farIndex=[]
 // Coarser triangle lists over the same vertices, made by tools/far.py:
@@ -39,12 +39,26 @@ export function releaseActors(){
   original.geometry.dispose()
   original.material.map.dispose()
  }
- loads.clear();bodies.clear();raceIndex=null;farIndex=[]
+ loads.clear();bodies.clear();prefetched.clear();raceIndex=null;farIndex=[]
+}
+async function download(type,priority='auto'){
+ const res=await fetch(new URL('../../assets/models/'+type+'.glb',import.meta.url).href+revision,{signal:active.signal,priority})
+ if(!res.ok)throw Error(type+' model')
+ return res.arrayBuffer()
+}
+// Warm the network only. Parsing, texture creation and first draw of the
+// hand rigs belong to the results transition, outside the timed race.
+export async function fetchEnding(){
+ for(const name of ['Centaur','Horse','Human']){
+  if(active.signal.aborted||loads.has(name))return
+  if(!prefetched.has(name))prefetched.set(name,download(name,'low'))
+  try{await prefetched.get(name)}catch{prefetched.delete(name);return}
+ }
 }
 async function decode(type){
- const res=await fetch(new URL('../../assets/models/'+type+'.glb',import.meta.url).href+revision,{signal:active.signal})
- if(!res.ok)throw Error(type+' model')
- const bytes=await res.arrayBuffer()
+ const task=prefetched.get(type)
+ prefetched.delete(type)
+ const bytes=await (task||download(type))
  if(active.signal.aborted)throw Error('Closed')
  return new GLTFLoader().parseAsync(bytes,'')
 }
@@ -301,10 +315,6 @@ export function platform(){
  return group
 }
 
-// Submit all visible skins of one level of detail in one draw when the vertex
-// stage can hold their 150 joint matrices. Each instance retains its own pose
-// and dye. sync(grade) draws subject j with triangle list grade(j); 0, or no
-// function at all, is the full shape.
 // Each vertex is a convex combination of transforms of the same point.
 // Include it in every influencing joint's box. The enclosing AABB contains
 // the entire pose, plus extra room for floating point rounding at 800 m.
@@ -330,6 +340,10 @@ function skinTester(geometry,n){
   return view.intersectsBox(bounds.expandByScalar(.03))
  }
 }
+// Submit all visible skins of one level of detail in one draw when the vertex
+// stage can hold their 150 joint matrices. Each instance retains its own pose
+// and dye. sync(grade) draws subject j with triangle list grade(j); 0, or no
+// function at all, is the full shape.
 export function packRacers(scene,subjects,maxUniforms){
  const total=subjects.length,n=subjects[0].mesh.skeleton.bones.length
  const capacity=Math.min(total,Math.floor((maxUniforms-64)/(3*n+2)))

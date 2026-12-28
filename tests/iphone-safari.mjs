@@ -1,7 +1,7 @@
 // A local-only runner for Safari in an installed Xcode simulator.
 // Serve the actual dist tree. Inject the test driver into the entry document in
 // memory only. There is no test endpoint, score submission or hook in dist.
-import {execFileSync} from 'node:child_process'
+import {execFile,execFileSync} from 'node:child_process'
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 import {extname,resolve,sep} from 'node:path'
@@ -86,7 +86,7 @@ function driver(){
   log('pass','800 m, pause, all 50 obstacles, ending, replay and return')
  },250)
 }
-let timeout,opening,opened=false
+let timeout,opening,opened=false,openTask
 const server=createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname
  if(req.method==='POST'&&pathname==='/report'){
@@ -114,6 +114,8 @@ const server=createServer((req,res)=>{
   if(path.endsWith('/index.html')){
    if(opened){console.error('Unexpected reload');return finish(1)}
    opened=true;clearTimeout(opening)
+   console.log('Entry document requested')
+   timeout=setTimeout(()=>{console.error('Timed out after loading entry document');finish(1)},600000)
    body=body.toString().replace('</body>','<script>('+driver.toString()+')()</script></body>')
   }
   res.setHeader('Content-Type',mime[extname(path)]||'application/octet-stream')
@@ -123,14 +125,23 @@ const server=createServer((req,res)=>{
 let stopped=false
 function finish(code){
  if(stopped)return
- stopped=true;browser?.close()
+ stopped=true;browser?.close();openTask?.kill()
  clearTimeout(timeout);clearTimeout(opening);server.close();server.closeAllConnections();process.exitCode=code
 }
 server.listen(0,'127.0.0.1',async()=>{
  const url='http://127.0.0.1:'+server.address().port+'/sruatnec/#coat-2'
- timeout=setTimeout(()=>{console.error('Timed out in Safari',opened);finish(1)},480000)
- opening=setTimeout(()=>{console.error('Safari did not open the local page');finish(1)},90000)
- if(!webkit){sim('openurl',udid,url);return}
+ opening=setTimeout(()=>{console.error('Browser did not request the local page');finish(1)},webkit?90000:360000)
+ if(!webkit){
+  // A cold simulator can keep openurl busy for minutes. The HTTP server
+  // must still answer Safari while the launcher is waiting for the app.
+  console.log('Launching Safari')
+  openTask=execFile('xcrun',['simctl','openurl',udid,url],{timeout:360000},err=>{
+   if(stopped)return
+   if(err&&!opened){console.error('Could not launch Safari',err.message);finish(1)}
+   else console.log('Launcher returned, document requested:',opened)
+  })
+  return
+ }
  const page=await browser.newPage({viewport:{width:402,height:874},deviceScaleFactor:3,isMobile:true,hasTouch:true})
  page.on('pageerror',err=>{console.error(err);finish(1)})
  page.on('crash',()=>{console.error('WebKit crashed');finish(1)})

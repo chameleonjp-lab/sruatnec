@@ -29,41 +29,17 @@ export function champion(a,t,z){
  a.b.Poll.rotateX(-.0444*meet)
  a.b.EarL.rotateZ(.22*meet);a.b.EarR.rotateZ(-.22*meet)
 }
-// While a race runs, `busy` says so: then every step of the work waits for some
-// frames of the race first, and each body is drawn once behind the camera, so
-// that its shader and its buffers are ready before the finish.
-export async function restore(scene,renderer,cam=null,busy=()=>false){
- const rest=()=>cam&&busy()?new Promise(go=>setTimeout(go,140)):null
+// The defeated pair shares the stadium. Keep the cast detached until it is
+// on camera. The arrival promise never adds partial results to an active race.
+export async function restore(scene,renderer,detached=false){
  const bodies=[]
  for(const name of ['Centaur','Horse','Human']){
-  await loadActor(name,renderer);await rest()
+  await loadActor(name,renderer)
   const a=actor(0,true,name);a.group.visible=false;bodies.push(a)
-  if(cam&&busy()&&renderer.compileAsync){
-   try{
-    await renderer.compileAsync(a.group,cam,scene);await rest()
-    renderer.initTexture(a.mesh.material.map);await rest()
-    if(busy()){
-     // Submit once, not on every frame of the 140 ms loading interval.
-     // Keep the interval as a fallback for pause, context loss or tab hide.
-     const after=a.mesh.onAfterRender
-     a.mesh.onAfterRender=function(...args){
-      a.group.visible=false
-      after.apply(this,args)
-     }
-     try{
-      scene.add(a.group);a.group.position.copy(cam.position).y+=60
-      a.group.visible=true;await rest()
-     }finally{
-      a.group.visible=false;a.mesh.onAfterRender=after;scene.remove(a.group)
-     }
-    }
-   }catch{a.group.visible=false}
-  }
  }
- // A failed load cannot leave half a cast attached to the active course.
  const [centaur,horse,human]=bodies
  function attach(){for(const a of bodies)if(a.group.parent!==scene)scene.add(a.group)}
- if(!cam)attach()
+ if(!detached)attach()
  function hide(){for(const a of bodies){a.group.visible=false;scene.remove(a.group)}}
  function setCoat(color){for(const a of bodies)a.coat(color)}
  function frame(elapsed,z){

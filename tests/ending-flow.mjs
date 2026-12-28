@@ -1,5 +1,6 @@
 // Feed the actual race/preview controller deliberate cancellations, replay
 // during the white-out, a slow display, a rotation, and a non-player win.
+import {fetchEnding} from '../dist/js/actors/actor.js'
 import {restore} from '../dist/js/actors/celebrate.js'
 import {createCanvas,loadActor,T} from './headless.mjs'
 import {createRace} from '../dist/js/race/race.js'
@@ -26,6 +27,24 @@ const renderer={render(scene,camera){
  })
  assert(camera.projectionMatrix.elements.every(Number.isFinite))
 }}
+// Race start can fill a low-priority byte cache. It cannot parse the
+// high-detail skins, create their textures or draw anything on the track.
+const native=globalThis.fetch,image=globalThis.createImageBitmap
+const fetched=[]
+let interrupted=true
+globalThis.fetch=(url,init)=>{
+ fetched.push([url.split('/').at(-1),init.priority])
+ if(interrupted){interrupted=false;return Promise.reject(Error('Interrupted preload'))}
+ return native(url,init)
+}
+let decoded=0
+globalThis.createImageBitmap=(...args)=>{decoded++;return image(...args)}
+try{
+ await fetchEnding()
+ await Promise.all([fetchEnding(),fetchEnding()])
+ assert.deepEqual(fetched,[['Centaur.glb','low'],['Centaur.glb','low'],['Horse.glb','low'],['Human.glb','low']])
+ assert.equal(decoded,0)
+}finally{globalThis.fetch=native;globalThis.createImageBitmap=image}
 let race=createRace(renderer,()=>back++)
 const untilReady=async()=>{
  for(let i=0;$('#againFilm').disabled&&i<800;i++)await new Promise(r=>setTimeout(r,20))
@@ -92,27 +111,13 @@ $('#begin').onclick();race.frame(.1)
 expect(Array(6).fill('Ruatnec'),-1);assert(veil.hidden)
 console.log('PASS interrupt, replay, opacity at swap, resize, 6 coats, no preview records, CPU win and lament, restart')
 
-// Exercise the actual render hook at a high refresh rate. The load interval
-// must not submit a hidden character more than once or retain a partial cast.
+// Replaying the losing ending reattaches the same three bodies exactly once.
 {
- const scene=new T.Scene(),cam=new T.PerspectiveCamera(),draws=[]
- const saved=globalThis.setTimeout
- await Promise.all(['Centaur','Human','Horse'].map(type=>loadActor(type)))
- try{
-  globalThis.setTimeout=(cb,ms,...args)=>{
-   if(ms!==140)return saved(cb,ms,...args)
-   for(let frame=0;frame<17;frame++)scene.traverseVisible(o=>{
-    if(o.isSkinnedMesh){draws.push(o.name);o.onAfterRender()}
-   })
-   queueMicrotask(cb)
-  }
-  const pair=await restore(scene,{compileAsync:async()=>{},initTexture(){}},cam,()=>true)
-  assert.deepEqual(draws,['Centaur','Horse','Human'])
-  assert.equal(scene.children.length,0)
-  pair.frame(0,-800);pair.frame(1,-800)
-  assert.equal(scene.children.length,3)
-  pair.hide();assert.equal(scene.children.length,0)
-  pair.frame(8,-800);assert.equal(scene.children.length,3)
-  assert(pair.horse.group.visible&&pair.human.group.visible)
- }finally{globalThis.setTimeout=saved}
+ const scene=new T.Scene(),pair=await restore(scene,renderer,true)
+ assert.equal(scene.children.length,0)
+ pair.frame(0,-800);pair.frame(1,-800)
+ assert.equal(scene.children.length,3)
+ pair.hide();assert.equal(scene.children.length,0)
+ pair.frame(8,-800);assert.equal(scene.children.length,3)
+ assert(pair.horse.group.visible&&pair.human.group.visible)
 }

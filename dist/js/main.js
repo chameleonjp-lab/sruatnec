@@ -116,8 +116,7 @@ async function build(){
   }
   document.documentElement.classList.toggle('cpu',!!renderer.soft)
   renderer.shadowMap.enabled=false
-  // Only the runners are needed now. The other three actors are fetched one at
-  // a time once a race has begun.
+  // Only the runners are needed now. The award court is built after the race.
   await Promise.all([loadActor('Ruatnec',renderer),gl?loadDrawOrder():renderer.ready])
   if(disposed)return
   race=createRace(renderer,goBack,note,interrupted,remember,sound,()=>tale.open())
