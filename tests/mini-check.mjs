@@ -37,6 +37,9 @@ assert.equal(play(77,.08).d,play(77,.08).d)
   // Without a jump, and with one that comes far too early.
   while(!r.over&&r.d<13){if(jump&&r.d>9-w/2-4.2&&!r.events.some(e=>e[0]==='jump')){r.press();r.release()}r.step()}
   assert(r.over&&r.d<9+w/2+HALF,k+' did not stop him');const ends=r.events.filter(e=>e[0]==='over');assert.equal(ends.length,1);assert.equal(ends[0][1].k,k);assert(r.eaten>5);const d=r.d;for(let i=0;i<200;i++){r.press();r.step()}assert.equal(r.d,d)}
+ // What the painted body touches is eaten; the high ones need a long press.
+ const reachable=y=>{const r=makeRun(()=>.99);r.step();r.things.length=r.carrots.length=0;r.carrots.push({x:1.2,y,gone:false});while(r.d<3)r.step();return r.eaten===1};assert(reachable(1.9)&&!reachable(2.1))
+ const high=hold=>{const r=makeRun(()=>.99);r.step();r.things.length=r.carrots.length=0;r.carrots.push({x:4,y:3.3,gone:false});let n=0;while(r.d<6){if(r.d>4-r.speed*.36&&!n){r.press();n=1}if(n&&n++===hold)r.release();r.step()}return r.eaten===1};assert(high(60)&&!high(4))
  // An owl hurts only somebody who jumps.
  const owl=jump=>{const r=makeRun(()=>.99);r.step();r.things.length=0;r.things.push({k:'owl',x:6,w:.62,h:.42,y:1.78,id:0,done:false});while(r.d<8&&!r.over){if(jump&&r.d>4.6&&r.d<5)r.press();r.step()}return r.over};assert(!owl(false)&&owl(true))
 }
@@ -64,7 +67,7 @@ for(let i=0;i<5;i++){const w=844,h=390,c=createCanvas(w,h),g=c.getContext('2d'),
  assert(at(.03,1.15)<45,'the runner is not black in '+places[i]);assert(at(1.6,2.9)>95,'dark ground in '+places[i])}
 Math.random=random
 // The highest jump stays in the picture, also between the bars of a browser.
-for(const [w,h,safe] of [[320,454,0],[375,553,0],[390,500,0],[390,664,47],[390,844,47],[844,390,0],[667,331,0],[568,320,0],[768,1024,0],[1280,720,0]])for(const v of [4.5,6,8]){const L=frame(w,h,safe),high=L.ph/(L.pw/reach(L,v))-.72;assert(high>3.6,'jumps out of the picture at '+[w,h,high])}
+for(const [w,h,safe] of [[320,454,0],[375,553,0],[390,500,0],[390,664,47],[390,844,47],[844,390,0],[667,331,0],[568,320,0],[768,1024,0],[1280,720,0]])for(const v of [4.5,6,8]){const L=frame(w,h,safe),high=L.ph/(L.pw/reach(L,v))-.72;assert(high>3.75,'jumps out of the picture at '+[w,h,high])}
 // ---- controls ----
 const store={'ruatnec.mini':'<b>'};globalThis.localStorage={getItem:k=>store[k]??null,setItem(k,v){store[k]=v}}
 let tick=null,now=0,frames=0;const on={}

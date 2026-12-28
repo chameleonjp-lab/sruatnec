@@ -144,7 +144,7 @@ export function frame(w,h,safe=0){
 }
 // Metres that fit in: a little more when he runs faster, and always enough
 // that the highest jump stays in the picture.
-export const reach=(L,speed)=>{const k=up(speed,4.5,7);return max(L.pw/L.ph*4.35,L.flat?min(L.pw/L.ph*4.7,mix(13,15,k)):mix(7.4,8.8,k))}
+export const reach=(L,speed)=>{const k=up(speed,4.5,7);return max(L.pw/L.ph*4.55,L.flat?min(L.pw/L.ph*4.7,mix(13,15,k)):mix(7.4,8.8,k))}
 function side(g,index,s,l,r,high){
  const {cam,t,calm}=s
  g.fillStyle=P.back;g.fillRect(-l-.1,-high-.1,l+r+.2,high+1.4)

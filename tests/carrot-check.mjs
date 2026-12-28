@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import * as T from '../dist/vendor/three/three.module.min.js'
 import {Meet,LENGTH,xAt} from '../dist/js/race/meet.js'
-import {FLIGHT,power,ahead} from '../dist/js/race/carrots.js'
+import {power,ahead} from '../dist/js/race/carrots.js'
 import {pilot} from '../dist/js/race/diagnostic.js'
 import {watch} from '../dist/js/race/reactions.js'
 import {patch} from '../dist/js/world/carrots.js'
@@ -37,8 +37,10 @@ for(let place=2;place<7;place++){ // Behind: eat, speed up by place, and only fo
 assert(won.every((w,i)=>w>.5&&w<3&&(!i||w>won[i-1]+.2)),'metres '+won);console.log('metres won by place',won.map(w=>w.toFixed(2)).join(' '))
 for(const l of [0,2,5])for(let s=0;s<6;s++){ // First: a kick to a lane beside, and no gain.
  const {g,c,a}=set(true,l);for(let i=0;i<s;i++)g.carrots.rand();assert.equal(g.rank(),1);while(c.state==='lie')g.tick(.01)
- assert.equal(c.state,'fly');assert.equal(Math.abs(c.l-l),1);assert(c.l>=0&&c.l<6);assert(c.d>26.5&&c.d<31);assert.equal(a.sweet,0);assert.equal(a.bites,0);assert.equal(a.kicks,1)
- assert(ahead(g,g.list[1],c.l,60)===c);for(let i=0;i<FLIGHT*100+2;i++)g.tick(.01);assert.equal(c.state,'lie');assert.equal(c.kicks,1)
+ assert.equal(c.state,'fly');assert.equal(Math.abs(c.l-l),1);assert(c.l>=0&&c.l<6);assert(c.d>30&&c.d<33);const land=c.d;assert.equal(a.sweet,0);assert.equal(a.bites,0);assert.equal(a.kicks,1)
+ assert(ahead(g,g.list[1],c.l,60)===c);while(c.state==='fly')g.tick(.01);assert.equal(c.state,'lie');assert.equal(c.kicks,1);assert.equal(c.d,land)
+ // It comes down in front of the leader, and so of everybody.
+ assert(c.d>a.d+.4,'lands behind '+(c.d-a.d))
  // The one behind in that lane gets it.
  const b=g.list[1];b.l=c.l;b.x=xAt(c.l);b.d=c.d-3;for(let i=0;i<60&&c.state==='lie';i++)g.tick(.01);assert.equal(c.state,'eaten');assert.equal(c.by,1);assert(b.sweet>0)
 }
@@ -47,16 +49,23 @@ for(const how of ['jump','fail','lane']){const {g,c,a}=set(false);while(a.d<25)g
 { // A wall beside: the kick goes to the open side.
  const next={d:60,states:['.X..X.']};for(let s=0;s<20;s++){const {g,c}=set(true,2);for(let i=0;i<s;i++)g.carrots.rand();c.next=next;while(c.state==='lie')g.tick(.01);assert.equal(c.l,3)}
 }
-let bites=0,kicks=0,mine=0;const order=Array(6).fill(0),cues={}
+{ // Close before an obstacle it flies over it, into a lane open on both sides.
+ const next={d:30,end:31,states:['.X....']},after={d:44,end:45,states:['....X.']}
+ for(let s=0;s<20;s++){const {g,c}=set(true,2);for(let i=0;i<s;i++)g.carrots.rand();g.course.push(next,after);g.list.forEach(r=>r.obs=2);Object.assign(c,{d:25.2,end:25.4,next,after});while(c.state==='lie')g.tick(.01)
+  assert.equal(c.l,3);assert(c.d>=34.2&&c.d<=39.4,c.d);assert.equal(c.next,after);assert.equal(c.after,undefined);assert(c.end<=39.41);while(c.state==='fly')g.tick(.01);assert(c.d>g.me.d+1)}
+ // No room anywhere: a short hop, never past the takeoff.
+ for(let s=0;s<20;s++){const {g,c}=set(true,2);for(let i=0;i<s;i++)g.carrots.rand();const shut={d:44,end:45,states:['.X.X..']};g.course.push(next,shut);g.list.forEach(r=>r.obs=2);Object.assign(c,{d:24,end:25.4,next,after:shut});while(c.state==='lie')g.tick(.01);assert(c.d<=25.4&&c.l===3&&c.span<.25)}
+}
+let bites=0,kicks=0,mine=0,flights=0,behind=0;const order=Array(6).fill(0),cues={}
 for(let s=0;s<40;s++){
  const run=seen=>{const g=new Meet(dice(s*104729+11)),w=seen&&watch(),crop=seen&&patch(new T.Scene(),s%2===1);g.pilot=pilot;w&&w.reset(g);let i=0
-  while(!g.done&&g.time<400){g.advance(1/60);g.events.length=0;if(w){for(const c of w.read(g,1/60))cues[c.k]=(cues[c.k]||0)+1;if(++i%5===0){crop.show(g,g.me.d-6,g.me.d+62,g.time,true);for(const m of crop.meshes){assert(m.count<=m.instanceMatrix.count);for(let k=0;k<m.count*16;k++)assert(Number.isFinite(m.instanceMatrix.array[k]))}}}}
+  while(!g.done&&g.time<400){const was=seen&&g.carrots.map(c=>c.kicks);g.advance(1/60);if(seen)g.carrots.forEach((c,k)=>{if(c.kicks>was[k]){flights++;assert(c.d<=c.end+.61&&c.l>=0&&c.l<6&&c.span<2);if(g.list.some(r=>r.i!==c.by&&!r.finish&&r.d+r.v*c.span>c.d+.4))behind++}});g.events.length=0;if(w){for(const c of w.read(g,1/60))cues[c.k]=(cues[c.k]||0)+1;if(++i%5===0){crop.show(g,g.me.d-6,g.me.d+62,g.time,true);for(const m of crop.meshes){assert(m.count<=m.instanceMatrix.count);for(let k=0;k<m.count*16;k++)assert(Number.isFinite(m.instanceMatrix.array[k]))}}}}
   return g}
  const g=run(true);if(s<4)assert.equal(JSON.stringify(g.list.map(r=>[r.d,r.x,r.bites])),JSON.stringify(run(false).list.map(r=>[r.d,r.x,r.bites])))
  while(g.finishers.length<6)g.tick(.01)
  order[g.finishers[0].i]++;for(const r of g.list){bites+=r.bites;kicks+=r.kicks}mine+=g.me.bites
 }
-assert(bites/40>15&&kicks/40>3&&mine>40);assert(order.filter(Boolean).length>=5,'winners '+order);assert(cues.crunch>40&&cues.kick>20)
+assert(behind/flights<.1,'kicked behind those who follow: '+behind+' of '+flights);assert(bites/40>15&&kicks/40>3&&mine>40);assert(order.filter(Boolean).length>=5,'winners '+order);assert(cues.crunch>40&&cues.kick>20)
 { // The CPU renderer has to draw them too.
  const {pipeline}=await import('./headless.mjs'),{renderer}=pipeline(200,300,true),scene=new T.Scene(),cam=new T.PerspectiveCamera(60,2/3,.1,100),g=new Meet(dice(5)),crop=patch(scene,true),c=g.carrots[0]
  scene.fog=new T.Fog(0xffffff,20,80);cam.position.set(c.x,2,-c.d+3);cam.lookAt(c.x,.2,-c.d);crop.show(g,c.d-3,c.d+20,0,true);renderer.render(scene,cam)
@@ -64,5 +73,5 @@ assert(bites/40>15&&kicks/40>3&&mine>40);assert(order.filter(Boolean).length>=5,
  assert(orange>60,'orange pixels '+orange);renderer.dispose()
 }
 const crop=patch(new T.Scene(),false);crop.show(new Meet(dice(1)),0,60,0,false);assert(crop.meshes.every(m=>!m.visible))
-console.log('PASS carrots',{bites:bites/40,kicks:kicks/40,player:mine/40,order:order.join()})
+console.log('PASS carrots',{bites:bites/40,kicks:kicks/40,player:mine/40,order:order.join(),behind:behind+'/'+flights})
 process.exit(0)

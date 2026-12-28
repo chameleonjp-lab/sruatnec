@@ -8,6 +8,8 @@ import {LENGTH,xAt} from '../world/circuit.js'
 // purpose for the first half and 8 % without the effect of the carrots.
 export const FLIGHT=.5,PAIR=.5,power=[null,null,[.7,1],[.9,1.15],[1.1,1.3],[1.3,1.5],[1.55,1.7]]
 const {abs,min,max,floor}=Math
+// Where a carrot may lie: after a landing and before the next takeoff.
+const head=row=>row.end+3.2,tail=row=>(row?row.d:LENGTH)-4.6
 const wall=(row,l)=>!!row&&row.states.some(s=>s[l]==='X')
 export function sow(course,random){
  // One number from the race, then a sequence of their own.
@@ -16,13 +18,13 @@ export function sow(course,random){
  for(let i=0;i<course.length;i++){
   // On the flat: after the landing, before the next takeoff, in a lane that
   // no wall closes on either side.
-  const row=course[i],next=course[i+1],from=row.end+3.2,to=(next?next.d:LENGTH)-4.6
+  const row=course[i],next=course[i+1],from=head(row),to=tail(next)
   const lanes=[0,1,2,3,4,5].filter(l=>!wall(row,l)&&!wall(next,l))
   if(!lanes.length)continue
   // Between every two obstacles, one or two in different lanes.
   for(let n=rand()<PAIR&&lanes.length>1?2:1;n>0;n--){
    const l=lanes.splice(floor(rand()*lanes.length),1)[0]
-   list.push({id:list.length,l,x:xAt(l),d:from+(to-from)*rand(),end:to,next,state:'lie',t:0,by:-1,place:0,fx:0,fd:0,kicks:0})
+   list.push({id:list.length,l,x:xAt(l),d:from+(to-from)*rand(),end:to,next,after:course[i+2],state:'lie',t:0,span:FLIGHT,by:-1,place:0,fx:0,fd:0,kicks:0})
   }
  }
  list.rand=rand
@@ -32,7 +34,7 @@ export function forage(g,dt){
  for(const c of g.carrots){
   if(c.state==='gone')continue
   c.t+=dt
-  if(c.state==='fly'){if(c.t>=FLIGHT){c.state='lie';c.t=0}continue}
+  if(c.state==='fly'){if(c.t>=c.span){c.state='lie';c.t=0}continue}
   if(c.state==='eaten'){if(c.t>.42)c.state='gone';continue}
   let r=null
   for(const o of g.list){
@@ -49,9 +51,19 @@ export function forage(g,dt){
    if(!r.i)g.events.push([place+'位の人参！ '+['','ちょっと加速','加速','ぐんと加速','大きく加速','猛加速'][place-1],.8])
    continue
   }
-  const sides=[c.l-1,c.l+1].filter(l=>l>=0&&l<6),free=sides.filter(l=>!wall(c.next,l)),pick=free.length?free:sides
-  c.fx=c.x;c.fd=c.d;c.l=pick[floor(g.carrots.rand()*pick.length)];c.x=xAt(c.l)
-  c.d=max(c.d+.6,min(c.end,c.d+2.4+1.6*g.carrots.rand()));c.state='fly';c.kicks++;r.kicks++
+  // It has to come down in front of those who follow, so it flies faster than
+  // they run. Without room before the next obstacle it goes over it.
+  const sides=[c.l-1,c.l+1].filter(l=>l>=0&&l<6),open=(...rows)=>sides.filter(l=>rows.every(row=>!wall(row,l)))
+  const reach=r.v*FLIGHT+1.2+1.4*g.carrots.rand(),over=c.next&&c.d+reach>c.end&&open(c.next,c.after)
+  c.fx=c.x;c.fd=c.d
+  let free
+  if(over?.length&&tail(c.after)>head(c.next)){
+   free=over;c.d=min(tail(c.after),max(c.d+reach,head(c.next)+1.2*g.carrots.rand()))
+   c.next=c.after;c.after=c.next&&g.course[g.course.indexOf(c.next)+1];c.end=tail(c.next)
+  }else{free=open(c.next);c.d=max(c.d+.6,min(c.end,c.d+reach))}
+  if(!free.length)free=sides
+  c.span=max(.2,(c.d-c.fd)/(r.v+4))
+  c.l=free[floor(g.carrots.rand()*free.length)];c.x=xAt(c.l);c.state='fly';c.kicks++;r.kicks++
   if(!r.i)g.events.push(['1位は拾えない！ 隣へ蹴った',.8])
  }
 }
