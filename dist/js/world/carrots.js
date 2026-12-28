@@ -15,6 +15,8 @@ export function patch(scene,soft){
  const crown=[-1,0,1].map(i=>{pen.position.set(i*.075,.52,i===0?-.04:.03);pen.rotation.set(i===0?-.25:.15,0,-i*.42);pen.updateMatrix();return pen.matrix.clone()})
  function show(game,from,to,time,on){
   let n=0,rings=0
+  // Where it lies, or where it is about to come down.
+  const ring=(x,d,s)=>{pen.position.set(x,.034,-d);pen.rotation.set(-PI/2,0,0);pen.scale.setScalar(s);pen.updateMatrix();mark.setMatrixAt(rings++,pen.matrix)}
   if(on)for(const c of game.carrots){
    if(n===N)break
    if(c.state==='gone'||c.d<from||c.d>to)continue
@@ -23,10 +25,11 @@ export function patch(scene,soft){
    const beat=max(0,sin(time*2.6+c.id*1.7)),tilt=[.12*beat,.35+.25*sin(c.id*2.3),PI/2-.16-.2*beat]
    y+=.1*beat
    if(c.state==='fly'){
-    const u=min(1,c.t/FLIGHT);x=c.fx+(c.x-c.fx)*u;d=c.fd+(c.d-c.fd)*u;y=.17+4.4*u*(1-u);tilt[0]=u*4*PI;tilt[2]=PI/2-.16+u*2*PI
+    const u=min(1,c.t/c.span);x=c.fx+(c.x-c.fx)*u;d=c.fd+(c.d-c.fd)*u;y=.17+4.4*max(.6,c.span/FLIGHT)*u*(1-u);tilt[0]=u*4*PI;tilt[2]=PI/2-.16+u*2*PI
+    ring(c.x,c.d,.6+.4*u)
    }else if(c.state==='eaten'){
     const r=game.list[c.by],u=c.t/.42,k=smooth(u*1.7);x=c.x+(r.x-c.x)*k;d=r.d+.2+.34*k;y=.17+1.5*k;s=1-.94*smooth(u*1.9-.85);tilt[2]=PI/2*(1-k)+2.5*k
-   }else{pen.position.set(x,.034,-d);pen.rotation.set(-PI/2,0,0);pen.scale.setScalar(1+.07*sin(time*4+c.id));pen.updateMatrix();mark.setMatrixAt(rings++,pen.matrix)}
+   }else ring(x,d,1+.07*sin(time*4+c.id))
    hub.compose(spot.set(x,y,-d),q.setFromEuler(turn.set(...tilt)),size.setScalar(s))
    root.setMatrixAt(n,hub);for(let i=0;i<3;i++)leaf.setMatrixAt(n*3+i,part.multiplyMatrices(hub,crown[i]))
    n++
