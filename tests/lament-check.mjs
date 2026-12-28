@@ -1,8 +1,9 @@
 // The scene after a lost race: the right bodies at the right time, bodies on
-// the ground, no pose jump, swaps only behind a full cover, sounds once.
+// the ground, no pose jump, the cut only behind a full cover, sounds once. The
+// losers never get their old bodies back, not even for a moment.
 import assert from 'node:assert/strict'
 import {T,actor,loadActor,createCanvas} from './headless.mjs'
-import {lament,lamentCamera,lamentCaption,gloom,score,nightAt,cut,dream,wake,fall,over} from '../dist/js/actors/lament.js'
+import {lament,lamentCamera,lamentCaption,gloom,score,nightAt,cut,fall,over} from '../dist/js/actors/lament.js'
 import {restore} from '../dist/js/actors/celebrate.js'
 const LENGTH=800,scene=new T.Scene(),pair=await restore(scene),winner=actor(3,true),loser=actor(0,true)
 for(const a of [winner,loser])scene.add(a.group)
@@ -27,11 +28,12 @@ for(let t=0;t<over+1;t+=.05){
  ctx.clearRect(0,0,195,422);gloom(ctx,195,422,t,cam,LENGTH,[pair.centaur.b.Head,loser.b.Head])
  assert(lamentCaption(t,2+Math.floor(t)%5,'黒鹿毛の選手').length<24);assert(nightAt(t)>=0&&nightAt(t)<=1)
 }
-for(const t of [cut,dream,wake]){ctx.clearRect(0,0,195,422);lamentCamera(cam,t,LENGTH,.8,false);gloom(ctx,195,422,t,cam,LENGTH,null);assert(cover()>=250,'uncovered change at '+t+' '+cover())}
+for(const t of [cut]){ctx.clearRect(0,0,195,422);lamentCamera(cam,t,LENGTH,.8,false);gloom(ctx,195,422,t,cam,LENGTH,null);assert(cover()>=250,'uncovered change at '+t+' '+cover())}
 console.log(Object.fromEntries(Object.entries(low).map(([k,a])=>[k,a.map(x=>+x.toFixed(3))])),'largest step',jump.toFixed(3))
-assert.deepEqual([...sets.keys()].sort(),['human,horse','loser,centaur','loser,human,horse','winner,loser,centaur'].sort())
+assert.deepEqual([...sets.keys()].sort(),['loser,centaur','loser,human,horse','winner,loser,centaur'].sort())
 for(const [k,[a,b]] of Object.entries(low))assert(a>-.035&&b<.05,k+' leaves the ground '+a+' '+b)
 assert(jump<.16,'pose jump')
 for(let rank=2;rank<7;rank++){const list=score(rank);assert(list.every(([t,k,gain],i)=>(!i||t>=list[i-1][0])&&t<over+1&&gain>0&&gain<=1&&k),'cues of place '+rank);assert.equal(list.filter(c=>/^king/.test(c[1])).length,1)}
 assert.equal(new Set([2,3,6].map(r=>JSON.stringify(score(r)))).size,3,'every place is answered in its own way')
+assert(sets.get('loser,human,horse')<cut,'only the winner is restored')
 console.log('PASS lament')

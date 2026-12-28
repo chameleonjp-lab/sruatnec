@@ -237,6 +237,10 @@ dialog,.panel{background:linear-gradient(145deg,#2a1b16,#17100e);color:var(--fg)
 #track #sound{position:absolute;z-index:4;top:max(12px,env(safe-area-inset-top));right:max(13px,env(safe-area-inset-right));width:42px;height:42px;border-radius:12px;color:#ffe9bb;border:1px solid #efd7ae59}
 @media(min-aspect-ratio:6/5) and (min-width:560px){#track:has(#racePanel.start:not([hidden])) #sound{right:auto;left:max(13px,env(safe-area-inset-left))}}
 #track #sound[aria-pressed=false]{color:#b9c6c2}
+/* The device went silent by itself: say so, and offer the way back. */
+#track #sound.lost{color:#2a1710;background:#f6c75a;border-color:#ffe9bb}
+#sound.lost::after{content:'音を戻す';position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);padding:6px 10px;border-radius:8px;background:#f6c75a;color:#2a1710;font-size:.8rem;font-weight:700;white-space:nowrap}
+@media(min-aspect-ratio:6/5) and (min-width:560px){#track:has(#racePanel.start:not([hidden])) #sound.lost::after{right:auto;left:calc(100% + 8px)}}
 #track #hud:not([hidden])~#sound{top:calc(max(12px,env(safe-area-inset-top)) + 66px);right:max(15px,env(safe-area-inset-right))}
 @media(max-height:650px){#track #hud:not([hidden])~#sound{top:calc(max(12px,env(safe-area-inset-top)) + 58px)}}
 @media(orientation:landscape) and (max-height:540px){#track #hud:not([hidden])~#sound{top:calc(max(12px,env(safe-area-inset-top)) + 54px)}}

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {createSound} from '../dist/js/audio/sound.js'
-const late={end:['hooray','laugh','hush','fizzle','pant','lament','sob','king2','king3','king6','rule','promise','why','home','free','victory','dirge']}
+const late={end:['hooray','laugh','hush','pant','lament','sob','king2','king3','king6','rule','promise','why','home','free','victory','dirge']}
 const store={};globalThis.localStorage={getItem:k=>store[k]??null,setItem(k,v){store[k]=v}}
 const sources=new Set();let made=0,resumes=0,writes=0,refuse=true
 const param=()=>({value:0,setTargetAtTime(v,t,c){writes++;assert([v,t,c].every(Number.isFinite)&&c>0);this.value=v},cancelScheduledValues(){}})
@@ -28,9 +28,9 @@ refuse=false
 assert.equal(await s.unlock(),true);assert.equal(made,1)
 assert.equal(s.loaded,28)
 // The sounds of the lost race are fetched by that scene alone.
-await s.prepare();assert.equal(s.loaded,45)
+await s.prepare();assert.equal(s.loaded,44)
 // So are those of the story.
-await s.prepare('tale');assert.equal(s.loaded,58);s.forget('tale');assert.equal(s.loaded,45);await s.prepare('tale')
+await s.prepare('tale');assert.equal(s.loaded,57);s.forget('tale');assert.equal(s.loaded,44);await s.prepare('tale')
 s.play({k:'lyre',speed:1.5,wait:.4});assert.equal(sources.size,1);s.hush()
 for(let i=0;i<60;i++)s.play({k:'step',gain:.6,pan:9})
 assert(sources.size<=20,'step voices '+sources.size)
@@ -55,8 +55,26 @@ s.play({k:'butt'});assert.equal(sources.size,1)
 s.sleep();await 0;assert.equal(s.state,'suspended');assert.equal(sources.size,0)
 s.wake();await 0;assert.equal(s.state,'running')
 for(let i=0;i<40;i++){s.crowd(.5);s.play({k:'cheer'});s.hush()}
-assert.equal(sources.size,0);assert.equal(made,1)
+assert.equal(sources.size,0);assert.equal(made,6,'switched on again: a new device each time')
 s.crowd(.5);s.dispose();s.dispose();s.play({k:'butt'});assert.equal(await s.unlock(),false);assert.equal(sources.size,0)
+// The device is cut off in the middle of a race: noticed without a tap, one
+// gentle attempt, then a new device with the next tap. The music goes on.
+{
+ sources.clear();const devices=[];let time=0,told=0,stubborn=true
+ class Phone extends Device{constructor(){super();this.waits=0;devices.push(this)}async resume(){this.waits++;if(this.dead&&stubborn)throw Error('interrupted');this.state='running';this.onstatechange?.()}async suspend(){this.state='suspended';this.onstatechange?.()}}
+ const p=createSound({make:()=>new Phone(),get,now:()=>time,changed:()=>told++}),pass=(s,runs=true)=>{time+=s*1000;if(runs)devices.at(-1).currentTime+=s;p.check()}
+ p.check();assert(!p.lost);await p.unlock();p.music('race',.5);pass(1);pass(1);assert(!p.lost);assert.equal(told,0)
+ // Interrupted: silent, reported once, tried once.
+ devices[0].dead=true;devices[0].state='interrupted';devices[0].onstatechange();const before=devices[0].waits;pass(1,false);await 0;pass(1,false);assert(p.lost);assert.equal(told,1);assert.equal(devices[0].waits,before+1)
+ assert.equal(await p.unlock(),true);assert.equal(devices.length,2);assert(!p.lost);assert.equal(told,2);assert.equal(p.tune,'race');assert.equal(devices[0].state,'closed');p.play({k:'butt'});assert(p.voices===1)
+ // "Running", but the clock stands still.
+ pass(1);assert(!p.lost);pass(1,false);assert(p.lost);await p.refresh();assert.equal(devices.length,3);assert(!p.lost)
+ // A short cut that heals by itself needs no tap, but the next race is given a new device.
+ stubborn=false;devices[2].state='interrupted';devices[2].onstatechange();pass(1,false);await 0;assert(p.lost);pass(1);assert(!p.lost);assert.equal(devices.length,3)
+ await p.renew();assert.equal(devices.length,4);await p.renew();assert.equal(devices.length,4,'only after a cut')
+ // A hidden page and a muted game are not a fault.
+ p.sleep();await 0;pass(5,false);assert(!p.lost);p.wake();await 0;pass(1);assert(!p.lost);await p.setMuted(true);pass(5,false);assert(!p.lost);await p.setMuted(false);p.dispose();p.check();assert(!p.lost);sources.clear()
+}
 // No Web Audio at all: silence, not an error.
 const none=createSound({make(){throw Error('no device')},get});assert.equal(await none.unlock(),false);none.play({k:'butt'})
 // Music: one piece at a time, on where it stopped, silent when muted.

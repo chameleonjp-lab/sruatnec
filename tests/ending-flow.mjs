@@ -70,11 +70,8 @@ const tones=n=>assert.deepEqual(colors.map(c=>coats.findIndex(x=>x[3].every((v,i
 const scene=()=>{expect(['Ruatnec',...before],-1);tones([marker,marker,1])
  for(let j=0;j<28;j++)race.frame(.1)
  expect(['Ruatnec',...after],-1);tones([marker,marker,1])
- for(let j=0;j<78;j++)race.frame(.1)
- expect(before,1)
- for(let j=0;j<36;j++)race.frame(.1)
- expect(after,1)
- for(let j=0;j<45;j++)race.frame(.1)
+ for(let j=0;j<90;j++)race.frame(.1)
+ for(let j=0;j<67;j++){expect(before,1);race.frame(.1)}
  expect(before,1);assert(!veil.hidden)
  assert($('#sceneLine').textContent.startsWith('馬「')||$('#sceneLine').textContent.startsWith('人間「'))}
 scene()

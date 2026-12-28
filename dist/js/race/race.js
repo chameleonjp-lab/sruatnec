@@ -86,9 +86,10 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  const home=()=>{if(mode==='ready')return;mode='away';sound.hush();renderer.cancel?.();clearEnd();sheet.hidden=hud.hidden=true;hold={};leave(selected)}
  function page(kicker,title,copy,label,action,start=false,restart=false){
   sheet.hidden=false;sheet.classList.toggle('start',start)
-  sheet.innerHTML='<div class="panel"><div class="eyebrow">'+kicker+'</div><h2>'+title+'</h2><p>'+copy+'</p><button id="begin" class="primary">'+icon('flag')+label+'</button>'+(restart?'<button class="sub" id="again">初めから走る</button>　':'')+'<button id="back" class="sub">出走画面へ</button></div>'
+  sheet.innerHTML='<div class="panel"><div class="eyebrow">'+kicker+'</div><h2>'+title+'</h2><p>'+copy+'</p><button id="begin" class="primary">'+icon('flag')+label+'</button>'+(restart?'<button class="sub" id="again">初めから走る</button>　'+(sound.muted?'':'<button class="sub" id="revive">音を入れ直す</button>　'):'')+'<button id="back" class="sub">出走画面へ</button></div>'
   $('#begin').onclick=action;$('#back').onclick=home
   if(restart)$('#again').onclick=startRace
+  if(restart&&!sound.muted)$('#revive').onclick=()=>sound.refresh().then(heard=>{if(heard&&mode==='paused')sound.play({k:'nicker'})})
  }
  function reset(){
   renderer.cancel?.();endRequested=false;clearEnd();meter.reset()
@@ -142,7 +143,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  function startRace(auto=false){
   preview=false;note('count');diagnostic=auto===true
   const fresh=mode==='ready'
-  sound.music(null,0,.4);sound.music('race',.5,.6);sound.pace(1)
+  sound.renew();sound.music(null,0,.4);sound.music('race',.5,.6);sound.pace(1)
   phases.forEach((_,j)=>phases[j]=fresh?(clock/warmups[j][2]+j*.156)%1:0)
   reset();mode='count';sheet.hidden=true;hud.hidden=false;renderer.warm?.(subjects[0].mesh);countdown=3.0;caption.className='counting';caption.textContent='3'
   $('#gameButtons').style.opacity=diagnostic?'.25':'.68'

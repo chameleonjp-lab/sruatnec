@@ -2,33 +2,31 @@ import {MathUtils,Quaternion,Euler,Vector3} from '../../vendor/three/three.modul
 import {champion} from './celebrate.js'
 import {seat} from '../world/scenery.js'
 import {gaitSeconds,travel,endTravel,walkSeconds} from './steps.js'
-// Not first. The King keeps his word to the winner alone. The same meeting, the
-// same outstretched hand: the light is born, shows both halves what they were,
-// and goes out. Drawn after a race, never read by it.
+// Not first. The King keeps his word to the winner alone. The centaur comes to
+// his other half, and there is nothing he can do but hold it. Drawn after a
+// race, never read by it.
 const {PI,sin,cos,min,max,abs}=Math,rad=PI/180
 const S=x=>MathUtils.smoothstep(x,0,1),up=(t,a,b)=>S((t-a)/(b-a)),hump=(t,a,b,c,d)=>up(t,a,b)*(1-up(t,c,d))
 // Seconds. A: over the loser's shoulder. B: the two of them.
 // The King needs his time: scene A lasts as long as his two sentences.
-export const cut=9.1,touch=11.8,dream=13.2,wake=15.2,fall=15.9,embrace=21.4,rise=23.4,over=29.6
+export const cut=11.6,touch=13.9,fall=15.1,embrace=20.6,rise=22.6,over=28.8
 const WIN=1.9
-export const verdict=rank=>rank===2?'惜しい！ 残念だったな':rank<6?'悪くない。面白かったぞ':'ははは！ 転ぶ姿も面白かったぞ'
+export const verdict=rank=>rank===2?'2位か。惜しかったな':rank<6?'1位ではないが、よく走った':'最下位か。もっと速く走れ'
 // How far the light has left the stadium.
-export const nightAt=t=>t<cut?0:.62+.38*up(t,wake,fall+.8)-.5*hump(t,dream-.2,dream+.2,wake-.5,wake+.2)
+export const nightAt=t=>t<cut?0:.62+.38*up(t,touch,fall+.8)
 export function lamentCaption(t,rank,name){
- return t<WIN?name+'だけが、王様に呼ばれた':t<2.4?name+'は、元に戻った':t<5.7?'王様「'+verdict(rank)+'」':t<cut?'王様「だが、約束は1位だけだ」'
-  :t<touch-.2?'それでも、そっと手を伸ばす':t<dream?'小さな光が、灯った':t<wake?'……戻れた？':t<fall+.4?'光は、消えた'
-  :t<19.2?'人間「どうして……どうして戻れない」':t<embrace+1.1?'馬「ヒィィン……」':t<rise+3.2?'人間「ふたりで、帰りたかった……」':'まだ、元には戻れない'
+ return t<WIN?name+'が、1位になった':t<2.4?name+'は、元に戻った':t<6.2?'王様「'+verdict(rank)+'」':t<8.4?'王様「元に戻すのは、1位だけだ」':t<cut?'王様「戻りたければ、また走れ」'
+  :t<fall+.3?'残された、もう半分どうし':t<fall+3.3?'人間「どうして……どうして戻れない」':t<embrace+1.1?'馬「ヒィィン……」':t<rise+3.2?'人間「ふたりで、帰りたかった……」':'まだ、元には戻れない'
 }
 // Sounds of the scene, each given once: when, what, how loud. The public of a
 // second place sighs, that of a sixth laughs. A name of music starts the music.
 export const score=rank=>[
- ...(rank===2?[[.1,'groan',.9]]:rank<6?[[.1,'cheer',.4]]:[[.1,'hush',.7]]),
+ rank===2?[.1,'groan',.9]:rank<6?[.1,'cheer',.4]:[.1,'laugh',.7],
  [.5,'pant',.8],[1.2,'magic',.35],[WIN-.1,'hooray',.5],
- [2.35,rank===2?'king2':rank<6?'king3':'king6',1],[3.7,'pant',.55],
- ...(rank===6?[[4.6,'laugh',.85]]:rank>2?[[4.7,'laugh',.3]]:[]),
- [5.75,'rule',1],[cut-1.3,'hush',.55],
- [touch-.1,'fizzle',.75],[wake+.35,'clunk',.16],[fall-.3,'dirge',.75],[fall+.45,'why',1],[fall+2.9,'sob',.6],
- [19.2,'lament',1],[embrace+1.2,'home',1],[rise+3.3,'sob',.7],[rise+5,'lament',.22]
+ [2.35,rank===2?'king2':rank<6?'king3':'king6',1],
+ [6.2,'rule',1],[cut-1.3,'hush',.55],
+ [fall-.3,'dirge',.75],[fall+.45,'why',1],[fall+2.9,'sob',.6],
+ [fall+3.3,'lament',1],[embrace+1.2,'home',1],[rise+3.3,'sob',.7],[rise+5,'lament',.22]
 ]
 const q=new Quaternion(),e=new Euler(),v=new Vector3()
 // Blend named joints towards angles in degrees, on top of the sampled clip.
@@ -82,12 +80,12 @@ const bow={Root:[PITCH,0,0],FrontL:[-13,0,0],FrontR:[-39,0,0],JointFrontL:[67],J
 const FORE=['JointFront','Foot']
 const LEG=['Knee','Shin','Foot','Toe']
 export function mourner(a,t,z){
- const s=t-cut,down=up(t,fall,fall+1.25),cry=hump(t,19,19.7,20.6,21.5),hold=up(t,embrace,embrace+1.1),pant=sin(t*2.6),sob=sin(t*7.2)*hump(t,fall+1,fall+1.6,rise+2,over)
- const hope=hump(t,touch-.4,touch+.3,wake+.1,fall)
+ const s=t-cut,down=up(t,fall,fall+1.25),cry=hump(t,fall+3.1,fall+3.8,fall+4.7,fall+5.6),hold=up(t,embrace,embrace+1.1),pant=sin(t*2.6),sob=sin(t*7.2)*hump(t,fall+1,fall+1.6,rise+2,over)
+ const greet=hump(t,touch-.4,touch+.3,fall-.5,fall+.2)
  a.group.position.set(.53,.022,z);a.group.rotation.y=PI+.94
  a.motion('tired',(max(0,s)/3.6)%1,1)
- // Look up while the hand comes near, sink when it stays dark.
- bend(a,hope*.8,{Neck:[4,8],Poll:[2,6],Head:[-2]})
+ // Look up while the hand comes near, sink when nothing happens.
+ bend(a,greet*.8,{Neck:[4,8],Poll:[2,6],Head:[-2]})
  if(down>0){
   // Knees give way a moment before the neck does.
   const give=up(t,fall,fall+.85)
@@ -129,15 +127,6 @@ export function comforter(a,t,z){
  bend(a,hold,{Spine:[17+b],Chest:[17+1.8*sob],Neck:[13,8],Head:[12+1.2*sob,16,9],ArmL:[-66,4,-8],ArmR:[-60,-4,14],ElbowL:[-20,-30,-26],ElbowR:[-26,30,30],HandL:[-6,-14],HandR:[-6,14]})
  shade(a,.7)
 }
-// Two halves as they were, for two seconds.
-function memory(pair,t,z){
- const {human,horse}=pair,s=t-dream
- human.group.position.set(.66,.022,z);human.group.rotation.y=PI+1.32
- horse.group.position.set(-.98,.022,z+.2);horse.group.rotation.y=PI-1.35
- human.motion('idle',(s/4.6)%1);horse.motion('idle',(s/4.6)%1)
- bend(human,up(s,.1,.9),{ArmR:[-78,10,8],ElbowR:[-14],Head:[6],Chest:[4]})
- bend(horse,up(s,.1,1),{Neck:[7],Poll:[6],Head:[8]})
-}
 // Far group first. Returns which bodies are on stage.
 export function lament(pair,winner,loser,t,length){
  const {human,horse,centaur}=pair
@@ -151,10 +140,10 @@ export function lament(pair,winner,loser,t,length){
   bend(loser,up(t,WIN+.4,WIN+1.7)*.7,{Neck:[17,-6],Poll:[12],Head:[24]})
   return
  }
- const z=-(length-15),past=t>=dream&&t<wake
+ const z=-(length-15)
  winner.group.visible=false
- loser.group.visible=centaur.group.visible=!past;human.group.visible=horse.group.visible=past
- if(past)memory(pair,t,z);else{mourner(loser,t,z);comforter(centaur,t,z)}
+ loser.group.visible=centaur.group.visible=true;human.group.visible=horse.group.visible=false
+ mourner(loser,t,z);comforter(centaur,t,z)
 }
 export function lamentCamera(cam,t,length,space,side){
  let x,y,z,tx,ty,tz
@@ -177,7 +166,7 @@ export function lamentCamera(cam,t,length,space,side){
  cam.updateMatrixWorld()
 }
 const p=new Vector3()
-// Darkness, the light and the tears, over the finished picture.
+// Darkness, the light of the staff and the tears, over the finished picture.
 export function gloom(ctx,w,h,t,cam,length,bodies,flat=0){
  const project=(x,y,z)=>{p.set(x,y,z).project(cam);return [(1+p.x)*w/2,(1-p.y)*h/2]}
  const orb=(x,y,r,a,inner,outer)=>{if(a<=.003)return;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,inner);g.addColorStop(1,outer);ctx.globalAlpha=min(1,a);ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
@@ -202,27 +191,13 @@ export function gloom(ctx,w,h,t,cam,length,bodies,flat=0){
   const g=ctx.createLinearGradient(0,h*.3,0,h);g.addColorStop(0,'#0a142a00');g.addColorStop(1,'#0a142ad9');ctx.globalAlpha=up(t,.2,1.4)*.85;ctx.fillStyle=g;ctx.fillRect(0,0,w,h)
  }else{
   const z=-(length-15),down=up(t,fall,fall+1.6),[x,y]=project(-.12,1.2-.42*down,z+.1),unit=abs(project(-.12,2.2-.42*down,z+.1)[1]-y)
-  const past=hump(t,dream-.2,dream+.1,wake-.5,wake+.15),night=(.55+.25*up(t,wake-.2,fall+.6)+flat)*(1-.72*past)
-  const r=max(w,h)*1.05,hole=unit*(1.05+.35*past)/r,g=ctx.createRadialGradient(x,y,0,x,y,r)
+  const night=.55+.25*up(t,touch,fall+.6)+flat
+  const r=max(w,h)*1.05,hole=unit*1.05/r,g=ctx.createRadialGradient(x,y,0,x,y,r)
   g.addColorStop(0,'#0b163000');g.addColorStop(min(.5,hole),'#0b16301f');g.addColorStop(min(.8,hole*2.1),'#0a1430b8');g.addColorStop(1,'#050a1cf5')
   ctx.globalAlpha=night;ctx.fillStyle=g;ctx.fillRect(0,0,w,h)
   // A cold shaft of light remains on the two.
-  const shaft=up(t,wake,fall+1.2)*.13,s=ctx.createLinearGradient(0,0,0,y+unit*.95)
+  const shaft=up(t,touch,fall+1.2)*.13,s=ctx.createLinearGradient(0,0,0,y+unit*.95)
   s.addColorStop(0,'#c9dafa');s.addColorStop(.6,'#b9cdf59a');s.addColorStop(1,'#b9cdf500');ctx.globalAlpha=shaft;ctx.fillStyle=s;ctx.beginPath();ctx.moveTo(x-unit*.7,0);ctx.lineTo(x+unit*.7,0);ctx.lineTo(x+unit*1.7,y+unit*.95);ctx.lineTo(x-unit*1.7,y+unit*.95);ctx.fill()
-  const [hx,hy]=project(.234,1.676,z-.15),born=hump(t,touch,dream-.1,wake+.05,wake+1.0)
-  // One slow waver, no strobe.
-  const waver=t<wake?1:.55+.45*cos((t-wake)*7)
-  orb(hx,hy,unit*(.18+.95*up(t,touch+.5,dream)),born*waver*.95,'#fffbe0','#ffc35200')
-  // Full cover for the moments when the bodies are exchanged.
-  const veil=max(hump(t,dream-.42,dream-.04,dream+.08,dream+.75),hump(t,wake-.42,wake-.04,wake+.08,wake+.6))
-  if(veil>0){const c=ctx.createRadialGradient(x,y,0,x,y,Math.hypot(w,h)*.75);const warm=t<(dream+wake)/2;c.addColorStop(0,warm?'#fffbe6':'#cfdaf0');c.addColorStop(1,warm?'#f0c987':'#22335e');ctx.globalAlpha=veil;ctx.fillStyle=c;ctx.fillRect(0,0,w,h)}
-  if(past>0){ctx.globalAlpha=.20*past;ctx.fillStyle='#ffe0a0';ctx.fillRect(0,0,w,h)}
-  // Embers of the magic drift up and go out, one after another.
-  for(let i=0;i<30;i++){
-   const life=(t-wake-i*.05)/2.4;if(life<0||life>1)continue
-   const a=i*2.4,rr=unit*(.25+.5*(i%7)/7);ctx.globalAlpha=(1-life)**1.6*.9;ctx.fillStyle=i%3?'#ffd98a':'#fff6d6'
-   ctx.beginPath();ctx.arc(hx+cos(a)*rr+sin(life*5+i)*unit*.08,hy+sin(a)*rr*.6-life*unit*.75,unit*.017*(1.2-life),0,2*PI);ctx.fill()
-  }
   // Tears of the man and of the horse.
   if(t>fall+1.3&&bodies)for(const [k,b] of bodies.entries()){
    b.updateWorldMatrix(true,false)

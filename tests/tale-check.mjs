@@ -17,7 +17,7 @@ for(const [i,p] of pictures.entries()){
  assert(score[i].length<=14,'voices')
  const told=score[i].find(c=>c[1]==='tale'+(i+1)),long=seconds('dist/assets/sounds/tale'+(i+1)+'.mp3');assert(told&&told[0]===VOICE&&told[3]===1);assert(long>5&&VOICE+long<p.len+.6,'the narrator is cut off '+(i+1)+' '+long)
 }
-assert.equal(line(7,.1)[1],'');assert.equal(line(7,4)[1],'国民')
+assert.equal(line(6,.1)[1],'');assert.equal(line(6,7)[1],'王様')
 for(const [w,h,safe] of [[320,568,0],[390,844,47],[430,932,59],[844,390,0],[568,320,0],[768,1024,0],[1280,720,0],[1920,1080,0]]){
  const L=layout(w,h,safe);assert(L.x>=0&&L.x+L.pw<=w+.01&&L.y>=safe&&L.said<h-(L.flat?52:112),[w,h,L.said].join());assert(L.pw>150&&L.ph>150)
  const c=createCanvas(w,h),g=c.getContext('2d'),seen=[]
@@ -25,7 +25,7 @@ for(const [w,h,safe] of [[320,568,0],[390,844,47],[430,932,59],[844,390,0],[568,
   g.setTransform(1,0,0,1,0,0);const depth=g.globalAlpha;paint(g,w,h,i,t,{safe,make:createCanvas,calm:t===0&&w===320})
   assert.equal(g.globalAlpha,depth);const m=g.getTransform();assert.deepEqual([m.a,m.b,m.c,m.d,m.e,m.f],[1,0,0,1,0,0],'unbalanced state in picture '+(i+1))
   const d=g.getImageData(0,0,w,h).data;let sum=0,dark=0,n=0;for(let y=Math.ceil(L.y);y<L.y+L.ph;y+=3)for(let x=Math.ceil(L.x);x<L.x+L.pw;x+=3){const o=(y*w+x)*4;sum=(sum*31+d[o]*7+d[o+1])%1e9;dark+=d[o]<70?1:0;n++}
-  seen.push(sum);if(!(i===5&&t>5.5||i===6&&t===0))assert(dark/n>.05&&dark/n<.75,'ink '+(i+1)+' '+t+' '+dark/n)
+  seen.push(sum);if(!(i===5&&t>6||i===6&&t===0))assert(dark/n>.05&&dark/n<.75,'ink '+(i+1)+' '+t+' '+dark/n)
  }
  assert.equal(new Set(seen).size,33,'pictures must differ')
  vase(g,w,h,1,.5,false,createCanvas);paint(g,w,h,1,.1,{from:0,slide:.4,make:createCanvas});paint(g,w,h,1,.1,{from:0,slide:.4,calm:true,make:createCanvas})
