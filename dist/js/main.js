@@ -123,7 +123,7 @@ async function build(){
   // a time once a race has begun.
   await Promise.all([loadActor('Ruatnec',renderer),gl?loadDrawOrder():renderer.ready])
   if(disposed)return
-  race=createRace(renderer,goBack,note,interrupted,remember,sound,()=>tale.open(),()=>mini.open(selected))
+  race=createRace(renderer,goBack,note,interrupted,remember,sound,()=>tale.open(),()=>mini.open())
   aspect();race.open(selected)
   observer=new ResizeObserver(queue);observer.observe(stage)
   clock=makeClock(renderer,update,()=>!document.hidden&&!lost&&!covered()&&race.needsFrame(),()=>race.refresh())

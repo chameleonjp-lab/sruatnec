@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 const {createCanvas,Path2D}=createRequire(import.meta.url)('@napi-rs/canvas')
 globalThis.Path2D=Path2D
-const {makeRun,makeHand,speedAt,kinds,STEP,FULL,ZONE,HALF}=await import('../dist/js/mini/run.js')
+const {makeRun,makeHand,speedAt,kinds,STEP,ZONE,HALF}=await import('../dist/js/mini/run.js')
 const {paint,frame,placeAt,places,reach}=await import('../dist/js/mini/picture.js')
 const dice=s=>()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)
 // ---- the course ----
@@ -12,11 +12,11 @@ const met={};let most=0
 for(let seed=1;seed<=150;seed++){
  const r=makeRun(dice(seed*7919)),hand=makeHand(r);let seen=-1
  while(r.d<2500&&!r.over){hand(STEP);r.step();for(const o of r.things)if(o.id>seen){seen=o.id;met[o.k]=(met[o.k]||0)+1
-  assert(o.x-o.w/2>=kinds[o.k][2],'too early '+o.k);if(o.id)assert(o.x-r.d>reach({flat:false},r.speed)*.81,'appears in view')}
+  assert(o.x-o.w/2>=kinds[o.k][2],'too early '+o.k);if(o.id)assert(o.x-r.d>reach({flat:false,pw:390,ph:380},r.speed)*.81,'appears in view')}
   most=Math.max(most,r.things.length)}
- // Every obstacle was passed by jumping alone, never with the wreath.
- assert(!r.over&&!r.events.some(e=>e[0]==='saved'||e[0]==='over'),'no way through, seed '+seed+' at '+r.d)
- assert(r.eaten>FULL&&r.wreath)
+ // Every obstacle can be passed by jumping.
+ assert(!r.over&&!r.events.some(e=>e[0]==='over'),'no way through, seed '+seed+' at '+r.d)
+ assert(r.eaten>20)
 }
 assert.deepEqual(Object.keys(met).sort(),Object.keys(kinds).sort());assert(Object.values(met).every(n=>n>150));assert(most<40)
 // Between two obstacles there is time to land and to look.
@@ -32,31 +32,39 @@ assert.equal(play(77,.08).d,play(77,.08).d)
  const top=hold=>{const r=makeRun(()=>.5);r.press();let y=0,n=0;do{if(n++===hold)r.release();r.step();y=Math.max(y,r.y)}while(r.air);return y},low=top(4),high=top(60);assert(low>.95&&low<1.35&&high>1.6&&high<2.2,[low,high].join())
  const r=makeRun(()=>.5);r.press();r.release();r.step();while(!(r.vy<0&&r.y<.3))r.step();r.press();while(r.air&&r.vy<0)r.step();r.step();assert(r.events.filter(e=>e[0]==='jump').length===2)
 }
-{ // The wreath: eight carrots, one collision, also over water.
- for(const k of ['fence','gap']){const r=makeRun(()=>.99);r.step();r.things.length=0;for(let i=0;i<FULL;i++)r.carrots.push({x:1+i*.4,y:.62,gone:false});r.carrots.sort((a,b)=>a.x-b.x);r.things.push({k,x:9,w:k==='gap'?2:.3,h:kinds[k][1],y:0,id:0,gone:0,done:false})
-  while(r.d<12)r.step();assert(!r.over&&!r.wreath&&r.pips===0);assert.equal(r.events.filter(e=>e[0]==='wreath').length,1);assert.equal(r.events.filter(e=>e[0]==='saved').length,1);assert(r.y>=0)}
+{ // One touch or one fall ends the run, however many carrots he has had.
+ for(const k of Object.keys(kinds).filter(k=>k!=='owl'))for(const jump of [false,true]){const w=kinds[k][0]||2,r=makeRun(()=>.99);r.step();r.things.length=r.carrots.length=0;for(let i=0;i<12;i++)r.carrots.push({x:1+i*.4,y:.62,gone:false});r.things.push({k,x:9,w,h:kinds[k][1],y:0,id:0,done:false})
+  // Without a jump, and with one that comes far too early.
+  while(!r.over&&r.d<13){if(jump&&r.d>9-w/2-4.2&&!r.events.some(e=>e[0]==='jump')){r.press();r.release()}r.step()}
+  assert(r.over&&r.d<9+w/2+HALF,k+' did not stop him');const ends=r.events.filter(e=>e[0]==='over');assert.equal(ends.length,1);assert.equal(ends[0][1].k,k);assert(r.eaten>5);const d=r.d;for(let i=0;i<200;i++){r.press();r.step()}assert.equal(r.d,d)}
  // An owl hurts only somebody who jumps.
- const owl=jump=>{const r=makeRun(()=>.99);r.step();r.things.length=0;r.things.push({k:'owl',x:6,w:.62,h:.42,y:1.78,id:0,gone:0,done:false});while(r.d<8&&!r.over){if(jump&&r.d>4.6&&r.d<5)r.press();r.step()}return r.over};assert(!owl(false)&&owl(true))
+ const owl=jump=>{const r=makeRun(()=>.99);r.step();r.things.length=0;r.things.push({k:'owl',x:6,w:.62,h:.42,y:1.78,id:0,done:false});while(r.d<8&&!r.over){if(jump&&r.d>4.6&&r.d<5)r.press();r.step()}return r.over};assert(!owl(false)&&owl(true))
 }
 // ---- the pictures ----
 const random=Math.random;Math.random=()=>{throw Error('A picture must not roll dice')}
-assert.equal(new Set(places.map(p=>p[0])).size,5);assert.equal(placeAt(ZONE*5)[0],placeAt(0)[0])
+assert.equal(new Set(places).size,5);assert.equal(placeAt(ZONE*5),placeAt(0))
 const states=[]
-for(const [d,extra] of [[0,{stand:1,joy:1}],[60,{}],[ZONE-1,{wreath:true}],[190,{fall:1.2}],[300,{pips:5,pop:1}],[430,{shake:1,flash:1}],[560,{wet:1.3}],[ZONE*5-2,{safe:.5}]]){
+for(const [d,extra] of [[0,{stand:1,joy:1}],[60,{}],[ZONE-1,{eaten:12}],[190,{fall:1.2}],[300,{eaten:5,pop:1}],[430,{shake:1}],[560,{wet:1.3}],[ZONE*5-2,{stand:.5}]]){
  const r=makeRun(dice(d+11)),hand=makeHand(r);while(r.d<d){hand(STEP);r.step()}
- states.push(coat=>({coat,cam:r.d,y:extra.wet?-.75:r.y,vy:r.vy,air:r.air?1:0,t:d*.3,stand:0,fell:extra.fall||extra.wet?{t:extra.fall||extra.wet,wet:!!extra.wet,from:extra.wet?-.75:r.y}:null,squash:.5,safe:0,wreath:false,pips:3,pop:0,joy:.3,shake:0,flash:0,speed:r.speed,calm:false,things:[...r.things,{k:'gap',x:r.d+(extra.wet?.2:3),w:1.8,h:0,y:0,id:99,gone:0},...Object.keys(kinds).filter(k=>k!=='gap').map((k,i)=>({k,x:r.d+.6+i*.7,w:kinds[k][0],h:kinds[k][1],y:k==='owl'?1.78:0,id:i,gone:i===3?.2:0}))],carrots:[{x:r.d+2,y:1.6}],dust:[{x:r.d,y:.2,r:.1,a:0,t:.1,life:.5,c:'dust'},{x:r.d,y:.2,r:.1,a:0,t:.1,life:.5,c:'#fff'}],...extra}))
+ states.push(()=>({cam:r.d,y:extra.wet?-.75:r.y,vy:r.vy,air:r.air?1:0,t:d*.3,stand:0,fell:extra.fall||extra.wet?{t:extra.fall||extra.wet,wet:!!extra.wet,from:extra.wet?-.75:r.y}:null,squash:.5,eaten:3,pop:0,joy:.3,shake:0,speed:r.speed,calm:false,things:[...r.things,{k:'gap',x:r.d+(extra.wet?.2:3),w:1.8,h:0,y:0,id:99},...Object.keys(kinds).filter(k=>k!=='gap').map((k,i)=>({k,x:r.d+.6+i*.7,w:kinds[k][0],h:kinds[k][1],y:k==='owl'?1.78:0,id:i}))],carrots:[{x:r.d+2,y:1.6}],dust:[{x:r.d,y:.2,r:.1,a:0,t:.1,life:.5,c:'dust'},{x:r.d,y:.2,r:.1,a:0,t:.1,life:.5,c:'#fff'}],...extra}))
 }
 for(const [w,h,safe] of [[320,568,0],[390,844,47],[844,390,0],[568,320,0],[768,1024,0],[1920,1080,0]]){
  const L=frame(w,h,safe);assert(L.y>=safe+40&&L.y+L.ph<h-(L.flat?8:120)&&L.ph>150,[w,h,L.y,L.ph].join())
  const c=createCanvas(w,h),g=c.getContext('2d'),seen=[]
  states.forEach((make,i)=>{
-  g.setTransform(1,0,0,1,0,0);const back=paint(g,w,h,make(i%6),{safe,make:createCanvas});assert.equal(g.globalAlpha,1);const m=g.getTransform();assert.deepEqual([m.a,m.b,m.c,m.d,m.e,m.f],[1,0,0,1,0,0],'unbalanced state '+i)
+  g.setTransform(1,0,0,1,0,0);const back=paint(g,w,h,make(),{safe,make:createCanvas});assert.equal(g.globalAlpha,1);const m=g.getTransform();assert.deepEqual([m.a,m.b,m.c,m.d,m.e,m.f],[1,0,0,1,0,0],'unbalanced state '+i)
   assert(back.row<h&&back.left>1);if(w<900){const d=g.getImageData(0,0,w,h).data;let sum=0;for(let o=0;o<d.length;o+=28)sum=(sum*31+d[o]*7+d[o+1])%1e9;seen.push(sum)}
  })
  if(w<900)assert.equal(new Set(seen).size,8,'pictures must differ')
- paint(g,w,h,{...states[1](0),calm:true},{safe,make:createCanvas})
+ paint(g,w,h,{...states[1](),calm:true},{safe,make:createCanvas})
 }
+// The colours of the story: he is black, whatever coat was chosen for the race,
+// and the ground behind him is clay in every place.
+for(let i=0;i<5;i++){const w=844,h=390,c=createCanvas(w,h),g=c.getContext('2d'),s={...states[1](),cam:ZONE*i+60,y:0,air:0,stand:1,things:[],carrots:[],dust:[]},L=paint(g,w,h,s,{make:createCanvas}),at=(x,y)=>{const d=g.getImageData(Math.round(L.x+(L.left+x)*L.scale),Math.round(L.ground-y*L.scale),1,1).data;return (d[0]+d[1]+d[2])/3}
+ assert(at(.03,1.15)<45,'the runner is not black in '+places[i]);assert(at(1.6,2.9)>95,'dark ground in '+places[i])}
 Math.random=random
+// The highest jump stays in the picture, also between the bars of a browser.
+for(const [w,h,safe] of [[320,454,0],[375,553,0],[390,500,0],[390,664,47],[390,844,47],[844,390,0],[667,331,0],[568,320,0],[768,1024,0],[1280,720,0]])for(const v of [4.5,6,8]){const L=frame(w,h,safe),high=L.ph/(L.pw/reach(L,v))-.72;assert(high>3.6,'jumps out of the picture at '+[w,h,high])}
 // ---- controls ----
 const store={'ruatnec.mini':'<b>'};globalThis.localStorage={getItem:k=>store[k]??null,setItem(k,v){store[k]=v}}
 let tick=null,now=0,frames=0;const on={}
@@ -72,7 +80,7 @@ assert(createSound({make(){throw Error()},get:()=>Promise.resolve(null)}).prepar
 const heard=[];let closed=0;const sound={prepare:k=>heard.push('prepare '+k),play:c=>{assert(c.gain===undefined||c.gain>0);heard.push(c.k)},hush:()=>heard.push('hush'),music:(k,v)=>heard.push('music '+k),pace(){}}
 const mini=createMini({host,sound,closed:()=>closed++,random:dice(5)});assert.equal(mini.best,0)
 const run=(s,each)=>{for(let i=0;i<s*50;i++){if(!tick)return;now+=20;const f=tick;tick=null;f(now);if(each?.())return}},touch=(id=1,type='touch',button=0)=>bits['#miniPlay'].heard.pointerdown({pointerId:id,pointerType:type,button}),up=(id=1)=>root.heard.pointerup({pointerId:id}),key=(k,repeat=false)=>on.keydown({key:k,repeat,preventDefault(){}})
-mini.pause();assert(!mini.active);mini.open(4);mini.open(4);assert(mini.active&&mini.state==='ready'&&!root.hidden&&panel.inert&&!speaker.inert)
+mini.pause();assert(!mini.active);mini.open();mini.open();assert(mini.active&&mini.state==='ready'&&!root.hidden&&panel.inert&&!speaker.inert)
 run(2);assert.equal(mini.run.d,0,'nothing moves before the first tap');assert(bits['#miniCard'].innerHTML.includes('押すとジャンプ'))
 touch(1,'mouse',2);assert.equal(mini.state,'ready');touch();up();assert.equal(mini.state,'run');assert.equal(mini.run.time,0);run(1);assert(mini.run.d>1);assert(heard.includes('step')&&heard.includes('cheer'))
 // The jump starts with the finger, not with the click, and quick taps count.
@@ -88,5 +96,5 @@ assert(mini.run.d>260,'lost at '+mini.run.d);assert(heard.includes('crunch')&&bi
 // Giving up from the pause keeps the distance.
 key('Escape');key('Escape');assert.equal(mini.state,'run');mini.pause();const kept=Math.floor(mini.run.d);leave.onclick();assert(!mini.active&&!panel.inert&&closed===1&&tick===null&&!on.keydown&&!on.keyup);assert.equal(store['ruatnec.mini'],String(kept))
 await new Promise(r=>setTimeout(r,360));assert(root.hidden&&canvas.width===1);assert.equal(createMini({host,sound}).best,kept)
-mini.open(99);key('Enter');assert.equal(mini.state,'run');run(.5);mini.dispose();assert(!mini.active&&tick===null)
+mini.open();key('Enter');assert.equal(mini.state,'run');run(.5);mini.dispose();assert(!mini.active&&tick===null)
 console.log('Verified the small game: 150 courses of 2500 m, median '+Math.round(far[40])+' m for a fair hand, '+Math.round(wild[40])+' m for a poor one')

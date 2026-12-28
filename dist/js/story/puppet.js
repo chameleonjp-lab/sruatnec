@@ -55,7 +55,7 @@ export function puppet(g,name,pose,{x=0,y=0,s=1,face=1,turn=0,only,without,edge=
   g.fillStyle=INK;each((p,k)=>{g.fillStyle=tone[k]||INK;g.fill(p.ink);if(p.cap)g.fill(p.cap)})
   each((p,k)=>{
    if(p.wine){g.fillStyle=tone.mane||WINE;g.fill(p.wine);if(k!=='tail'){g.strokeStyle=edge;g.lineWidth=6;g.stroke(p.wine)}}
-   if(p.linen){g.fillStyle=LINEN;g.fill(p.linen)}
+   if(p.linen){g.fillStyle=tone.linen||LINEN;g.fill(p.linen)}
    if(k===eyes[name][0])eye(g,name,shut,look)
    dress[k]?.(g)
   })
