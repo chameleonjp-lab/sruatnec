@@ -25,11 +25,11 @@ s.preload();await new Promise(r=>setTimeout(r,20))
 assert.equal(await s.unlock(),false);s.play({k:'butt'});assert.equal(sources.size,0)
 refuse=false
 assert.equal(await s.unlock(),true);assert.equal(made,1)
-assert.equal(s.loaded,15)
+assert.equal(s.loaded,17)
 // The sounds of the lost race are fetched by that scene alone.
-await s.prepare();assert.equal(s.loaded,19)
+await s.prepare();assert.equal(s.loaded,21)
 // So are those of the story.
-await s.prepare('tale');assert.equal(s.loaded,22)
+await s.prepare('tale');assert.equal(s.loaded,24)
 s.play({k:'lyre',speed:1.5,wait:.4});assert.equal(sources.size,1);s.hush()
 for(let i=0;i<60;i++)s.play({k:'step',gain:.6,pan:9})
 assert(sources.size<=16,'step voices '+sources.size)

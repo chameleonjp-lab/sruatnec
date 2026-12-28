@@ -3,7 +3,7 @@ import {steer} from './strategy.js'
 // Same controls, fixed timestep and hit checks as a human player.
 export function pilot(g){steer(g,g.me,.01)}
 export function trial(){
- let seed=154
+ let seed=150
  return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 }
 export class Meter{

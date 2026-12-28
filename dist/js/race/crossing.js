@@ -38,7 +38,7 @@ export function cross(g,r,o){
    const band=o.bands[l]
    if(!band||!touches(r,band,rel,pose))continue
    const k=band.k
-   r.fault=k;r.boost=0
+   r.fault=k;r.boost=r.sweet=0
    if(k==='S'){r.v*=.78;r.wet=.36}
    else{
     r.fail=.78;r.jump=-1;r.attack=null;r.shove=0;r.bump=null;r.hit=0;r.v*=.39

@@ -99,6 +99,18 @@ for(let k=0;k<4;k++){
  add(x,thump(.26,140,72,.055),1);add(x,shape(band(hiss(x.length),520,.8),hit(.003,.032)),.8)
  save('shove',x,.8)
 }
+{ // A carrot between big teeth: one snap, then three wet chews.
+ reseed(231);const x=make(.62)
+ add(x,shape(band(hiss(4000),1700,.8),hit(.0008,.014)),1);add(x,thump(.08,760,420,.016),.5)
+ for(const [at,g] of [[.13,.7],[.27,.6],[.41,.45]])for(let j=0;j<16;j++)add(x,shape(band(hiss(420),900+rnd()*1500,1.1),hit(.0008,.0045)),g*(.35+.65*rnd()),at+.075*rnd())
+ save('crunch',x,.85)
+}
+{ // Bare toes against a carrot, and its way through the air.
+ reseed(232);const x=make(.5)
+ add(x,shape(thump(.2,190,95,.05),press(.004,.2)),1);add(x,shape(dull(band(hiss(3000),700,.8),1600,2),press(.004,.022)),1.5)
+ add(x,shape(band(hiss(x.length-2000),1050,1.6),t=>.5-.5*Math.cos(2*PI*min(1,t/.38))),.3,.06)
+ save('kick',x,.85)
+}
 { // Fence rails and a fall.
  reseed(68);const x=make(.66)
  for(const [at,f,g] of [[0,540,1],[.058,410,.8],[.135,660,.5],[.21,470,.35]]){

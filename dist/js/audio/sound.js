@@ -22,10 +22,12 @@ const files={
  lyre:new URL('../../assets/sounds/lyre.wav',import.meta.url).href,
  drum:new URL('../../assets/sounds/drum.wav',import.meta.url).href,
  magic:new URL('../../assets/sounds/magic.wav',import.meta.url).href,
+ crunch:new URL('../../assets/sounds/crunch.wav',import.meta.url).href,
+ kick:new URL('../../assets/sounds/kick.wav',import.meta.url).href,
  crowd:new URL('../../assets/sounds/crowd.wav',import.meta.url).href
 }
 // Level of each kind in the mix, and which bus carries it.
-const mix={step:[.42,'body'],land:[.62,'body'],splash:[.42,'body'],butt:[.95,'body'],shove:[.62,'body'],fall:[.72,'body'],neigh:[.34,'body'],cheer:[.62,'stand'],groan:[.6,'stand'],gear:[.34,'body'],clunk:[.5,'body'],fizzle:[.5,'body'],lament:[.5,'body'],sob:[.42,'body'],dirge:[.5,'body'],lyre:[.5,'body'],drum:[.6,'body'],magic:[.5,'body']}
+const mix={step:[.42,'body'],land:[.62,'body'],splash:[.42,'body'],butt:[.95,'body'],shove:[.62,'body'],fall:[.72,'body'],crunch:[.62,'body'],kick:[.62,'body'],neigh:[.34,'body'],cheer:[.62,'stand'],groan:[.6,'stand'],gear:[.34,'body'],clunk:[.5,'body'],fizzle:[.5,'body'],lament:[.5,'body'],sob:[.42,'body'],dirge:[.5,'body'],lyre:[.5,'body'],drum:[.6,'body'],magic:[.5,'body']}
 // Two scenes have sounds of their own. Fetched when the scene begins.
 const scenes={lament:['fizzle','lament','sob','dirge'],tale:['lyre','drum','magic']}
 const late=new Set(Object.values(scenes).flat())

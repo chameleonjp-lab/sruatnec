@@ -147,6 +147,8 @@ dialog,.panel{background:linear-gradient(145deg,#1e3434,#102023);color:var(--fg)
 #lanes .way-U,#lanes .way-\.{background:#80d5b5;color:#113b2d}
 #lanes .way-S,#lanes .way-W{background:#92d4f3}
 #lanes .way-H,#lanes .way-J,#lanes .way-F,#lanes .way-B{background:#e9c17d;color:#4e2a15}
+#lanes .carrot{position:relative}
+#lanes .carrot:after{content:"";position:absolute;right:-3px;top:-4px;width:10px;height:10px;border-radius:50% 50% 50% 0;background:#ff7a1c;border:1.5px solid #fff}
 #lanes .chosen{outline:2px solid #fff;outline-offset:1px;box-shadow:inset 0 0 0 1px #223}
 #route #cue{position:static;transform:none;background:none;box-shadow:none;font-size:.92rem;letter-spacing:0;border:0;padding:6px 0;border-radius:6px;min-width:114px}
 #route #cue.go{background:#ffe09a;color:#1b1c18}

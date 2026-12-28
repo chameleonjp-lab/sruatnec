@@ -1,16 +1,17 @@
 import {takeoffTime} from './pace.js'
+import {ahead,worth} from './carrots.js'
 import {xAt,offset,jumpTiles,CUE,laneAt} from '../world/circuit.js'
 const {abs,min,max,sign}=Math
 // Only judgement, temperament and execution differ. No extra speed or access
 // to input, to an unseen stop of a mechanism or to a different collision test.
-// anticipation, tolerance of crowds, commitment to attack, evasiveness, timing spread
+// anticipation, tolerance of crowds, commitment to attack, evasiveness, timing spread, appetite
 const styles=[
- [1,.97,.63,.7,.078],   // instrumented player
- [1.38,1.46,.40,.83,.088],
- [.74,.69,.86,.52,.134],
- [1.12,.95,.63,.91,.110],
- [.96,.78,.76,.64,.122],
- [1.47,1.20,.52,.74,.098]
+ [1,.97,.63,.7,.078,.9],   // instrumented player
+ [1.38,1.46,.40,.83,.088,.8],
+ [.74,.69,.86,.52,.134,1.15],
+ [1.12,.95,.63,.91,.110,.75],
+ [.96,.78,.76,.64,.122,1.2],
+ [1.47,1.20,.52,.74,.098,.85]
 ]
 const burden=k=>k==='X'?20:k==='H'?1.08:k==='W'?.94:k==='S'?.96:jumpTiles.includes(k)?.84:k==='U'?.03:0
 const preview=new WeakMap()
@@ -34,7 +35,7 @@ function forecast(row,l){
 }
 const etaFor=(r,row,l)=>(row.d+offset(row.lanes[l])-r.d)/max(3,r.v)
 export function line(game,r,row){
- const [anticipate,caution,attack]=styles[r.i]
+ const [anticipate,caution,attack,,,appetite]=styles[r.i],hunger=appetite*(.45+.55*worth(game.position(r)))*(game.position(r)>1?1:0)
  let best=1e4,pick=r.l
  const next=game.course[r.obs+1],soon=game.course[r.obs+2]
  const eta=(row.d-r.d)/max(3,r.v),late=eta<.89
@@ -48,6 +49,7 @@ export function line(game,r,row){
   const changes=l!==r.goal
   let cost=burden(k)+turn*.85+risk*6+anticipate*(future(next,l)*.64+future(soon,l)*.18)
   if(changes)cost+=late?.59:.20
+  if(hunger){const c=ahead(game,r,l,row.d);if(c&&(c.d-r.d)/max(3,r.v)>turn-.1)cost-=hunger}
   if(l!==r.l)cost+=max(0,.54-time)*5
   if(r.jump>=0&&k==='U'&&time+r.jump<.77)cost+=6
   for(let other of game.list){

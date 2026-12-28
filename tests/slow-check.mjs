@@ -50,7 +50,7 @@ for(let stop=0;stop<2;stop++){
   g.tick(.01)
   for(let r of g.list){
    if(r.was!==r.obs){assert.equal(r.obs,r.was+1);checks[stop]++}
-   if(!r.finish){assert(r.slow<=200&&r.slow>=0);assert(r.v<=8.100001)}
+   if(!r.finish){assert(r.slow<=200&&r.slow>=0);assert(r.v<=9.100001)}
   }
  }
  for(let r of g.list){assert.equal(r.obs,100);assert.equal(r.d,LENGTH);total[stop]+=r.clears;contacts[stop]+=r.strikes;jumps[stop]+=r.jumps}
