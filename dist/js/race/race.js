@@ -8,9 +8,14 @@ import {actor,packRacers} from '../actors/actor.js'
 import {arena} from '../world/arena.js'
 import {Meet,LENGTH,course,safeLane,canStrike,strikePose,leapTime} from './meet.js'
 import {$,icon,coats} from '../ui.js'
-export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{}){
+import {stands} from '../world/stands.js'
+import {watch,noiseAt} from './reactions.js'
+import {silent} from '../audio/sound.js'
+export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{},sound=silent){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.13,106)
  const showAhead=arena(scene,renderer.soft)
+ const people=stands(scene,renderer.soft),witness=watch()
+ let applauded=false
  const subjects=Array.from({length:6},(_,i)=>actor(i,true))
  const pack=packRacers(scene,subjects,renderer.capabilities?.maxVertexUniforms||0)
  let playerTag=document.createElement('div');playerTag.id='you';playerTag.textContent='YOU';$('#hud').append(playerTag)
@@ -70,7 +75,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(cam.view?.enabled)cam.clearViewOffset()
   cam.fov=cam.aspect<.85?62:51;cam.updateProjectionMatrix()
  }
- const home=()=>{if(mode==='ready')return;mode='away';renderer.cancel?.();clearEnd();sheet.hidden=hud.hidden=true;hold={};leave(selected)}
+ const home=()=>{if(mode==='ready')return;mode='away';sound.hush();renderer.cancel?.();clearEnd();sheet.hidden=hud.hidden=true;hold={};leave(selected)}
  function page(kicker,title,copy,label,action,start=false,restart=false){
   sheet.hidden=false;sheet.classList.toggle('start',start)
   sheet.innerHTML='<div class="panel"><div class="eyebrow">'+kicker+'</div><h2>'+title+'</h2><p>'+copy+'</p><button id="begin" class="primary">'+icon('flag')+label+'</button>'+(restart?'<button class="sub" id="again">初めから走る</button>　':'')+'<button id="back" class="sub">出走画面へ</button></div>'
@@ -80,6 +85,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  function reset(){
   renderer.cancel?.();endRequested=false;clearEnd();meter.reset()
   game=new Meet(diagnostic?trial():Math.random);if(diagnostic)game.pilot=pilot
+  sound.hush();witness.reset(game);applauded=false
   message=0;hold={};cue.textContent=caption.textContent='';ring.visible=true
   subjects.forEach((a,i)=>{a.coat((selected+i)%6);a.group.visible=a.group.matrixWorldAutoUpdate=true})
   updateHUD()
@@ -135,7 +141,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  }
  function pause(){
   if(mode!=='run'&&mode!=='count')return
-  previous=mode;mode='paused';note('paused');meter.stop();renderer.cancel?.();hold={};hud.hidden=true
+  previous=mode;mode='paused';note('paused');meter.stop();sound.hush();renderer.cancel?.();hold={};hud.hidden=true
   page('RUATNEC','一時停止',Math.floor(game.me.d)+' m　／　'+metres+'　通過 '+game.me.obs+' / '+total+'<br>上の6マスは各列の通り方です。白枠が選んだ列です。左右を長押しすると続けて移動します。<br>走・門は走り抜け、壁は左右に避けます。ほかは金色の合図でジャンプ。踏み切りから2秒間は最大12％減速します。相手の後ろを追うと少し加速します。'+speedText(),'再開する',()=>{hud.hidden=false;sheet.hidden=true;mode=previous;if(mode==='run')meter.start();renderer.idle?.()},false,true)
  }
  $('#pauseRace').onclick=pause
@@ -148,7 +154,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    if(key!==request||mode!=='finish')return
    pair.setCoat((selected+winner.i)%6);showTime=0
    $('#againFilm').textContent=preview?'もう一度見る':'再会を再生'
-   $('#againFilm').disabled=false;$('#againFilm').onclick=()=>{showTime=0;pair.hide();clearGlow()}
+   $('#againFilm').disabled=false;$('#againFilm').onclick=()=>{showTime=0;applauded=false;pair.hide();clearGlow()}
   }
   if(pair){ready(pair);return}
   arrival??=restore(scene,renderer)
@@ -165,6 +171,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   renderer.cancel?.();renderer.stopPool?.();ring.visible=false
   const me=game.me,rank=game.rank(),winnerId=game.finishers[0].i
   winner=game.finishers[0]
+  sound.finale()
   const t=me.finish.toFixed(2)
   let pb=false
   if(!diagnostic)try{let old=Number(localStorage.getItem('ruatnec.time.slow2.'+LENGTH));if(!old||old>me.finish){localStorage.setItem('ruatnec.time.slow2.'+LENGTH,me.finish);pb=true}}catch{}
@@ -246,12 +253,18 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(mode==='run'){
    for(let k in hold)if((hold[k]-=dt)<=0){act(k);hold[k]=.285}
    game.advance(dt);message-=dt
+   for(const c of witness.read(game,dt)){sound.play(c);people.react(c.k,c.gain)}
+   sound.crowd(noiseAt(game.me.d))
    if(message<=0&&caption.textContent){caption.textContent='';caption.className=''}
    while(game.events.length){let [txt,t]=game.events.shift();caption.className='';caption.textContent=txt;message=t}
    updateHUD()
    if(game.done&&!renderer.pending)endRequested=true
   }
-  if(mode==='finish'&&pair)showTime+=Math.min(.12,dt)
+  if(mode==='finish'&&pair){
+   showTime+=Math.min(.12,dt)
+   // The public answers the change itself, once it can be seen.
+   if(!applauded&&showTime>6.75){applauded=true;sound.play({k:'cheer',gain:.8});people.react('cheer',1)}
+  }
  }
  function resize(aspect){if(cam.view?.enabled)cam.clearViewOffset();cam.aspect=aspect;cam.fov=aspect<.85?62:51;cam.updateProjectionMatrix();if(mode==='finish')updateSpace()}
  const frustum=new T.Frustum(),bounds=new T.Sphere(),clip=new T.Matrix4()
@@ -266,6 +279,8 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    if(!cam.view?.enabled)cam.setViewOffset(w,1000,sidePanel?w*.225:0,top*1000,w,1000)
   }else if(!finish&&cam.view?.enabled)cam.clearViewOffset()
   showAhead(r.d,!ready&&!finish,ready||finish,game.course,game.front)
+  people.show(finish?LENGTH:r.d,!ready,finish)
+  people.live(Math.min(dt,.1),finish?.5:.12+.75*Math.max(0,noiseAt(r.d)-.45),finish||r.d>LENGTH-70)
   ring.position.set(r.x,.029,-r.d)
   if(ready){
    let dist=Math.max(sidePanel?6.2:8.6,(sidePanel?7.55:3.93)/cam.aspect/Math.tan(cam.fov*Math.PI/360))
@@ -347,6 +362,6 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  return {frame,resize,open,pause,
   needsFrame:()=>mode==='run'||mode==='count'||mode==='ready'||(mode==='finish'&&pair&&showTime<11),
   refresh(){if(mode==='run')meter.refresh()},
-  dispose(){mode='closed';request++;cardSize?.disconnect();clearGlow();pair?.hide();renderer.stopPool?.();scene.clear()},
+  dispose(){mode='closed';sound.hush();request++;cardSize?.disconnect();clearGlow();pair?.hide();renderer.stopPool?.();scene.clear()},
   checkpoint(){if(mode==='run')note('run|'+Math.floor(game.me.d)+'|'+(renderer.soft?'cpu':'gl'))},contextLost(){meter.loss++;pause();note('lost')}}
 }

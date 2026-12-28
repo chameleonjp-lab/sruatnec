@@ -15,6 +15,8 @@ const shapes={
  wave:'M2 12h4l3-8 5 16 3-8h5',close:'M5 5l14 14M19 5 5 19',check:'M5 12l5 5L20 7',
  burst:'M12 2l2 6 7-3-3 7 4 4-7 .5L11 22l-1.5-6L2 17l4-6-3-6 6 3z',
  leap:'M3 16c4-13 12-16 17-4m-5-1 5 1 1-5M8 21v-6h8v6',
+ sound:'M4 9.5h4l5-4.5v14l-5-4.5H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11',
+ mute:'M4 9.5h4l5-4.5v14l-5-4.5H4zM16.5 9.5l5 5M21.5 9.5l-5 5',
  left:'M15 4l-8 8 8 8',right:'M9 4l8 8-8 8'
 }
 const solids={play:'M6 4q0-2 2-1l13 8q1 1 0 2L8 21q-2 1-2-1Z',pause:'M5 4h5v16H5zm9 0h5v16h-5z',prev:'M4 5h2v14H4zM19 5 8 12l11 7Z',next:'M18 5h2v14h-2zM5 5l11 7-11 7Z'}
