@@ -4,13 +4,31 @@ import {coats} from '../ui.js'
 import {solveLeg} from './motion.js'
 const bodies=new Map(),loads=new Map()
 const active=new AbortController()
-let raceIndex
+let raceIndex,farIndex=[]
+// Coarser triangle lists over the same vertices, made by tools/far.py:
+// [number of indices, largest departure from the full shape in metres].
+export const far=[[76728,.002],[35100,.004]]
+// Pick a list whose departure stays under half a pixel. `scale` is the number
+// of pixels that one metre covers one metre away. A runner keeps its list a
+// little longer, so that it does not flicker between two at the border.
+export function coarseness(depth,scale,before=0){
+ let level=0
+ for(let i=0;i<far.length;i++)if(depth>0&&far[i][1]*scale/depth<(before>i?.53:.5))level=i+1
+ return level
+}
+const binary=(url,length)=>fetch(url.href,{signal:active.signal}).then(res=>res.ok?res.arrayBuffer():null)
+ .then(buffer=>buffer&&buffer.byteLength===length&&!active.signal.aborted?buffer:null).catch(()=>null)
 export function loadDrawOrder(){
  // Optional precomputed permutation, validated against all 73,484 faces in
  // tools/render-check.mjs. Do not hold up the editor or a slow connection.
- return fetch(new URL('../../assets/models/race-order.bin',import.meta.url).href,{signal:active.signal}).then(res=>res.ok?res.arrayBuffer():null).then(buffer=>{
-  if(buffer&&buffer.byteLength===440904&&!active.signal.aborted)raceIndex=new T.BufferAttribute(new Uint16Array(buffer),1)
- }).catch(()=>{})
+ // Without either file every runner is simply drawn in full.
+ return Promise.all([
+  binary(new URL('../../assets/models/race-order.bin',import.meta.url),440904).then(buffer=>{if(buffer)raceIndex=new T.BufferAttribute(new Uint16Array(buffer),1)}),
+  binary(new URL('../../assets/models/race-far.bin',import.meta.url),2*far.reduce((n,f)=>n+f[0],0)).then(buffer=>{
+   let from=0
+   if(buffer)farIndex=far.map(([n])=>new T.BufferAttribute(new Uint16Array(buffer,2*from,(from+=n,n)),1))
+  })
+ ])
 }
 export function releaseActors(){
  active.abort()
@@ -19,7 +37,7 @@ export function releaseActors(){
   original.geometry.dispose()
   original.material.map.dispose()
  }
- loads.clear();bodies.clear();raceIndex=null
+ loads.clear();bodies.clear();raceIndex=null;farIndex=[]
 }
 async function decode(type){
  const res=await fetch(new URL('../../assets/models/'+type+'.glb',import.meta.url).href,{signal:active.signal})
@@ -277,8 +295,10 @@ export function platform(){
  return group
 }
 
-// Submit all visible full-resolution skins in one draw when the vertex stage
-// can hold their 150 joint matrices. Each instance retains its own pose and dye.
+// Submit all visible skins of one level of detail in one draw when the vertex
+// stage can hold their 150 joint matrices. Each instance retains its own pose
+// and dye. sync(grade) draws subject j with triangle list grade(j); 0, or no
+// function at all, is the full shape.
 export function packRacers(scene,subjects,maxUniforms){
  const total=subjects.length,n=subjects[0].mesh.skeleton.bones.length
  const capacity=Math.min(total,Math.floor((maxUniforms-64)/(3*n+2)))
@@ -286,18 +306,18 @@ export function packRacers(scene,subjects,maxUniforms){
   for(const a of subjects)scene.add(a.group)
   return ()=>{}
  }
- const sample=subjects[0].mesh,batches=[]
- let geometry=sample.geometry
- if(raceIndex&&raceIndex.count===geometry.index.count){
-  const sorted=new T.BufferGeometry()
-  for(const k in geometry.attributes)sorted.setAttribute(k,geometry.attributes[k])
-  sorted.setIndex(raceIndex)
-  geometry=sorted
+ const sample=subjects[0].mesh,full=sample.geometry
+ const listed=index=>{
+  const g=new T.BufferGeometry()
+  for(const k in full.attributes)g.setAttribute(k,full.attributes[k])
+  g.setIndex(index)
+  return g
  }
+ const shapes=[raceIndex&&raceIndex.count===full.index.count?listed(raceIndex):full,...farIndex.map(listed)]
  // Skeleton transforms are affine. Send three exact rows and omit the
- // invariant [0,0,0,1]. No half-float quantisation, influence limit or LOD.
+ // invariant [0,0,0,1]. No half-float quantisation or influence limit.
  // The matrices contain world position already, including the runner's turn.
- for(let start=0;start<total;start+=capacity){
+ const levels=shapes.map(geometry=>{const batches=[];for(let start=0;start<total;start+=capacity){
   const size=Math.min(capacity,total-start)
   const palette=new Float32Array(size*n*12),dye=new Float32Array(size*4),belt=new Float32Array(size*3)
   const mat=surface(sample.skeleton,sample.material.map),base=mat.onBeforeCompile
@@ -326,7 +346,7 @@ export function packRacers(scene,subjects,maxUniforms){
   const batch=new T.InstancedMesh(geometry,mat,size)
   batch.frustumCulled=false;scene.add(batch)
   batches.push({batch,palette,dye,belt})
- }
+ }return batches})
  const quad=new T.PlaneGeometry(1,1),alpha=new T.InstancedBufferAttribute(new Float32Array(total*3),1)
  quad.setAttribute('strength',alpha)
  const m=new T.MeshBasicMaterial({map:subjects[0].soft.material.map,transparent:true,depthWrite:false})
@@ -343,13 +363,15 @@ export function packRacers(scene,subjects,maxUniforms){
  }
  const tmp=new T.Vector3()
  const sources=subjects.map(a=>a.mesh.skeleton.boneMatrices.subarray(0,n*16))
- return function sync(){
-  let count=0
+ const used=levels.map(()=>0)
+ return function sync(grade){
+  let count=0;used.fill(0)
   for(let j=0;j<total;j++){
    let a=subjects[j]
    if(!a.group.visible)continue
    a.group.updateMatrixWorld(true);a.mesh.skeleton.update()
-   const {palette,dye,belt}=batches[Math.floor(count/capacity)],local=count%capacity,src=sources[j]
+   const level=grade?Math.min(levels.length-1,grade(j)):0,slot=used[level]++
+   const {palette,dye,belt}=levels[level][Math.floor(slot/capacity)],local=slot%capacity,src=sources[j]
    for(let k=0,r=local*n*12;k<n*16;k+=16){
     for(let c=0;c<3;c++){
      palette[r++]=src[k+c];palette[r++]=src[k+4+c];palette[r++]=src[k+8+c];palette[r++]=src[k+12+c]
@@ -360,8 +382,8 @@ export function packRacers(scene,subjects,maxUniforms){
    stamp(a.soft,count*3,1.14,.74);stamp(a.feet[0][0],count*3+1,.265,.41);stamp(a.feet[1][0],count*3+2,.265,.41)
    count++
   }
-  for(let i=0;i<batches.length;i++){
-   const b=batches[i].batch;b.count=Math.max(0,Math.min(capacity,count-i*capacity))
+  for(let l=0;l<levels.length;l++)for(let i=0;i<levels[l].length;i++){
+   const b=levels[l][i].batch;b.count=Math.max(0,Math.min(capacity,used[l]-i*capacity))
    b.visible=b.count>0
   }
   shadows.count=count*3;shadows.visible=count>0

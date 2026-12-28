@@ -214,17 +214,6 @@ for(let k=0;k<2;k++){ // Take-off: air driven through loose nostrils.
  for(const [f,g] of [[611,.3],[1043,.2],[1571,.1]])for(let i=0;i<x.length;i++)x[i]+=g*sin(2*PI*f*i/RATE)*exp(-i/RATE/.07)*min(1,i/20)
  save('clunk',x,.8)
 }
-{ // A light that is born, wavers and goes out: glass partials sliding down.
- reseed(3121);const x=make(2.5);const parts=[1,1.5,2.02,2.99,4.1].map((r,i)=>({r,g:1/(1+i*.8),p:0}))
- for(let i=0;i<x.length;i++){
-  const t=i/RATE,up=min(1,t/.9),down=max(0,(t-1.15)/1.35),f=523*(1+.02*sin(t*31)*down)*(1-.42*down*down)
-  const e=up*up*(down?exp(-down*3.6)*(.55+.45*sin(t*(38-16*down))):1)
-  let s=0;for(const q of parts){q.p+=2*PI*f*q.r/RATE;s+=q.g*sin(q.p)}
-  x[i]=s*e
- }
- add(x,shape(band(hiss(x.length),3600,.7),t=>t<1.1?0:.5*exp(-(t-1.1)/.4)),.7)
- save('fizzle',x,.7)
-}
 { // Alone. One long call that rises, breaks and sinks, and nobody answers.
  reseed(3137);const x=horse(2.7,{low:path([0,170],[.22,300],[.6,215],[1,84]),high:path([0,760],[.2,1390],[.34,1310],[.62,900],[1,430]),folds:1.25,whistle:.6,breath:.32,
   rate:path([0,4],[.35,7],[1,5.2]),depth:path([0,0],[.28,.12],[.6,.55],[1,.9]),bend:.06,rough:.075,env:u=>min(1,u/.08)*(1-u)**.8})

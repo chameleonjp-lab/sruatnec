@@ -33,7 +33,6 @@ const files={
  hooray:new URL('../../assets/sounds/hooray.mp3',import.meta.url).href,
  laugh:new URL('../../assets/sounds/laugh.mp3',import.meta.url).href,
  hush:new URL('../../assets/sounds/hush.mp3',import.meta.url).href,
- fizzle:new URL('../../assets/sounds/fizzle.wav',import.meta.url).href,
  pant:new URL('../../assets/sounds/pant.wav',import.meta.url).href,
  lament:new URL('../../assets/sounds/lament.wav',import.meta.url).href,
  sob:new URL('../../assets/sounds/sob.wav',import.meta.url).href,
@@ -64,23 +63,26 @@ const files={
 // Level of each kind in the mix, and which bus carries it.
 const mix={step:[.42,'body'],land:[.55,'body'],splash:[.42,'body'],swing:[.5,'body'],butt:[1,'body'],shove:[.95,'body'],fall:[.72,'body'],
  snort:[.3,'body'],squeal:[.42,'body'],grunt:[.6,'body'],yelp:[.42,'body'],nicker:[.55,'body'],neigh:[.46,'body'],lament:[.6,'body'],pant:[.6,'body'],
- crunch:[.62,'body'],kick:[.62,'body'],gear:[.34,'body'],clunk:[.5,'body'],fizzle:[.5,'body'],sob:[.42,'body'],lyre:[.5,'body'],drum:[.6,'body'],magic:[.5,'body'],
+ crunch:[.62,'body'],kick:[.62,'body'],gear:[.34,'body'],clunk:[.5,'body'],sob:[.42,'body'],lyre:[.5,'body'],drum:[.6,'body'],magic:[.5,'body'],
  cheer:[.72,'stand'],hooray:[.85,'stand'],groan:[.72,'stand'],laugh:[.75,'stand'],huh:[.6,'stand'],hush:[.6,'stand']}
 for(const k of ['king2','king3','king6','rule','promise','why','home','free'])mix[k]=[.95,'voice']
 for(let i=1;i<12;i++)mix['tale'+i]=[1,'voice']
 // Takes that alternate, so that no two in a row are the same recording.
 const takes={step:4,snort:2}
 // Scenes with sounds of their own, fetched when the scene comes near.
-const scenes={end:['hooray','laugh','hush','fizzle','pant','lament','sob','king2','king3','king6','rule','promise','why','home','free','victory','dirge'],tale:['tale1','tale2','tale3','tale4','tale5','tale6','tale7','tale8','tale9','tale10','tale11','lyre','drum']}
+const scenes={end:['hooray','laugh','hush','pant','lament','sob','king2','king3','king6','rule','promise','why','home','free','victory','dirge'],tale:['tale1','tale2','tale3','tale4','tale5','tale6','tale7','tale8','tale9','tale10','tale11','lyre','drum']}
 const late=new Set(Object.values(scenes).flat())
 // Music: seconds until it repeats, 0 for once. The files carry a quarter of a
 // second more at both ends, so the seam lies inside whatever a decoder trims.
 const loops={song:42.048,race:30.688,victory:0,dirge:0},EDGE=.25
 const VOICES=20,KEY='ruatnec.sound'
-export const silent={prepare(){},forget(){},ready:()=>true,play(){},crowd(){},music(){},pace(){},finale(){},hush(){}}
-export function createSound({make=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),get=url=>fetch(url).then(r=>{if(!r.ok)throw Error('Sound '+r.status);return r.arrayBuffer()})}={}){
+export const silent={refresh(){},renew(){},lost:false,muted:false,prepare(){},forget(){},ready:()=>true,play(){},crowd(){},music(){},pace(){},finale(){},hush(){}}
+export function createSound({make=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),get=url=>fetch(url).then(r=>{if(!r.ok)throw Error('Sound '+r.status);return r.arrayBuffer()}),now=()=>performance.now(),changed=()=>{}}={}){
  const raw={},buffers={},live=new Set(),wanted=new Set()
  let ctx=null,master,bus,tune=null,wish=null,loop=null,level=0,turn=0,sent=0,muted=false,closed=false,broken=false
+ // lost: nothing is heard although it should be. worn: this device was cut off
+ // before, so the next race gets a new one. asleep: the page is hidden.
+ let lost=false,worn=false,asleep=false,checked=0,clockWas=0
  try{muted=localStorage.getItem(KEY)==='0'}catch{}
  // Bytes may arrive before the first tap, the context may not exist yet.
  function preload(){for(const k in files)if(wanted.has(k)||!late.has(k))raw[k]??=get(files[k]).catch(()=>{delete raw[k];return null})}
@@ -95,7 +97,9 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
   }))
  }
  function build(){
-  ctx=make()
+  const made=ctx=make()
+  made.onstatechange=()=>{if(made!==ctx)return;if(made.state==='running'){watch();strike()}else worn=true}
+  watch()
   master=ctx.createGain();master.gain.value=muted?0:.85
   const limit=ctx.createDynamicsCompressor()
   limit.threshold.value=-9;limit.knee.value=8;limit.ratio.value=9;limit.attack.value=.003;limit.release.value=.16
@@ -108,6 +112,7 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
  // context that the browser refused, suspended or interrupted.
  function unlock(){
   if(closed||broken||muted)return Promise.resolve(false)
+  if(lost)return refresh()
   try{
    if(!ctx)build()
    const loading=decode()
@@ -115,6 +120,39 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
    go?.then?.(strike,()=>{});strike()
    return Promise.all([loading,go]).then(()=>ctx?.state==='running',()=>false)
   }catch{broken=!ctx;return Promise.resolve(false)}
+ }
+ // Phones cut the sound off for a call, an alarm or another app. Some come back
+ // silent although they report "running", with a clock that stands still.
+ const report=value=>{if(lost!==value){lost=value;changed()}}
+ function watch(){checked=now();clockWas=ctx?ctx.currentTime:0}
+ // Once a second while the page is visible. The first remedy needs no tap.
+ function check(){
+  if(!ctx||muted||closed||asleep||ctx.startRendering)return report(false)
+  if(now()-checked<700)return
+  const alive=ctx.state==='running'&&ctx.currentTime!==clockWas,target=ctx
+  watch()
+  if(alive)return report(false)
+  worn=true
+  if(!lost){
+   const again=()=>{if(target===ctx&&!asleep&&!muted)return target.resume?.()}
+   try{(ctx.state==='running'?Promise.resolve(ctx.suspend?.()).then(again):Promise.resolve(again())).catch(()=>{})}catch{}
+  }
+  report(true)
+ }
+ // Inside a tap: a new device in place of the old one. The decoded sounds stay,
+ // and the music goes on where it was.
+ function refresh(){
+  if(closed||muted)return Promise.resolve(false)
+  const old=ctx
+  if(old){
+   if(tune&&wish?.name===tune.name){const long=loops[tune.name],at=tune.at+(old.currentTime-tune.since)*tune.rate;wish.at=long?at%long:at}
+   for(const v of live){v.src.onended=null;try{v.src.stop()}catch{}}
+   try{tune?.src.stop()}catch{}
+   live.clear();tune=loop=null;sent=0;ctx=null
+   try{old.onstatechange=null;old.close?.()?.catch?.(()=>{})}catch{}
+  }
+  broken=worn=false;report(false)
+  return unlock()
  }
  function prepare(scene='end'){for(const k of scenes[scene])wanted.add(k);if(closed||muted)return Promise.resolve();if(ctx)return decode();preload();return Promise.resolve()}
  // The words of the story are long. Give their memory back once it is told.
@@ -220,14 +258,18 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
   muted=!!value
   try{localStorage.setItem(KEY,muted?'0':'1')}catch{}
   if(master){const now=ctx.currentTime;master.gain.cancelScheduledValues(now);master.gain.setTargetAtTime(muted?0:.85,now,.015)}
-  if(muted){hush(true)}else return unlock()
+  // Switching it on again is also the way out of a silence nobody can detect.
+  if(muted){hush(true);report(false)}else return ctx||broken?refresh():unlock()
   return Promise.resolve(false)
  }
- function sleep(){hush(true);if(ctx?.state==='running')ctx.suspend?.()?.catch?.(()=>{})}
- function wake(){if(ctx&&!muted&&!closed&&ctx.state!=='running'&&ctx.state!=='closed')ctx.resume?.()?.then?.(strike,()=>{});else strike()}
+ function sleep(){asleep=true;hush(true);if(ctx?.state==='running')ctx.suspend?.()?.catch?.(()=>{})}
+ function wake(){asleep=false;watch();if(ctx&&!muted&&!closed&&ctx.state!=='running'&&ctx.state!=='closed')ctx.resume?.()?.then?.(strike,()=>{});else strike()}
  function dispose(){if(closed)return;hush(true);wish=null;closed=true;const old=ctx;ctx=null;old?.close?.()?.catch?.(()=>{})}
- return {preload,prepare,forget,unlock,play,crowd,music,pace,finale,
+ return {preload,prepare,forget,unlock,check,refresh,
+  // Before a race: a device that was cut off once is not trusted again.
+  renew(){return worn&&ctx?refresh():unlock()},
+  play,crowd,music,pace,finale,
   // Whether waiting for a file can still make sense, and is over.
   ready:k=>!audible()||!!buffers[k],hush,setMuted,sleep,wake,dispose,
-  get muted(){return muted},get state(){return ctx?ctx.state:'none'},get voices(){return live.size},get level(){return level},get tune(){return tune?.name??''},get loaded(){return Object.keys(buffers).length}}
+  get muted(){return muted},get lost(){return lost},get state(){return ctx?ctx.state:'none'},get voices(){return live.size},get level(){return level},get tune(){return tune?.name??''},get loaded(){return Object.keys(buffers).length}}
 }

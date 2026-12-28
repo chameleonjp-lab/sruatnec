@@ -4,7 +4,7 @@ import {silent} from '../audio/sound.js'
 // nothing behind. A tap turns the vase, the skip key is there at all times.
 const KEY='ruatnec.tale',TURN=.6,FLIGHT=1.15
 // These two follow on in the same place: light, then a glance to the side.
-const joined=new Set([6,7])
+const joined=new Set([6,7,9])
 const cues=score.map(list=>[...list].sort((a,b)=>a[0]-b[0]))
 export function createTale({host=document.querySelector('#track'),sound=silent,closed=()=>{}}={}){
  let root,canvas,g,said,dots,go,skip,active=false,raf=0,before=0,scene=-1,t=0,slide=1,from=-1,flight=-1,clock=0,shown='',ratio=2,slow=0,seen=false,gone=0,played=0,waited=0

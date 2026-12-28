@@ -12,6 +12,7 @@
   "I": 25,
   "Q": 33,
   "W": 39,
+  "Y": 41,
   "a": 43,
   "b": 44,
   "d": 46,
@@ -88,14 +89,18 @@
   },
   "tale3": {
    "voice": "bm_george",
-   "text": "The wizard searched the whole world. There were none. “Then, Your Majesty... we shall make one.”",
+   "text": "The king told his wizard to find one. He searched everywhere. There were none. “Then I will make one... from people, and horses.”",
    "say": [
     [
-     "ðə wˈɪzəd sˈɜːʧt ðə hˈQl wˈɜːld. ðɛːwˌɜː nˈɒn.",
-     0.6
+     "ðə kˈɪŋ tˈQld hɪz wˈɪzəd tə fˈInd wˌɒn.",
+     0.4
     ],
     [
-     "“ðˈɛn, jɔː mˈaʤɪsti… wiː ʃˌal mˈAk wˌɒn.”",
+     "hiː sˈɜːʧt ˈɛvɹɪwˌɛː. ðɛːwˌɜː nˈɒn.",
+     0.55
+    ],
+    [
+     "“ðˈɛn I wɪl mˈAk wˌɒn… fɹɒm pˈiːpəl, and hˈɔːsɪz.”",
      0
     ]
    ],
@@ -103,18 +108,18 @@
   },
   "tale4": {
    "voice": "bm_george",
-   "text": "So a notice went up. “Come and work for the king! Three meals a day!” People came from all over the land.",
+   "text": "The king had plenty of horses. Now he needed people. So a notice went up. “Come and work for the king!” It did not say what the work was.",
    "say": [
     [
-     "sˌQ ə nˈQtɪs wɛnt ˈʌp.",
-     0.45
-    ],
-    [
-     "“kˈʌm and wˈɜːk fə ðə kˈɪŋ! θɹˈiː mˈiːlz ə dˈA!”",
+     "ðə kˈɪŋ had plˈɛnti ɒv hˈɔːsɪz. nˈW hiː nˈiːdɪd pˈiːpəl.",
      0.5
     ],
     [
-     "pˈiːpəl kˈAm fɹɒm ˈɔːl ˌQvə ðə lˈand.",
+     "sˌQ ə nˈQtɪs wɛnt ˈʌp. “kˈʌm and wˈɜːk fə ðə kˈɪŋ!”",
+     0.5
+    ],
+    [
+     "ɪt dɪdnˌɒt sˈA wɒt ðə wˈɜːk wɒz.",
      0
     ]
    ],
@@ -122,14 +127,18 @@
   },
   "tale5": {
    "voice": "bm_george",
-   "text": "There were many tests. Only six people passed. They were so happy, nobody asked what the job was.",
+   "text": "Many people came, and took the tests. Only six passed. They were overjoyed. “We can work for the king!”",
    "say": [
     [
-     "ðɛːwˌɜː mˈɛni tˈɛsts. ˈQnli sˈɪks pˈiːpəl pˈast.",
-     0.5
+     "mˈɛni pˈiːpəl kˈAm, and tˈʊk ðə tˈɛsts.",
+     0.4
     ],
     [
-     "ðA wɜː sˌQ hˈapi, nˈQbɒdi ˈaskt wɒt ðə ʤˈɒb wɒz.",
+     "ˈQnli sˈɪks pˈast. ðA wɜːɹ ˌQvəʤˈYd.",
+     0.4
+    ],
+    [
+     "“wiː kan wˈɜːk fə ðə kˈɪŋ!”",
      0
     ]
    ],
@@ -137,14 +146,18 @@
   },
   "tale6": {
    "voice": "bm_george",
-   "text": "On the first day, six horses were waiting. “Hold still,” said the wizard. “Half of this... and half of that.”",
+   "text": "On their first day, six horses were waiting. “Your work,” said the wizard, “is to become centaurs.”",
    "say": [
     [
-     "ɒnðə fˈɜːst dˈA, sˈɪks hˈɔːsɪz wɜː wˈAtɪŋ.",
+     "ˌɒn ðɛː fˈɜːst dˈA, sˈɪks hˈɔːsɪz wɜː wˈAtɪŋ.",
      0.5
     ],
     [
-     "“hˈQld stˈɪl,” sˈɛd ðə wˈɪzəd. “hˈɑːf ɒv ðˈɪs… and hˈɑːf ɒv ðˈat.”",
+     "“jɔː wˈɜːk,” sˈɛd ðə wˈɪzəd,",
+     0.25
+    ],
+    [
+     "“ɪz tə bɪkˌʌm sˈɛntɔːz.”",
      0
     ]
    ],
@@ -152,14 +165,18 @@
   },
   "tale7": {
    "voice": "bm_george",
-   "text": "And there it stood. A real, living centaur! The crowd went wild!",
+   "text": "The top half of a man, on the body of a horse. A real centaur! “Wonderful!” cried the king. “This is what I wanted to see!”",
    "say": [
     [
-     "and ðɛːɹ ɪt stˈʊd. ə ɹˈiəl, lˈɪvɪŋ sˈɛntɔː!",
-     0.45
+     "ðə tˈɒp hˈɑːf əvə mˈan, ɒnðə bˈɒdi əvə hˈɔːs.",
+     0.4
     ],
     [
-     "ðə kɹˈWd wɛnt wˈIld!",
+     "ə ɹˈiəl sˈɛntɔː!",
+     0.4
+    ],
+    [
+     "“wˈʌndəfəl!” kɹˈId ðə kˈɪŋ. “ðɪs ɪz wɒt I wˈɒntɪd tə sˈiː!”",
      0
     ]
    ],
@@ -167,18 +184,18 @@
   },
   "tale8": {
    "voice": "bm_george",
-   "text": "But two halves were left over. Nobody knew what to call it. So they simply turned the name around.",
+   "text": "But the other halves had joined together, too. The head of a horse, on the legs of a man. A creature that no one had ever seen.",
    "say": [
     [
-     "bˌʌt tˈuː hˈɑːvz wɜː lˈɛft ˈQvə.",
+     "bˌʌt ðɪ ˈʌðə hˈɑːvz had ʤˈYnd təɡˈɛðə, tˈuː.",
      0.5
     ],
     [
-     "nˈQbɒdi njˈuː wɒt tə kˈɔːl ɪt.",
-     0.4
+     "ðə hˈɛd əvə hˈɔːs, ɒnðə lˈɛɡz əvə mˈan.",
+     0.5
     ],
     [
-     "sˌQ ðA sˈɪmpli tˈɜːnd ðə nˈAm əɹˈWnd.",
+     "ə kɹˈiːʧə ðat nˈQwˈɒn had ˈɛvə sˈiːn.",
      0
     ]
    ],
@@ -186,14 +203,18 @@
   },
   "tale9": {
    "voice": "bm_george",
-   "text": "The centaurs were invited to every feast. The others ate hay, out in the rain.",
+   "text": "“Please! Turn us back!” But then, there would be no more centaurs. The king did not like that at all.",
    "say": [
     [
-     "ðə sˈɛntɔːz wɜːɹ ɪnvˈItɪd tʊ ˈɛvɹɪ fˈiːst.",
-     0.55
+     "“plˈiːz! tˈɜːn ˌʌs bˈak!”",
+     0.5
     ],
     [
-     "ðɪ ˈʌðəz ˈAt hˈA, ˈWt ɪn ðə ɹˈAn.",
+     "bˌʌt ðˈɛn, ðɛː wʊd biː nˈQmˌɔː sˈɛntɔːz.",
+     0.4
+    ],
+    [
+     "ðə kˈɪŋ dɪdnˌɒt lˈIk ðat at ˈɔːl.",
      0
     ]
    ],
@@ -201,14 +222,18 @@
   },
   "tale10": {
    "voice": "bm_george",
-   "text": "“Please! Make us whole again!” The king slapped his knee. “I know! Let them race!”",
+   "text": "Then, the king had an idea. “Let them race!” “It will be a fine show for my people!”",
    "say": [
     [
-     "“plˈiːz! mˌAk ˌʌs hˈQl əɡˈɛn!”",
+     "ðˈɛn, ðə kˈɪŋ had ən Idˈiə.",
      0.5
     ],
     [
-     "ðə kˈɪŋ slˈapt hɪz nˈiː. “I nˈQ! lˈɛt ðˌɛm ɹˈAs!”",
+     "“lˈɛt ðˌɛm ɹˈAs!”",
+     0.4
+    ],
+    [
+     "“ɪt wɪl biː ə fˈIn ʃˈQ fɔː mI pˈiːpəl!”",
      0
     ]
    ],
@@ -216,14 +241,14 @@
   },
   "tale11": {
    "voice": "bm_george",
-   "text": "“Come first, and you shall be yourself again.” “Come second... and you run again.” And so, the race begins.",
+   "text": "“Come first, and I will turn you back.” “The rest of you will race again.” And so, the race begins.",
    "say": [
     [
-     "“kˈʌm fˈɜːst, and juː ʃˌal biː jɔːsˈɛlf əɡˈɛn.”",
+     "“kˈʌm fˈɜːst, and I wɪl tˈɜːn juː bˈak.”",
      0.45
     ],
     [
-     "“kˈʌm sˈɛkənd… and juː ɹˈʌn əɡˈɛn.”",
+     "“ðə ɹˈɛst ɒv juː wɪl ɹˈAs əɡˈɛn.”",
      0.45
     ],
     [
@@ -235,60 +260,64 @@
   },
   "king2": {
    "voice": "bm_daniel",
-   "text": "So close! What a shame.",
+   "text": "Second place. So close.",
    "speed": 0.88,
    "hall": 0.14,
    "say": [
     [
-     "sˌQ klˈQs! wˌɒt ə ʃˈAm.",
+     "sˈɛkənd plˈAs. sˌQ klˈQs.",
      0
     ]
    ]
   },
   "king3": {
    "voice": "bm_daniel",
-   "text": "Not bad. You amused me.",
+   "text": "You did not come first. But you ran well.",
    "speed": 0.86,
    "hall": 0.14,
    "say": [
     [
-     "nˌɒt bˈad. juː əmjˈuːzd mˌiː.",
+     "juː dɪdnˌɒt kˈʌm fˈɜːst. bˌʌt juː ɹˈan wˈɛl.",
      0
     ]
    ]
   },
   "king6": {
    "voice": "bm_daniel",
-   "text": "Ha ha ha! Even your falls were fun.",
+   "text": "Last place. You must run faster.",
    "speed": 0.88,
    "hall": 0.14,
    "say": [
     [
-     "hˈɑː hˈɑː hˈɑː! ˈiːvən jɔː fˈɔːlz wɜː fˈʌn.",
+     "lˈast plˈAs. juː mˈʌst ɹˈʌn fˈastə.",
      0
     ]
    ]
   },
   "rule": {
    "voice": "bm_daniel",
-   "text": "But I promised... only the first.",
+   "text": "I only turn back the winner. You must race again.",
    "speed": 0.84,
    "hall": 0.14,
    "say": [
     [
-     "bˌʌt I pɹˈɒmɪst… ˈQnli ðə fˈɜːst.",
+     "I ˈQnli tˈɜːn bˈak ðə wˈɪnə.",
+     0.3
+    ],
+    [
+     "juː mˈʌst ɹˈAs əɡˈɛn.",
      0
     ]
    ]
   },
   "promise": {
    "voice": "bm_daniel",
-   "text": "A promise is a promise. Make them whole!",
+   "text": "Well done! I will turn you back, as I promised.",
    "speed": 0.86,
    "hall": 0.14,
    "say": [
     [
-     "ə pɹˈɒmɪs ɪz ə pɹˈɒmɪs. mˌAk ðˌɛm hˈQl!",
+     "wˈɛl dˈʌn! I wɪl tˈɜːn juː bˈak, az I pɹˈɒmɪst.",
      0
     ]
    ]
@@ -319,12 +348,12 @@
   },
   "free": {
    "voice": "am_adam",
-   "text": "I'm free! We're free!",
+   "text": "We're back! We are ourselves again!",
    "speed": 0.92,
    "hall": 0.14,
    "say": [
     [
-     "Im fɹˈiː! wɪə fɹˈiː!",
+     "wiə bˈak! wiː ɑːɹ Wəsˈɛlvz əɡˈɛn!",
      0
     ]
    ]

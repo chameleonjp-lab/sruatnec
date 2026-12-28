@@ -4,7 +4,7 @@ import {restore,champion,ceremonyCamera,change,magic,captionAt,joy} from '../act
 import {pilot,trial,Meter} from './diagnostic.js'
 import {CUE,offset,jumpTiles} from '../world/circuit.js'
 import {warmups} from '../actors/motion.js'
-import {actor,packRacers} from '../actors/actor.js'
+import {actor,coarseness,packRacers} from '../actors/actor.js'
 import {arena} from '../world/arena.js'
 import {Meet,LENGTH,course,canStrike,strikePose,leapTime} from './meet.js'
 import {$,icon,coats} from '../ui.js'
@@ -86,9 +86,10 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  const home=()=>{if(mode==='ready')return;mode='away';sound.hush();renderer.cancel?.();clearEnd();sheet.hidden=hud.hidden=true;hold={};leave(selected)}
  function page(kicker,title,copy,label,action,start=false,restart=false){
   sheet.hidden=false;sheet.classList.toggle('start',start)
-  sheet.innerHTML='<div class="panel"><div class="eyebrow">'+kicker+'</div><h2>'+title+'</h2><p>'+copy+'</p><button id="begin" class="primary">'+icon('flag')+label+'</button>'+(restart?'<button class="sub" id="again">初めから走る</button>　':'')+'<button id="back" class="sub">出走画面へ</button></div>'
+  sheet.innerHTML='<div class="panel"><div class="eyebrow">'+kicker+'</div><h2>'+title+'</h2><p>'+copy+'</p><button id="begin" class="primary">'+icon('flag')+label+'</button>'+(restart?'<button class="sub" id="again">初めから走る</button>　'+(sound.muted?'':'<button class="sub" id="revive">音を入れ直す</button>　'):'')+'<button id="back" class="sub">出走画面へ</button></div>'
   $('#begin').onclick=action;$('#back').onclick=home
   if(restart)$('#again').onclick=startRace
+  if(restart&&!sound.muted)$('#revive').onclick=()=>sound.refresh().then(heard=>{if(heard&&mode==='paused')sound.play({k:'nicker'})})
  }
  function reset(){
   renderer.cancel?.();endRequested=false;clearEnd();meter.reset()
@@ -142,7 +143,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  function startRace(auto=false){
   preview=false;note('count');diagnostic=auto===true
   const fresh=mode==='ready'
-  sound.music(null,0,.4);sound.music('race',.5,.6);sound.pace(1)
+  sound.renew();sound.music(null,0,.4);sound.music('race',.5,.6);sound.pace(1)
   phases.forEach((_,j)=>phases[j]=fresh?(clock/warmups[j][2]+j*.156)%1:0)
   reset();mode='count';sheet.hidden=true;hud.hidden=false;renderer.warm?.(subjects[0].mesh);countdown=3.0;caption.className='counting';caption.textContent='3'
   $('#gameButtons').style.opacity=diagnostic?'.25':'.68'
@@ -291,6 +292,13 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  }
  function resize(aspect){if(cam.view?.enabled)cam.clearViewOffset();cam.aspect=aspect;cam.fov=aspect<.85?62:51;cam.updateProjectionMatrix();if(mode==='finish')updateSpace()}
  const frustum=new T.Frustum(),bounds=new T.Sphere(),clip=new T.Matrix4()
+ let lens=1
+ const grades=new Uint8Array(6),grade=j=>{
+  if(!j)return 0
+  // Depth of the nearest part of the body, arms and stride included.
+  const depth=-point.copy(subjects[j].group.position).setY(1.1).applyMatrix4(cam.matrixWorldInverse).z-.7
+  return grades[j]=coarseness(depth,lens,grades[j])
+ }
  function draw(dt){
   let r=game.me,ready=mode==='ready',finish=mode==='finish',portrait=cam.aspect<.86
   let cd=mode==='count'
@@ -407,7 +415,9 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    el.style.transform='translate('+((point.x*.5+.5)*100)+'vw,'+((.5-point.y*.5)*100)+'dvh) translate(-50%,-50%) scale('+((e.strong?1.26:.78)*(.6+Math.sin(Math.PI*u)*.7))+') rotate('+(u*51)+'deg)'
    el.style.opacity=String(1-u*u)
   }
-  pack();renderer.render(scene,cam);if(!renderer.soft)completed()
+  // Your own runner, the line-up and the ceremony always keep the full shape.
+  if(!ready&&!finish)lens=cam.projectionMatrix.elements[5]*(renderer.domElement?.height||0)/2
+  pack(ready||finish?null:grade);renderer.render(scene,cam);if(!renderer.soft)completed()
  }
  function frame(dt){
   if(mode==='paused'||mode==='away'||mode==='closed')return

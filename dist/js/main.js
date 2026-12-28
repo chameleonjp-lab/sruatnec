@@ -8,16 +8,20 @@ import {createSound} from './audio/sound.js'
 import {createTale} from './story/tale.js'
 import {guardBack,guardTouch} from './touch.js'
 applyIcons()
-const sound=createSound(),toggle=$('#sound')
+const sound=createSound({changed:()=>paintSound()}),toggle=$('#sound')
 function paintSound(){
  toggle.innerHTML=icon(sound.muted?'mute':'sound')
- toggle.setAttribute('aria-pressed',String(!sound.muted));toggle.title=sound.muted?'音を出す':'音を消す'
+ toggle.setAttribute('aria-pressed',String(!sound.muted));toggle.title=sound.lost?'音を戻す':sound.muted?'音を出す':'音を消す'
+ toggle.classList.toggle('lost',sound.lost)
 }
 paintSound()
-toggle.onclick=()=>{sound.setMuted(!sound.muted);paintSound()}
+// A key that has gone silent by itself brings the sound back with one tap.
+toggle.onclick=()=>{if(sound.lost)sound.refresh();else sound.setMuted(!sound.muted);paintSound()}
+setInterval(()=>{if(!document.hidden)sound.check()},1000)
 // Browsers only start sound inside a tap or a key press. Sound is optional,
-// so a refusal is left alone until the next one.
-for(const type of ['click','keydown'])window.addEventListener(type,()=>{if(!document.hidden)sound.unlock()},true)
+// so a refusal is left alone until the next one. The driving buttons send no
+// click on a phone: the end of the touch has to count as well.
+for(const type of ['click','keydown','pointerup','touchend'])window.addEventListener(type,e=>{if(!document.hidden&&!toggle.contains(e.target))sound.unlock()},{capture:true,passive:true})
 guardTouch(document,window)
 const keepPlace=guardBack(window,()=>{if(race?.racing)race.pause()})
 for(const type of ['click','keydown'])window.addEventListener(type,keepPlace)
