@@ -130,7 +130,11 @@ export function life(scene,soft,mat){
     const f=(time*.36+i/3+l*.21)%1;box(0xe9fffa,x+(f-.5)*.95,.054,o.d+(i-1)*.36+.05*sin(time*2+i),.34*sin(f*PI),.012,.045)
    }
    if(o.id===36&&k==='X')for(let i=0;i<(soft?5:11);i++){const f=(time*.9+i/(soft?5:11))%1,q=i*2.5,k=soft?1:.5*(1-.4*f);bush(0xd9fbf8,x+cos(q)*.6*f,2.1+1.1*f-1.9*f*f,o.d+sin(q)*.45*f,.15*k,.2*k,.15*k)}
-   if(o.id===88&&k==='X'&&sin(time*3.1+l*2)>.55)for(let i=0;i<3;i++)box(0xfff3a8,x+(i%2?.2:-.12),2+i*.42,o.d-.1,.1,.55,.08,i%2?.75:-.6)
+   if(o.id===88&&k==='X'&&sin(time*3.1+l*2)>.55){
+    // One bolt from above into the block, bent anew at every flash.
+    const beat=floor(time*9)+l*7;let ax=x+.9*sin(beat*3.1),ay=4.7
+    for(let i=1;i<=5;i++){const last=i===5,bx=last?x:x+.34*sin(beat*12.9+i*4.7)*(1.4-i*.2),by=4.7-i*.58,len=Math.hypot(bx-ax,by-ay),r=Math.atan2(by-ay,bx-ax);box(0xfff3a8,(ax+bx)/2,(ay+by)/2,o.d-.1,len+.03,.03+.009*(5-i),.04,r);if(i===3)box(0xffefb0,bx+.2,by-.16,o.d-.1,.46,.022,.03,-.7);ax=bx;ay=by}
+   }
   }
   // The cranes hold their loads on ropes, before and after they work.
   if(o.id===54&&(t<=0||t>=1)){const at=t<=0?o.states[1-(o.state||0)]:lanes;for(let l=0;l<6;l++)if(at[l]==='U')for(const q of [-.4,.4])box(0x4a3527,xAt(l)+q,3.35,o.d,.045,1.6,.045)}

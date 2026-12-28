@@ -191,8 +191,9 @@ varying vec3 vSpot;varying vec4 vFace;flat varying vec2 vMatter;varying float vP
     vec2 q=vSpot.xz;vec4 a=pick(q*.115+vec2(.021,.013)*clock),b=pick(q*.19-vec2(.012,.024)*clock);
     float h=a.g+b.g-1.,far=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));
     c=mix(c*(.70+.55*a.r),haze,clamp(.06+.62*far*far*far*far,0.,.7));
-    tone=1.+h*.75;c+=vec3(.95,.98,.88)*smoothstep(.17,.27,h)*.55;
-    c+=.10*smoothstep(.13,.0,pick(q*.27+.02*sin(clock*.7)).a)*vec3(.7,1.,.95);
+    float net=pick(q*.27+.02*sin(clock*.7)).a;tone=1.+h*.75;
+    // Light gathers in thin nets; only the crests of the waves turn white.
+    c+=vec3(.95,.98,.88)*smoothstep(.12,.30,h)*smoothstep(.30,.0,net)*.42;c+=.10*smoothstep(.13,.0,net)*vec3(.7,1.,.95);
    }else{float f=pick(vec2(vSpot.x*.5+vSpot.z*.63,vSpot.y*.16+clock*.62)).g;tone=.86+.62*f;c=mix(c,vec3(.93,1.,.98),smoothstep(.52,.72,f)*.75);}
   }else if(kind==8){
    vec2 at=vec2(vSpot.x*.55+vSpot.z*.83,vSpot.y);vec4 a=pick(vec2(at.x*.018,at.y*.27)),b=feel(at*.33);

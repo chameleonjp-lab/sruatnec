@@ -45,7 +45,7 @@ function colossus({box,col,bush},x,d,s,kind){
   if(kind===1){
    box(gold,h,4.6,d-.6,.12,7.2,.12);box(gold,h,8,d-.6,1.1,.12,.12)
    for(let i=-1;i<2;i++)box(gold,h+i*.5,8.55,d-.6,.12,1.1,.12)
-  }else for(let i=0;i<3;i++)box(0xffe58c,h+(i%2?.22:-.05),4.6+i*.85,d-.62,.2,1.15,.16,i%2?.7:-.5)
+  }else for(const [x0,y0,x1,y1,w] of [[-.3,3.7,.12,4.75,.12],[.12,4.75,-.16,5,.2],[-.16,5,.42,6.5,.16]])box(0xffe58c,h+(x0+x1)/2,(y0+y1)/2,d-.62,Math.hypot(x1-x0,y1-y0)+.08,w,.14,Math.atan2(y1-y0,x1-x0))
  }
 }
 export function ship({box,col},x,d,s,c){
