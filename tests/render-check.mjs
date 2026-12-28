@@ -35,7 +35,7 @@ for(let rows of [256,512,1024]){
   subjects.forEach((a,i)=>{a.group.visible=j%3===0||i!==j%6;a.motion(actions[(i+j)%19][0],(i+1)/7);a.group.position.set(i-3,0,-1500-j);a.group.rotation.y=3.4})
   sync()
   let off=0
-  for(let m of s.children.filter(o=>o.geometry.attributes.skinIndex)){
+  for(let m of s.children.filter(o=>o.visible&&o.geometry.attributes.skinIndex)){
    assert.equal(m.geometry.index.array[15000],order[15000])
    assert.equal(m.geometry.attributes.position,src.attributes.position)
    const sh={...T.ShaderLib.standard,uniforms:{}}

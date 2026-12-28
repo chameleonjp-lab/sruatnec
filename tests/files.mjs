@@ -29,6 +29,7 @@ for(const n of ['Ruatnec','Human','Horse','Centaur']){
  checked.add(path)
 }
 assert.equal(readFileSync('dist/assets/models/race-order.bin').length,440904)
+assert.equal(readFileSync('dist/assets/models/race-far.bin').length,223656)
 assert(WebAssembly.validate(readFileSync('dist/js/render/pixels.wasm')))
 const html=readFileSync('dist/index.html','utf8')
 assert(html.includes('https://chameleonjp.com/sruatnec/assets/images/share.jpg'))
