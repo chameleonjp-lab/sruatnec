@@ -2,7 +2,7 @@
 // at a time, `gap` milliseconds apart, and only when `quiet` says so.
 export function backstage(quiet,gap=90){
  const queue=[]
- let next=0,busy=false,now=false
+ let next=0,busy=false,now=false,pending=false
  const run=([job,go,no])=>{try{go(job())}catch(e){no(e)}}
  function drain(){
   if(!now||busy)return
@@ -19,10 +19,20 @@ export function backstage(quiet,gap=90){
   // Called once in every frame, before it is drawn.
   turn(){
    const t=performance.now()
-   if(now||!queue.length||t<next||!quiet())return
+   if(now||pending||!queue.length||t<next||!quiet())return
    next=t+gap
    const [job,go,no,drawn]=queue.shift()
-   if(!drawn){run([job,go,no]);return}
+   if(!drawn){
+    // Uploading a second asset while an earlier parse or shader link is
+    // still in flight can put both completions on the same frame.
+    try{
+     const result=job()
+     if(!result?.then){go(result);return}
+     pending=true
+     Promise.resolve(result).then(go,no).finally(()=>{pending=false})
+    }catch(e){no(e)}
+    return
+   }
    let after
    try{after=job()}catch(e){no(e);return}
    go();return after

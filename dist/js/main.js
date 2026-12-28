@@ -2,7 +2,7 @@ import * as T from '../vendor/three/three.module.min.js'
 import {loadActor,loadDrawOrder,releaseActors} from './actors/actor.js'
 import {makeClock} from './render/clock.js'
 import {makeEase} from './render/ease.js'
-import {createRace} from './race/race.js'
+import {createRace,prepareField} from './race/race.js'
 import {choice} from './navigation.js'
 import {$,applyIcons,icon} from './ui.js'
 import {createSound} from './audio/sound.js'
@@ -123,11 +123,16 @@ async function build(){
   }
   document.documentElement.classList.toggle('cpu',!!renderer.soft)
   renderer.shadowMap.enabled=false
-  // Only the runners are needed now. The award court is built after the race.
-  await Promise.all([loadActor('Ruatnec',renderer),gl?loadDrawOrder():renderer.ready])
+  // Overlap work that does not depend on the runner model with its transfer.
+  const stopped=()=>disposed||lost||gl?.isContextLost()
+  const paint=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+  const [,,world]=await Promise.all([loadActor('Ruatnec',renderer),gl?loadDrawOrder():renderer.ready,
+   gl?prepareField(renderer,paint,stopped):undefined])
   if(disposed)return
-  race=createRace(renderer,goBack,note,interrupted,remember,sound,()=>tale.open(),()=>mini.open())
+  race=createRace(renderer,goBack,note,interrupted,remember,sound,()=>tale.open(),()=>mini.open(),world)
   aspect();race.open(selected)
+  // Do the first texture upload and menu draw before accepting a start tap.
+  if(gl&&!stopped()){race.frame(0);await paint();if(disposed)return}
   observer=new ResizeObserver(queue);observer.observe(stage)
   clock=makeClock(renderer,update,()=>!document.hidden&&!lost&&!covered()&&race.needsFrame(),()=>race.refresh())
   if(!tale.seen&&!interrupted&&!location.hash)tale.open(true)

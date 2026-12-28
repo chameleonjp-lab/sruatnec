@@ -16,6 +16,52 @@ class Device{
  async resume(){resumes++;if(refuse)throw Error('NotAllowed');this.state='running'}
  async suspend(){this.state='suspended'}async close(){this.state='closed'}
 }
+refuse=false
+// A single phone tap can deliver pointerup, touchend and click before any
+// decoding has finished. The start handler also renews the audio device,
+// selects the race music and prepares the ending.
+{
+ let reads=0,decodes=0,active=0,peak=0,release
+ const wait=new Promise(r=>release=r)
+ class Busy extends Device{
+  async decodeAudioData(bytes){
+   decodes++;peak=Math.max(peak,++active)
+   await wait;active--;return super.decodeAudioData(bytes)
+  }
+ }
+ const audio=createSound({make:()=>new Busy(),get:async()=>{reads++;return new ArrayBuffer(64)}})
+ const taps=[audio.unlock(),audio.unlock(),audio.unlock(),audio.renew()]
+ audio.music('race');taps.push(audio.prepare())
+ await new Promise(r=>setImmediate(r))
+ assert.equal(reads,43)
+ assert(decodes>0&&decodes<=4,'simultaneous decodes: '+decodes)
+ release();await Promise.all(taps)
+ assert.equal(audio.loaded,43);assert.equal(decodes,43);assert(peak<=4)
+ audio.dispose()
+}
+// Failed decodes retry. Stale work cannot delete the replacement audio or
+// give an abandoned scene back its buffers.
+{
+ let old,fail=true
+ class Slow extends Device{
+  async decodeAudioData(b){
+   if(fail){fail=false;throw Error('temporarily unavailable')}
+   if(!old)await new Promise(r=>old=r)
+   return super.decodeAudioData(b)
+  }
+ }
+ const audio=createSound({make:()=>new Slow(),get:async()=>new ArrayBuffer(64)})
+ const before=audio.unlock()
+ await new Promise(r=>setImmediate(r))
+ await audio.refresh()
+ assert.equal(audio.loaded,28)
+ const abandoned=audio.prepare('tale')
+ audio.forget('tale');old();await Promise.all([abandoned,before])
+ assert.equal(audio.loaded,28)
+ await audio.prepare('tale');assert.equal(audio.loaded,41)
+ audio.dispose()
+}
+made=resumes=0;refuse=true
 let fails=1
 const get=async url=>{if(/groan/.test(url)&&fails-->0)throw Error('offline');const b=readFileSync(new URL(url));return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)}
 const s=createSound({make:()=>new Device(),get})

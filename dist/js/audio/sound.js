@@ -85,19 +85,51 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
  let lost=false,worn=false,asleep=false,checked=0,clockWas=0
  try{muted=localStorage.getItem(KEY)==='0'}catch{}
  // Bytes may arrive before the first tap, the context may not exist yet.
- function preload(){for(const k in files)if(wanted.has(k)||!late.has(k))raw[k]??=get(files[k]+revision).catch(()=>{delete raw[k];return null})}
- async function decode(){
-  const target=ctx
+ function preload(){
+  for(const k in files)if(!raw[k]&&(wanted.has(k)||!late.has(k))){
+   const request=raw[k]=get(files[k]+revision).catch(()=>{if(raw[k]===request)delete raw[k];return null})
+  }
+ }
+ // Taps, music changes and scene preparation can overlap. Share one promise
+ // per file and device. Only ready bytes occupy a slot, so a slow download
+ // cannot hold up a sound that has already arrived.
+ function decoder(target){
+  const tasks=new Map(),queue=[]
+  let busy=0
+  function pump(){
+   while(busy<4&&queue.length){
+    const index=queue.findIndex(job=>job.k===wish?.name)
+    const [{k,request,bytes,done}]=queue.splice(Math.max(0,index),1)
+    const valid=()=>!closed&&target===ctx&&raw[k]===request
+    if(!valid()){done();continue}
+    busy++
+    ;(async()=>{
+     try{
+      const b=await target.decodeAudioData(bytes.slice(0))
+      if(valid()){buffers[k]=b;if(wish?.name===k)strike()}
+     }catch{}finally{busy--;done();pump()}
+    })()
+   }
+  }
+  return k=>{
+   const request=raw[k],previous=tasks.get(k)
+   if(previous?.request===request)return previous?.promise
+   const task={request}
+   tasks.set(k,task)
+   task.promise=request.then(bytes=>bytes&&new Promise(done=>{
+    queue.push({k,request,bytes,done});pump()
+   })).finally(()=>{if(tasks.get(k)===task)tasks.delete(k)})
+   return task.promise
+  }
+ }
+ let enqueue
+ function decode(){
   preload()
-  await Promise.all(Object.keys(files).map(async k=>{
-   if(buffers[k]||!raw[k])return
-   const bytes=await raw[k]
-   if(!bytes||closed||ctx!==target||buffers[k])return
-   try{const b=await target.decodeAudioData(bytes.slice(0));if(!closed&&ctx===target&&(wanted.has(k)||!late.has(k))){buffers[k]=b;if(wish?.name===k)strike()}}catch{}
-  }))
+  return Promise.all(Object.keys(raw).filter(k=>!buffers[k]).map(enqueue))
  }
  function build(){
   const made=ctx=make()
+  enqueue=decoder(made)
   made.onstatechange=()=>{if(made!==ctx)return;if(made.state==='running'){watch();strike()}else worn=true}
   watch()
   master=ctx.createGain();master.gain.value=muted?0:.85

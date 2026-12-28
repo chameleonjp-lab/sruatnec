@@ -19,7 +19,7 @@ const run=()=>{
   return list
  }
  const uncut=shadows(a),cut=shadows(b),projected=new T.Box3()
- let checked=0,skipped=0
+ let checked=0,skipped=0,faded=0
  const cam=new T.PerspectiveCamera(62,402/874,.13,106)
  const p=new T.Matrix4(),frustum=new T.Frustum()
  let frames=0,src=0,dst=0,total=0,shown=0
@@ -38,6 +38,7 @@ const run=()=>{
   frames++
   // Independently project transformed box corners over the entire sun path.
   // Even a caster behind the camera can leave a shadow in view.
+  let nearestRemoved=Infinity,lastLit=62
   for(let j=0;j<uncut.length;j++){
    const input=uncut[j],output=cut[j]
    let cursor=0
@@ -45,8 +46,6 @@ const run=()=>{
     checked++
     let kept=cursor<output.count
     for(let k=0;kept&&k<16;k++)if(input.instanceMatrix.array[i*16+k]!==output.instanceMatrix.array[cursor*16+k])kept=false
-    if(kept){cursor++;continue}
-    skipped++
     input.getMatrixAt(i,m);test.copy(input.geometry.boundingBox).applyMatrix4(m)
     const h=Math.max(0,test.max.y),low=Math.max(0,test.min.y),wind=.05*Math.max(h-2,0)
     projected.min.set(test.min.x+.48*low-wind,.021,test.min.z-.46*h)
@@ -54,12 +53,22 @@ const run=()=>{
     // Calculate distance from the actual eye, independently of plane order.
     const view=cam.matrixWorldInverse.elements
     const depth=-(view[2]*(view[2]>0?projected.max.x:projected.min.x)+view[6]*.021+view[10]*(view[10]>0?projected.max.z:projected.min.z)+view[14])
-    assert(!frustum.intersectsBox(projected)||(input.material.defines.LEAFY&&depth>62),'visible shadow lost '+[d,aspect,j,i])
+    // Independently bound every projected triangle that could still be
+    // visible, including one with a single corner on the near side of 62 m.
+    const far=depth+Math.abs(view[2])*(projected.max.x-projected.min.x)+Math.abs(view[10])*(projected.max.z-projected.min.z)
+    if(depth<=62)lastLit=Math.max(lastLit,far)
+    if(kept){cursor++;continue}
+    skipped++
+    if(frustum.intersectsBox(projected)){
+     assert(depth>62,'visible shadow lost '+[d,aspect,j,i])
+     if(!input.material.defines.LEAFY){nearestRemoved=Math.min(nearestRemoved,depth);faded++}
+    }
    }
    assert.equal(cursor,output.count)
    assert.equal(output.visible,cursor>0)
    if(frames%4)output.instanceMatrix.clearUpdateRanges()
   }
+  assert(nearestRemoved>lastLit,'stencil may affect a visible shadow at '+d)
   for(let j=0;j<before.length;j++){
    const input=before[j],output=after[j]
    let cursor=0
@@ -96,7 +105,7 @@ const run=()=>{
   }
   check(800,0,402/874,true,rows)
  }
- assert(skipped>0)
- return {checked,skipped,frames,src,dst,total,shown,savedPct:100*(1-shown/total)}
+ assert(skipped>0&&faded>0)
+ return {checked,skipped,faded,frames,src,dst,total,shown,savedPct:100*(1-shown/total)}
 }
 console.log(run())

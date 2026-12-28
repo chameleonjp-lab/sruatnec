@@ -57,23 +57,24 @@ function unchanged(prev,ps){
  }
  return true
 }
-export function filterProps(mesh,frustum,shadow=false){
+export function filterProps(mesh,frustum,shadow=false,reach=Infinity){
  let src=cache.get(mesh)
  if(!src||src.version!==mesh.instanceMatrix.version)src=snapshot(mesh,shadow)
- if(!src.total||unchanged(src.view,frustum.planes))return
+ if(!src.total||src.reach===reach&&unchanged(src.view,frustum.planes))return
+ src.reach=reach
  const {matrix:m,color:c,bounds:q,indices}=src
  const ps=frustum.planes,origin=q[2],a=mesh.instanceMatrix.array,b=mesh.instanceColor?.array
  // Beyond 62 m the leafy shader discards every fragment. The others
  // still write stencil even at zero opacity. Plane 5 is the WebGL near
  // plane for the race camera. Keep 1 m for the cached camera.
- const leaves=shadow&&mesh.material.defines.LEAFY===1
+ const limit=shadow&&mesh.material.defines.LEAFY===1?62:reach
  let n=0,first=src.total
  next:for(let j=0;j<src.total;j++){
   const off=j*6,x=q[off],y=q[off+1],z=q[off+2],u=q[off+3],v=q[off+4],w=q[off+5]
   for(let k=0;k<6;k++){
    const plane=ps[k],h=plane.normal
    const mid=x*h.x+y*h.y+z*h.z+plane.constant,ext=u*Math.abs(h.x)+v*Math.abs(h.y)+w*Math.abs(h.z)
-   if(mid+ext< -1||(leaves&&k===5&&mid-ext>63))continue next
+   if(mid+ext< -1||(shadow&&k===5&&mid-ext>limit+1))continue next
   }
   if(indices[n]!==j){
    first=Math.min(n,first);indices[n]=j

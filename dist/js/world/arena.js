@@ -10,6 +10,7 @@ const color9=flags[9],ivory=0xf4e2bb,gold=0xddaa4e,teal=0x176057,stone=0xc7b897
 // Three sets of fixed-size buffers. A moving part never forces a rebuild of
 // either the static obstacles or the ground. No allocation scales with length.
 export function batch(scene,mat,sizes){
+ mat.userData.shadowSpan2??=0
  const pen=new T.Object3D(),c=new T.Color(),meshes={},dark={},air=mat.userData.air,shapes=air?worn():plain
  for(const [k,n] of Object.entries(sizes)){
   const m=new T.InstancedMesh(air?shapes[k].clone():shapes[k],mat,n)
@@ -44,7 +45,10 @@ export function batch(scene,mat,sizes){
    }
    if(air){
     const kind=paint.kind,s=dark[key]
-    if(s&&s.count<s.instanceMatrix.count&&casts(kind)&&y+h*.5>.2&&max(w,h,depth)>.09&&y<12&&abs(x)<11&&(y<3||min(w,h,depth)>.3))s.setMatrixAt(s.count++,pen.matrix)
+    if(s&&s.count<s.instanceMatrix.count&&casts(kind)&&y+h*.5>.2&&max(w,h,depth)>.09&&y<12&&abs(x)<11&&(y<3||min(w,h,depth)>.3)){
+     s.setMatrixAt(s.count++,pen.matrix)
+     mat.userData.shadowSpan2=max(mat.userData.shadowSpan2,w*w+h*h+depth*depth)
+    }
    }
    m.setMatrixAt(m.count,pen.matrix);m.setColorAt(m.count++,paint.tint)
   }
@@ -55,9 +59,15 @@ export function batch(scene,mat,sizes){
   reset(until=1e9){close=until;for(const m of entries)m.count=0;for(const k in dark)dark[k].count=0},
   trim(view,staticShadows=false){
    for(const m of entries)if(m.userData.sourceCount)filterProps(m,view)
+   // A solid shadow writes stencil even where it has faded out. Keep
+   // enough room beyond the fade for any crossing triangle of ANY batch
+   // to interpolate a nonzero opacity. Each outline fits a 1.2 unit box.
+   // Projecting it along the sun stretches by at most 1.32, and the wind
+   // adds at most 0.1 times its height above ground (centres below 12 m).
+   const reach=air&&62+2+1.7*Math.sqrt(mat.userData.shadowSpan2)
    if(staticShadows)for(const k in dark){
     const m=dark[k]
-    if(m.userData.sourceCount)filterProps(m,view,true)
+    if(m.userData.sourceCount)filterProps(m,view,true,reach)
    }
   },
   flush(){

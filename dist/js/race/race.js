@@ -18,11 +18,49 @@ import {sparks} from '../world/sparks.js'
 import {patch} from '../world/carrots.js'
 import {frieze} from '../story/frieze.js'
 import {lament,lamentCamera,lamentCaption,gloom,score,nightAt,cut,over} from '../actors/lament.js'
-export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{},sound=silent,story=()=>{},mini=()=>{}){
+function field(renderer){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.13,135)
  const showAhead=arena(scene,renderer.soft)
- const people=stands(scene,renderer.soft),witness=watch()
+ const people=stands(scene,renderer.soft)
  const day=mood(scene,showAhead.lights,renderer.soft,$('#sky')),alive=life(scene,renderer.soft,showAhead.material),bits=sparks(scene,renderer.soft),crop=patch(scene,renderer.soft)
+ return {scene,cam,showAhead,people,day,alive,bits,crop}
+}
+// Start on the track while the runners are still downloading. The menu
+// faces backwards: hills, clouds and carrots are first drawn at the count.
+// Linking alone leaves some drivers doing their costly work at first draw.
+// Exercise those programs on the actual canvas, one batch per paint, under
+// the loading screen. No race, timers, opponents or sound are running yet.
+export async function prepareField(renderer,step,stopped){
+ const world=field(renderer),{scene,cam,day,crop}=world
+ const groups=[day.far,[day.deck],crop.meshes]
+ const view=renderer.getViewport(new T.Vector4())
+ const objects=groups.flat().map(m=>[m,m.visible,m.count,m.boundingSphere])
+ try{
+  for(const [m] of objects)m.visible=false
+  if(stopped())return world
+  renderer.compile(scene,cam)
+  cam.position.z=8
+  for(const group of groups){
+   await step()
+   if(stopped())return world
+   for(const m of group){m.visible=true;if(m.isInstancedMesh)m.count=1}
+   renderer.setViewport(0,0,1,1)
+   renderer.render(scene,cam)
+   for(const m of group)m.visible=false
+  }
+  world.prepared=true
+ }finally{
+  for(const [m,visible,count,bounds] of objects){
+   m.visible=visible
+   if(m.isInstancedMesh){m.count=count;m.boundingSphere=bounds}
+  }
+  cam.position.z=0
+  if(!stopped())renderer.setViewport(view)
+ }
+ return world
+}
+export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{},sound=silent,story=()=>{},mini=()=>{},world=field(renderer)){
+ const {scene,cam,showAhead,people,day,alive,bits,crop}=world,witness=watch()
  const calm=typeof window.matchMedia==='function'&&!!window.matchMedia('(prefers-reduced-motion: reduce)').matches
  let rush=0,trail=0,lost=false,rank=1,played=0,script=joy,jolt=0,settled=.64
  const subjects=Array.from({length:6},(_,i)=>actor(i,true))
@@ -39,7 +77,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  const setText=(el,text)=>{if(el.textContent!==text)el.textContent=text}
  const meter=new Meter(renderer),veil=$('#reveal'),phases=new Float64Array(6)
  let diagnostic=false,pair,court,arrival,set,request=0,winner,results='',savedMetrics='',showTime=0
- let endRequested=false,preview=false
+ let endRequested=false,preview=false,endingAudio=false
  let effectsCtx,space=.65,title,finishLabel
  function updateSpace(){
   const height=sheet.clientHeight,top=sheet.firstElementChild?.offsetTop
@@ -155,15 +193,15 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   playerTag.hidden=true
   wings.relax();prime();rehearse()
  }
- // Both endings are fetched, built and shown to the GPU from the first count,
+ // Start fetching the endings at the count. Build them in the background,
  // one short job at a time and only while nothing is happening to the player,
  // so that nobody waits after the finish. Without a GPU the memory goes to the
  // race first, and all of it happens afterwards.
  const wings=backstage(()=>{
-  if(mode==='count'||mode==='ready')return true
+  if(mode==='count'||mode==='ready')return !world.prepared
   const r=game.me,next=game.course[r.obs]
   return mode==='run'&&r.jump<0&&!r.attack&&!r.shove&&!r.hit&&!r.fail&&!(next&&next.d-r.d<5)
- })
+ },240)
  const invite=()=>{
   if(arrival)return arrival
   const task=arrival=restore(scene,renderer,true,wings.soon).then(p=>pair=p)
@@ -183,7 +221,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  // screen on. Otherwise the first sight of each thing would stop the race.
  const primed=new Set()
  function prime(){
-  if(!renderer.compileAsync)return
+  if(world.prepared||!renderer.compileAsync)return
   scene.traverse(o=>{
    if(!o.material||Array.isArray(o.material))return
    const key=o.material.uuid+(o.isSkinnedMesh?'s':o.isInstancedMesh?'i':'')
@@ -199,7 +237,6 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  }
  let dressed=false
  async function rehearse(){
-  sound.prepare()
   if(renderer.soft||dressed)return
   dressed=true
   try{
@@ -341,6 +378,9 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(mode==='run'){
    for(let k in hold)if((hold[k]-=dt)<=0){act(k);hold[k]=.285}
    game.advance(dt);message-=dt
+   // Keep the 15 ending sounds out of the start tap. Even the first section
+   // leaves over a minute to fetch and decode them before the finish.
+   if(!endingAudio&&game.time>=6){endingAudio=true;sound.prepare()}
    for(const c of witness.read(game,dt)){sound.play(c);people.react(c.k,c.gain);stir(c)}
    sound.crowd(noiseAt(game.me.d));if(game.me.d>LENGTH-90)sound.pace(1.07)
    if(message<=0&&caption.textContent){caption.textContent='';caption.className=''}
@@ -511,5 +551,5 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   needsFrame:()=>mode==='run'||mode==='count'||mode==='ready'||(mode==='finish'&&(pair?showTime<(lost?over+2:duration):lost)),
   refresh(){if(mode==='run')meter.refresh()},
   dispose(){mode='closed';sound.hush();request++;cardSize?.disconnect();clearGlow();pair?.hide();court?.dispose();renderer.stopPool?.();scene.clear()},
-  checkpoint(){if(mode==='run')note('run|'+Math.floor(game.me.d)+'|'+(renderer.soft?'cpu':'gl'))},contextLost(){primed.clear();dressed=false;meter.loss++;pause();note('lost')}}
+  checkpoint(){if(mode==='run')note('run|'+Math.floor(game.me.d)+'|'+(renderer.soft?'cpu':'gl'))},contextLost(){world.prepared=false;primed.clear();dressed=false;meter.loss++;pause();note('lost')}}
 }

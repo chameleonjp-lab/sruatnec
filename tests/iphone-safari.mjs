@@ -42,9 +42,17 @@ function driver(){
  const LATE=700
  const pulse=new Worker(URL.createObjectURL(new Blob(['let t=Date.now();setInterval(()=>{const n=Date.now(),g=n-t;t=n;if(g>'+LATE+')postMessage([n-g,g])},100)'])))
  pulse.onmessage=e=>log('late-worker',{from:new Date(e.data[0]).toISOString(),ms:e.data[1]})
- let shown=Date.now(),over=0
+ let shown=Date.now(),over=0,tapped=0,firstMove=0,longest=0,openingGap=0
  const watch=()=>{
   const n=Date.now(),g=n-shown,b=$('#againFilm');shown=n
+  if(!started)openingGap=Math.max(openingGap,g)
+  if(started&&!firstMove&&!document.hidden){
+   longest=Math.max(longest,g)
+   if(parseInt($('#length')?.textContent,10)>0){
+    firstMove=n
+    log('launch',{openToTapMs:tapped-startTimeWall,tapToFirstMetreMs:n-tapped,maxGapBeforeTapMs:openingGap,maxGapAfterTapMs:longest})
+   }
+  }
   if(started&&g>LATE&&!document.hidden)log('late-frame',{from:new Date(n-g).toISOString(),ms:g,at:$('#length')?.textContent,scene:$('#sceneLine')?.textContent})
   if(b&&!over)over=n
   if(b&&!b.disabled&&over>0){log('ending-wait',{ms:n-over});over=-1}
@@ -52,7 +60,7 @@ function driver(){
  }
  requestAnimationFrame(watch)
  let started=false,paused=false,replayed=false,lastReplay=false,sector=0,last='',distance=0
- const startTime=performance.now()
+ const startTime=performance.now(),startTimeWall=Date.now()
  const timer=setInterval(()=>{
   if(!$('#lost').hidden){clearInterval(timer);return fail('WebGL context lost')}
   if(!started){
@@ -61,6 +69,8 @@ function driver(){
    const canvas=$('#canvas')
    canvas.addEventListener('webglcontextlost',()=>fail('WebGL context lost'))
    log('start',[canvas.width,canvas.height,document.documentElement.className])
+   // Split a long frame straddling the tap, keeping both pieces visible.
+   tapped=Date.now();openingGap=Math.max(openingGap,tapped-shown);shown=tapped
    started=true;$('#testRun').click();return
   }
   const d=parseInt($('#length').textContent,10)

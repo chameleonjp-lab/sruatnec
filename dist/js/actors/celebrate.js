@@ -100,14 +100,16 @@ export async function buildCourt(renderer,arrival,soon=at){
  do step=await soon(()=>work.next());while(!step.done)
  // The pair comes first: whoever loses needs only those three.
  await arrival
- for(const name of ['King','Wizard'])await enter(name,renderer,soon)
- return soon(()=>makeCourt(scene))
+ // These two never appear on the track. Keep the rigs already built by
+ // enter() instead of cloning them a second time in the last frame of work.
+ const king=await enter('King',renderer,soon)
+ const wizard=await enter('Wizard',renderer,soon)
+ return soon(()=>makeCourt(scene,king,wizard))
 }
 // The course and the court share the decoded geometry and textures. Never
 // light the race with the spell, or keep rendering the crowd behind the court.
-function makeCourt(scene){
- const castList=['King','Wizard','Centaur','Horse','Human']
- const [king,wizard,centaur,horse,human,winner]=[...castList,'Ruatnec'].map(name=>actor(0,true,name))
+function makeCourt(scene,king,wizard){
+ const [centaur,horse,human,winner]=['Centaur','Horse','Human','Ruatnec'].map(name=>actor(0,true,name))
  const staff=giveStaff(wizard)
  const bodies=[king,wizard,centaur,horse,human,winner]
  const light=new T.PointLight(0x72eeff,0,2.9,1.6),sun=new T.PointLight(0xffda73,0,4,1.26)
