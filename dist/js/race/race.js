@@ -411,6 +411,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(!renderer.pending)draw(dt)
  }
  return {frame,resize,open,pause,
+  get racing(){return mode==='run'||mode==='count'},
   needsFrame:()=>mode==='run'||mode==='count'||mode==='ready'||(mode==='finish'&&(pair?showTime<(lost?over+2:11):lost)),
   refresh(){if(mode==='run')meter.refresh()},
   dispose(){mode='closed';sound.hush();request++;cardSize?.disconnect();clearGlow();pair?.hide();renderer.stopPool?.();scene.clear()},

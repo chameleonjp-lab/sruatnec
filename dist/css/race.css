@@ -1,9 +1,9 @@
 :root{--bg:#101e20;--bg2:#142427;--fg:#f7f4e9;--gold:#ecc981;--muted:#abb9b8;--hair:rgba(190,214,204,.17);--ink:#17201b;--high:#d3ab60;--gap:clamp(19px,2.1vw,36px);color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic Medium","Noto Sans CJK JP",sans-serif;font-size:16px;font-weight:500;color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body,h1,h2,p{margin:0}
-body{overscroll-behavior:none}
+html,body{overscroll-behavior:none;touch-action:pan-y}
 [hidden]{display:none!important}
-button,input,select,a{font:inherit;color:inherit;touch-action:manipulation}
+button,input,select,a{font:inherit;color:inherit;touch-action:pan-y}
 button,a.button,select{border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:.9rem;line-height:1.2;background:transparent;padding:0;font-weight:600;white-space:nowrap;text-decoration:none;transition:background .16s,border-color .17s,color .18s,box-shadow .2s}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 button:active,.button:active{filter:brightness(1.25)}
@@ -273,7 +273,7 @@ dialog,.panel{background:linear-gradient(145deg,#1e3434,#102023);color:var(--fg)
 @media(orientation:landscape) and (max-height:540px){#track #hud:not([hidden])~#sound{top:calc(max(12px,env(safe-area-inset-top)) + 54px)}}
 
 /* The painted story. A vase fills the screen; words and keys lie on its black. */
-#tale{position:absolute;inset:0;z-index:3;overflow:hidden;background:#140d0c;color:#f6e6c8;opacity:1;transition:opacity .5s;touch-action:manipulation;padding-top:env(safe-area-inset-top)}
+#tale{position:absolute;inset:0;z-index:3;overflow:hidden;background:#140d0c;color:#f6e6c8;opacity:1;transition:opacity .5s;touch-action:none;padding-top:env(safe-area-inset-top)}
 #tale.gone{opacity:0;pointer-events:none}
 #tale canvas{position:absolute;inset:0;pointer-events:none}
 #tale .taleName{position:absolute;inset:max(5.5dvh,calc(env(safe-area-inset-top) + 12px)) 0 auto;text-align:center;text-shadow:0 2px 12px #1b0a04;transition:opacity .35s;padding:0 14px}
