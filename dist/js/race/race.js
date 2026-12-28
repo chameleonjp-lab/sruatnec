@@ -38,7 +38,8 @@ export async function prepareField(renderer,step,stopped){
  try{
   for(const [m] of objects)m.visible=false
   if(stopped())return world
-  renderer.compile(scene,cam)
+  if(renderer.compileAsync)await renderer.compileAsync(scene,cam)
+  else renderer.compile(scene,cam)
   cam.position.z=8
   for(const group of groups){
    await step()
@@ -201,7 +202,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(mode==='count'||mode==='ready')return !world.prepared
   const r=game.me,next=game.course[r.obs]
   return mode==='run'&&r.jump<0&&!r.attack&&!r.shove&&!r.hit&&!r.fail&&!(next&&next.d-r.d<5)
- },240)
+ },160)
  const invite=()=>{
   if(arrival)return arrival
   const task=arrival=restore(scene,renderer,true,wings.soon).then(p=>pair=p)

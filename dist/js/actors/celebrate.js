@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three/three.module.min.js'
-import {fetchActor,loadActor,actor} from './actor.js'
+import {fetchActor,loadActor,actor,stageMap} from './actor.js'
 import {gaitSeconds,travel,endTravel,walkSeconds} from './steps.js'
 import {palaceSteps,riser} from './palace.js'
 import {giveStaff} from './staff.js'
@@ -38,7 +38,7 @@ async function enter(name,renderer,soon){
  await soon(()=>loadActor(name,renderer))
  const a=await soon(()=>actor(0,true,name))
  a.group.visible=false
- await soon(()=>renderer?.initTexture?.(a.mesh.material.map))
+ await stageMap(renderer,a.mesh.material.map,soon)
  return a
 }
 // The defeated pair shares the stadium. Keep the cast detached until it is

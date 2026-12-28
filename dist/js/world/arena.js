@@ -94,7 +94,7 @@ function verge(P,d,s,zone){
   if(flower&&i%3===0)P.bush(flower,x+.1,y+h*.86,z,.13,.11,.13)
  }
 }
-function trail(P,lo,hi,soft,reverse){
+function stretch(P,lo,hi,soft){
  const {box,col,bush}=P
  for(let d=lo;d<hi;d+=2){
   const zone=max(0,min(9,floor(d/SECTION))),color=flags[zone]
@@ -137,6 +137,9 @@ function trail(P,lo,hi,soft,reverse){
    gateway(P,d,zone)
   }
  }
+}
+function ends(P,lo,hi,reverse){
+ const {box,col}=P
  if(lo<0&&hi>0)box(ivory,0,.012,.5,7.42,.014,.092)
  if(hi>CLOSE){
   // The track ends in front of the public.
@@ -165,7 +168,8 @@ export function arena(scene,soft){
  const sun=new T.DirectionalLight(0xffedd0,2.14);sun.position.set(-4,8,3);scene.add(sun)
  const rim=new T.DirectionalLight(0xd7eee8,1.3);rim.position.set(1,3,-5);scene.add(rim)
  const mat=worked(soft)
- const field=batch(scene,mat,{box:5400,col:760,bush:1500,...(soft?{}:{crown:700,cloth:60,tuft:1500})})
+ const sizes={box:5400,col:760,bush:1500,...(soft?{}:{crown:700,cloth:60,tuft:1500})}
+ const field=batch(scene,mat,sizes)
  const fixed=batch(scene,mat,{box:1280,col:460,bush:420,ring:132})
  // Wheels turn by themselves in life.js, except without a GPU.
  fixed.turning=!soft
@@ -174,12 +178,50 @@ export function arena(scene,soft){
  if(!soft)for(const m of field.entries)m.renderOrder=2
  active.turning=!soft
  let lastIndex,wasReverse,lastLo,lastHi,lastMoving,lastRows,activeT
+ // Assemble the next 16 m window a few metres per frame. These buffers
+ // stay off the scene. Do not replace the live view until the exact same
+ // distance as before. Reverse views and jumps through the course still
+ // build the requested stretch immediately.
+ let spare,work,nextIndex,fromD,until,style
+ function transfer(){
+  for(let i=0;i<work.length;i++){
+   const [src,dst]=work[i],n=dst.count=src.count
+   if(n){
+    dst.instanceMatrix.array.set(src.instanceMatrix.array.subarray(0,n*16))
+    if(dst.instanceColor)dst.instanceColor.array.set(src.instanceColor.array.subarray(0,n*3))
+   }
+  }
+ }
+ if(!soft){
+  // Use a separate extent so future cast shadows cannot alter this frame.
+  style={userData:{air:mat.userData.air}}
+  spare=batch(new T.Group(),style,sizes)
+  const all=b=>b.entries.concat(Object.values(b.dark)),target=all(field)
+  work=all(spare).map((m,i)=>[m,target[i]])
+ }
+ function prepare(idx){
+  if(nextIndex!==idx){
+   nextIndex=idx;fromD=(idx-1)*16;until=min(LENGTH+32,(idx+7)*16)
+   spare.reset(idx*16+46)
+  }
+  if(fromD>=until)return
+  const to=min(fromD+6,until)
+  stretch(spare,fromD,to,false)
+  fromD=to
+ }
  function showAhead(distance,visible=true,reverse=false,rows=course,front=distance){
   const idx=floor(distance/16)
   if(idx!==lastIndex||reverse!==wasReverse){
    const lo=max(-16,(idx-(reverse?7:1))*16),hi=min(LENGTH+32,(idx+(reverse?2:7))*16)
-   field.reset(idx*16+46);trail(field,lo,hi,soft,reverse);field.flush();lastIndex=idx;wasReverse=reverse
-  }
+   field.reset(idx*16+46)
+   if(!reverse&&idx===nextIndex){
+    if(fromD<hi)stretch(spare,fromD,hi,false)
+    transfer()
+    mat.userData.shadowSpan2=max(mat.userData.shadowSpan2,style.userData.shadowSpan2)
+   }else stretch(field,lo,hi,soft)
+   ends(field,lo,hi,reverse)
+   field.flush();lastIndex=idx;wasReverse=reverse;nextIndex=undefined
+  }else if(!soft&&!reverse&&visible&&idx>=0&&distance<LENGTH&&distance>idx*16)prepare(idx+1)
   let from=max(0,floor(distance/SECTION)*sections[0].rows.length-2),to,moving=-1
   while(from<rows.length&&distance>rows[from].end+.12)from++
   to=from

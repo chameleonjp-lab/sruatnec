@@ -73,10 +73,59 @@ export function loadActor(type='Ruatnec',renderer){
  }).catch(e=>{loads.delete(type);throw e}))
  return loads.get(type)
 }
+// Keep the original full-size image and the driver's own mip chain. Large
+// image uploads are synchronous on some WebKit devices. Reserve storage once,
+// then copy rows on separate turns before an actor can enter either scene.
+// Three owns the original source, so a restored context can still reload it.
+export async function stageMap(renderer,map,soon,rows=256){
+ if(!renderer?.initTexture)return
+ const image=map.image,src=map.source,w=image?.width,h=image?.height
+ const full=()=>renderer.initTexture(map)
+ if(!renderer.copyTextureToTexture||!src?.dataReady||!image||!w||h<=rows||map.flipY||
+    map.isDataTexture||map.mipmaps.length||typeof createImageBitmap!=='function'||
+    w>renderer.capabilities.maxTextureSize||h>renderer.capabilities.maxTextureSize)
+  return soon(full)
+ const owner=renderer.properties
+ const valid=()=>!active.signal.aborted&&owner===renderer.properties&&!renderer.getContext().isContextLost()
+ const mip=map.generateMipmaps
+ const source=new T.Texture(),at=new T.Vector2()
+ try{
+  await soon(()=>{
+   if(!valid())return
+   src.dataReady=false
+   try{full()}finally{src.dataReady=true}
+  })
+  for(let y=0;y<h;y+=rows){
+   if(!valid())throw Error('Interrupted upload')
+   const n=Math.min(rows,h-y)
+   const part=await createImageBitmap(image,0,y,w,n,{premultiplyAlpha:'none',colorSpaceConversion:'none'})
+   try{
+    if(part.width!==w||part.height!==n)throw Error('Unexpected crop')
+    source.image=part
+    await soon(()=>{
+     if(!valid())throw Error('Interrupted copy')
+     map.generateMipmaps=mip&&y+n===h
+     try{renderer.copyTextureToTexture(source,map,null,at.set(0,y))}
+     finally{map.generateMipmaps=mip}
+    })
+   }finally{source.image=null;part.close?.()}
+  }
+ }catch{
+  // A browser without cropping support, or a new WebGL context, uses
+  // the ordinary path. Never expose a partially populated texture.
+  map.needsUpdate=true
+  if(valid())await soon(full)
+ }finally{source.dispose()}
+}
+export function prepareRunner(renderer){
+ const map=bodies.get('Ruatnec')?.original.material.map
+ if(map)renderer.initTexture(map)
+}
 function surface(skeleton,texture){
  let mat=new T.MeshStandardMaterial({map:texture,roughness:.79,metalness:0,side:T.DoubleSide})
  let tint={shift:{value:new T.Vector3()},hue:{value:0},sash:{value:new T.Vector3()},kind:{value:0}}
- mat.customProgramCacheKey=()=>'ruatnec-skin-'+skeleton.bones.length
+ // The bone texture shader is identical for all large rigs.
+ mat.customProgramCacheKey=()=>'ruatnec-skin-'+(skeleton.bones.length<=32?skeleton.bones.length:'texture')
  mat.userData.tone=tint
  mat.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,tint)

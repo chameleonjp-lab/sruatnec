@@ -1,5 +1,5 @@
 import * as T from '../vendor/three/three.module.min.js'
-import {loadActor,loadDrawOrder,releaseActors} from './actors/actor.js'
+import {loadActor,loadDrawOrder,releaseActors,prepareRunner} from './actors/actor.js'
 import {makeClock} from './render/clock.js'
 import {makeEase} from './render/ease.js'
 import {createRace,prepareField} from './race/race.js'
@@ -126,12 +126,17 @@ async function build(){
   // Overlap work that does not depend on the runner model with its transfer.
   const stopped=()=>disposed||lost||gl?.isContextLost()
   const paint=()=>new Promise(resolve=>requestAnimationFrame(resolve))
-  const [,,world]=await Promise.all([loadActor('Ruatnec',renderer),gl?loadDrawOrder():renderer.ready,
+  // The runner must be ready right away. Give its one upload a separate
+  // turn while the course programs are being linked.
+  const models=loadActor('Ruatnec',renderer).then(async()=>{
+   if(gl&&!stopped()){await paint();if(!stopped())prepareRunner(renderer)}
+  })
+  const [,,world]=await Promise.all([models,gl?loadDrawOrder():renderer.ready,
    gl?prepareField(renderer,paint,stopped):undefined])
   if(disposed)return
   race=createRace(renderer,goBack,note,interrupted,remember,sound,()=>tale.open(),()=>mini.open(),world)
   aspect();race.open(selected)
-  // Do the first texture upload and menu draw before accepting a start tap.
+  // Do the first full menu draw before accepting a start tap.
   if(gl&&!stopped()){race.frame(0);await paint();if(disposed)return}
   observer=new ResizeObserver(queue);observer.observe(stage)
   clock=makeClock(renderer,update,()=>!document.hidden&&!lost&&!covered()&&race.needsFrame(),()=>race.refresh())
