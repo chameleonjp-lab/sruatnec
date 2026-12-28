@@ -17,7 +17,8 @@ export function sow(course,random){
   // On the flat: after the landing, before the next takeoff, in a lane that
   // no wall closes on either side.
   const row=course[i],next=course[i+1],from=row.end+3.2,to=(next?next.d:LENGTH)-4.6
-  const open=[0,1,2,3,4,5].filter(l=>!wall(row,l)&&!wall(next,l)),lanes=open.length>1?open:[0,1,2,3,4,5].filter(l=>!wall(next,l))
+  const lanes=[0,1,2,3,4,5].filter(l=>!wall(row,l)&&!wall(next,l))
+  if(!lanes.length)continue
   // Every other spot has two, in different lanes. With one, the runner in
   // second place would take nearly all of them.
   for(let n=rand()<PAIR&&lanes.length>1?2:1;n>0;n--){

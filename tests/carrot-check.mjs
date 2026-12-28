@@ -15,6 +15,7 @@ for(let s=0;s<200;s++){
  for(const c of g.carrots){
   lanes[c.l]++;assert.equal(c.x,xAt(c.l));const prev=g.course.filter(o=>o.d<c.d).at(-1)
   assert(c.d>=prev.end+3.1&&c.d<=(c.next?c.next.d:LENGTH)-4.59,'too close to an obstacle')
+  assert(prev.states.every(l=>l[c.l]!=='X'),'a carrot behind a wall')
   assert(!c.next||c.next.states.every(l=>l[c.l]!=='X'),'a trap before a wall')
  }
 }
