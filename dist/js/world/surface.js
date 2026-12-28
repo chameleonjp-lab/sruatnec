@@ -147,7 +147,7 @@ varying vec3 vSpot;varying vec4 vFace;flat varying vec2 vMatter;varying float vP
    if(track){
     // Six worn lanes, and loose sand that gathers at the rails.
     float lane=abs(fract(vSpot.x/1.24+.0)-.5)*2.,edge=smoothstep(2.7,3.95,abs(vSpot.x));
-    tone*=1.-.075*smoothstep(.75,.1,abs(lane-.5)*2.)*(.6+.8*a.g);tone*=1.-.20*edge*(.5+a.r);
+    tone*=1.-.075*(1.-smoothstep(.1,.75,abs(lane-.5)*2.))*(.6+.8*a.g);tone*=1.-.20*edge*(.5+a.r);
     c=mix(c,c*vec3(1.10,1.05,.94),edge*.5);
    }
   }else if(kind==6){
@@ -157,7 +157,7 @@ varying vec3 vSpot;varying vec4 vFace;flat varying vec2 vMatter;varying float vP
    c=mix(c,c*vec3(1.12,1.05,.80),smoothstep(.45,.68,a.g));
   }else if(kind==2){
    vec2 at=vFace.xy*.42+vSpot.z*.07;vec4 a=pick(at*.45),b=feel(at);
-   float rough=form==1.?.4:1.;tone=1.+(a.r-.5)*.26*rough+clamp((b.r-.5)*.5*rough,-.15,.15)-.12*rough*smoothstep(.10,.0,b.a)*smoothstep(.45,.6,a.g);
+   float rough=form==1.?.4:1.;tone=1.+(a.r-.5)*.26*rough+clamp((b.r-.5)*.5*rough,-.15,.15)-.12*rough*(1.-smoothstep(.0,.10,b.a))*smoothstep(.45,.6,a.g);
    c=mix(c,c*vec3(.90,.86,.76),smoothstep(.5,.72,a.g)*.8*rough);
    float wide=fwidth(vFace.x)+fwidth(vFace.y);
    if(form==1.&&vFace.w>.95){
@@ -193,12 +193,12 @@ varying vec3 vSpot;varying vec4 vFace;flat varying vec2 vMatter;varying float vP
     c=mix(c*(.70+.55*a.r),haze,clamp(.06+.62*far*far*far*far,0.,.7));
     float net=pick(q*.27+.02*sin(clock*.7)).a;tone=1.+h*.75;
     // Light gathers in thin nets; only the crests of the waves turn white.
-    c+=vec3(.95,.98,.88)*smoothstep(.12,.30,h)*smoothstep(.30,.0,net)*.42;c+=.10*smoothstep(.13,.0,net)*vec3(.7,1.,.95);
+    c+=vec3(.95,.98,.88)*smoothstep(.12,.30,h)*(1.-smoothstep(.0,.30,net))*.42;c+=.10*(1.-smoothstep(.0,.13,net))*vec3(.7,1.,.95);
    }else{float f=pick(vec2(vSpot.x*.5+vSpot.z*.63,vSpot.y*.16+clock*.62)).g;tone=.86+.62*f;c=mix(c,vec3(.93,1.,.98),smoothstep(.52,.72,f)*.75);}
   }else if(kind==8){
    vec2 at=vec2(vSpot.x*.55+vSpot.z*.83,vSpot.y);vec4 a=pick(vec2(at.x*.018,at.y*.27)),b=feel(at*.33);
    // Layers of old ground, cracked and lit along their edges.
-   tone=1.+(a.r-.5)*.85+clamp((b.r-.5)*.85,-.3,.3)-.30*smoothstep(.12,.0,b.a)*smoothstep(.42,.6,a.g);
+   tone=1.+(a.r-.5)*.85+clamp((b.r-.5)*.85,-.3,.3)-.30*(1.-smoothstep(.0,.12,b.a))*smoothstep(.42,.6,a.g);
    tone*=mix(.74,1.15,smoothstep(-.6,.7,up));c=mix(c,c*vec3(1.16,1.02,.84),smoothstep(.5,.75,a.g));
   }else if(kind==7){
    // A border, a lozenge, and folds that catch the light.

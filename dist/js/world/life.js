@@ -10,7 +10,7 @@ const ivory=0xf4e2bb,gold=0xddaa4e,bronze=0xab6435,wood=0x7d5236
 const flicker=t=>.5+.26*sin(t*9.1)+.16*sin(t*14.7+1)+.08*sin(t*23)
 export function life(scene,soft,mat){
  const B=batch(scene,mat,{box:soft?150:620,col:soft?24:130,bush:soft?60:300,ring:soft?14:26,...(soft?{}:{flame:72})}),{box,col,bush,ring}=B,air=mat.userData.air
- const reach=soft?30:62,rays=soft?null:beams(B.entries[0],air)
+ const reach=soft?30:62,rays=soft?null:beams(scene,air)
  let time=0,key=null,eye=0
  const clamp=v=>max(0,min(1,v))
  // Doves wait beside the rail and leave when the first runner is close.
@@ -141,6 +141,7 @@ export function life(scene,soft,mat){
  }
  function show(distance,front,rows,dt,visible,ahead=true){
   time=(time+dt)%7200;if(air)air.clock.value=time
+  rays?.(distance,visible&&ahead)
   if(!visible){if(key!==''){key='';B.reset();B.flush()}return}
   // Without a GPU the props stand still and are renewed only on the way.
   const next=soft?floor(distance/8)+(ahead?'a':'b'):NaN
@@ -149,7 +150,7 @@ export function life(scene,soft,mat){
   const lo=ceil((distance-(ahead?7:reach-20))/2)*2,hi=min(LENGTH+22,distance+(ahead?reach:12))
   for(let d=max(0,lo);d<hi;d+=2)slice(d)
   if(ahead)for(const o of rows){if(o.d<distance-6)continue;if(o.d>distance+(soft?24:46))break;mechanism(o,front)}
-  B.flush();rays?.(distance,ahead)
+  B.flush()
  }
  return {show,get time(){return time},meshes:B.entries}
 }

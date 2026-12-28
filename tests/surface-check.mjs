@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import * as T from '../dist/vendor/three/three.module.min.js'
 import {arena} from '../dist/js/world/arena.js'
-import {matter,grain,casts,EARTH,STONE,WOOD,LEAF,WATER,CLOTH,GLOW,ROCK} from '../dist/js/world/surface.js'
+import {life} from '../dist/js/world/life.js'
+import {worked,matter,grain,casts,EARTH,STONE,WOOD,LEAF,WATER,CLOTH,GLOW,ROCK} from '../dist/js/world/surface.js'
 import {buildCourse,LENGTH} from '../dist/js/world/circuit.js'
 // Every colour finds its material, and the image behind them is always the same.
 assert.equal(matter('box',0xf4e2bb),STONE);assert.equal(matter('box',0x7d5236),WOOD);assert.equal(matter('bush',0x5f8a42),LEAF)
@@ -21,4 +22,28 @@ for(const soft of [false,true]){
   s.traverse(m=>{if(!m.instanceColor||!m.material.isMeshLambertMaterial)return;const c=m.instanceColor.array;for(let i=0;i<m.count*3;i+=3){const kind=Math.floor(c[i]*.5+.001),r=c[i]-2*kind;assert(r>=-1e-4&&r<=1.0001&&kind>=0&&kind<=12&&(!soft||kind===0))}})
  }
 }
+{
+ const scene=new T.Scene(),stage=arena(scene,false),alive=life(scene,false,stage.material),rows=buildCourse(()=>0)
+ let rays
+ scene.traverse(m=>{if(m.isInstancedMesh&&m.renderOrder===4)rays=m})
+ assert(rays,'light shafts are present in the WebGL scene')
+ const distance=644
+ alive.show(distance,distance,rows,.016,true)
+ assert.equal(alive.meshes[0].count,0,'fixture has no animated boxes')
+ assert(rays.count>0,'fixture has light shafts')
+ for(let object=rays;object;object=object.parent)assert(object.visible,'light shafts remain drawable with no animated boxes')
+ alive.show(distance,distance,rows,.016,false)
+ assert.equal(rays.visible,false,'hidden scenery also hides the light shafts')
+ alive.show(distance,distance,rows,.016,true)
+ assert.equal(rays.visible,true,'showing scenery again restores the light shafts')
+ alive.show(distance,distance,rows,.016,true,false)
+ assert.equal(rays.visible,false,'the reverse view hides the light shafts')
+}
 console.log({most})
+
+// GLSL does not define smoothstep when its two edges are reversed.
+const shader={uniforms:{},vertexShader:'',fragmentShader:'#include <color_fragment>'}
+worked(false).onBeforeCompile(shader)
+const ramps=[...shader.fragmentShader.matchAll(/smoothstep\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,/g)]
+assert(ramps.length>0)
+for(const [,low,high] of ramps)assert(+low < +high,'invalid smoothstep edges '+low+', '+high)
