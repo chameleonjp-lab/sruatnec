@@ -2,7 +2,7 @@
 // same random numbers give the same course. Lengths in metres, y is the height
 // of the feet, d the way run so far.
 const {max,min,exp,floor}=Math
-export const ZONE=120,HALF=.2,TALL=1.45,STEP=1/120
+export const ZONE=120,HALF=.2,TALL=1.45,EARS=1.75,STEP=1/120
 // Quicker and quicker: first by much, later on by little.
 export const speedAt=d=>4.5+2.6*(1-exp(-d/430))+min(1.2,d/1500)
 // A tap lifts him about 1.1 m, a finger that stays about 1.8 m.
@@ -30,7 +30,7 @@ export function makeRun(rand=Math.random){
   const luck=rand(),room=1.02+(.35+.75*exp(-next/500))*rand()+(k==='owl'?.2:0)
   // Two in quick step: land and leave again.
   const pair=next>420&&k!=='owl'&&rand()<.22,space=pair?max(.8,.84-.0001*next):room
-  if(k!=='owl'){if(luck<.2)carrots.push({x,y:1.62+.2*kinds[k][1],gone:false});else if(luck<.4)carrots.push({x,y:2.95,gone:false})}
+  if(k!=='owl'){if(luck<.2)carrots.push({x,y:1.62+.2*kinds[k][1],gone:false});else if(luck<.4)carrots.push({x,y:3.3,gone:false})}
   else if(luck<.5)carrots.push({x,y:.62,gone:false})
   next+=w+v*space
   if(space>1.3&&luck>.72)carrots.push({x:next-v*space*.5,y:.62,gone:false})
@@ -65,7 +65,8 @@ export function makeRun(rand=Math.random){
   }
   for(const c of carrots){
    if(c.x>d+1)break
-   if(c.gone||Math.abs(c.x-d)>.45||c.y<y-.15||c.y>y+TALL+.2)continue
+   // From the feet to the ears, as it is painted: what looks touched is eaten.
+   if(c.gone||Math.abs(c.x-d)>.55||c.y<y-.3||c.y>y+EARS+.2)continue
    c.gone=true;eaten++;tell('carrot')
   }
  }
