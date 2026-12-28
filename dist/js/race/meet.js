@@ -3,11 +3,12 @@ import {track,duration} from './forehead.js'
 import {LENGTH,xAt,buildCourse,makeBands,offset,jumpTiles} from '../world/circuit.js'
 import {steer} from './strategy.js'
 import {cross} from './crossing.js'
+import {sow,forage} from './carrots.js'
 export {leapTime} from './crossing.js'
 export {LENGTH,SPACING,course,xAt,safeLane,blocked} from '../world/circuit.js'
 const {abs,min,max,sign}=Math,clamp=(v,a,b)=>max(a,min(b,v))
 const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)}
-const timers=['wet','hit','cd','fail','guard','boost','shove','move']
+const timers=['wet','hit','cd','fail','guard','boost','sweet','shove','move']
 export function strikePose(r){
  const a=r.attack,p=a.t/duration,f=ease((p-.135)/.282)*ease((.78-p)/.30)
  const x=a.nx*f*a.step,z=a.nz*f*a.step,turn=a.turn*f
@@ -21,9 +22,9 @@ const vulnerable=o=>!o.finish&&o.guard<=0&&o.fail<=.10&&!(o.jump>.13&&o.jump<.85
 export class Meet{
  constructor(random=Math.random){
   this.rand=random;this.time=0;this.done=false;this.finishers=[];this.events=[];this.debt=0;this.impacts=[]
-  this.course=buildCourse(random);this.front=0
+  this.course=buildCourse(random);this.front=0;this.carrots=sow(this.course,random)
   for(let o of this.course)o.bands=makeBands(o)
-  this.list=[2,3,1,4,0,5].map((l,i)=>({i,l,x:xAt(l),d:0,v:0,scale:1,slow:0,ramp:0,jumps:0,top:7.55,phase:random(),facing:0,dashMix:0,apex:.52,step:i,obs:0,clears:0,strikes:0,butts:0,attempts:0,attack:null,hitDir:1,hit:0,cd:i?1.2+random()*2.4:0,shove:0,jump:-1,fail:0,guard:0,boost:0,move:0,lean:0,think:1+random(),decided:-1,draft:0,goal:l,threat:0,wet:0,replans:0,dodges:0,mark:'',fault:'',precise:false,finish:0,xPush:0}))
+  this.list=[2,3,1,4,0,5].map((l,i)=>({i,l,x:xAt(l),d:0,v:0,scale:1,slow:0,ramp:0,jumps:0,top:7.55,phase:random(),facing:0,dashMix:0,apex:.52,step:i,obs:0,clears:0,strikes:0,butts:0,attempts:0,attack:null,hitDir:1,hit:0,cd:i?1.2+random()*2.4:0,shove:0,jump:-1,fail:0,guard:0,boost:0,sweet:0,zest:0,place:0,bites:0,kicks:0,move:0,lean:0,think:1+random(),decided:-1,draft:0,goal:l,threat:0,wet:0,replans:0,dodges:0,mark:'',fault:'',precise:false,finish:0,xPush:0}))
   this.me=this.list[0]
  }
  rank(r=this.me){return r.finish?this.finishers.indexOf(r)+1:this.position(r)}
@@ -81,7 +82,7 @@ export class Meet{
  }
  impact(r,o,dir,strong,x,y,d){
   o.think=0;o.attack=null;o.shove=0;o.hit=o.hitDuration=strong?.92:.52;o.hitDir=dir;o.guard=strong?3.1:2.25
-  o.jump=-1;o.xPush=dir*(strong?2.05:2.88);o.boost=0
+  o.jump=-1;o.xPush=dir*(strong?2.05:2.88);o.boost=o.sweet=0
   o.v*=strong?.27:.68
   if(strong)r.boost=.52
   this.impacts.push({x,y,d,t:0,strong,player:!r.i||!o.i})
@@ -126,8 +127,8 @@ export class Meet{
    for(let key of timers)r[key]=max(0,r[key]-dt)
    if(r.jump>=0){r.jump+=dt;if(r.jump>1.04)r.jump=-1}
    if(r.i)this.bot(r,dt);else if(this.pilot)this.pilot(this)
-   r.dashMix=clamp(r.dashMix+(r.boost>0?1:-1)*dt*7,0,1)
-   let target=r.top+(r.boost>0?.55:r.draft)
+   r.dashMix=clamp(r.dashMix+(r.boost>0||r.sweet>0?1:-1)*dt*7,0,1)
+   let target=r.top+(r.sweet>0?r.zest:r.boost>0?.55:r.draft)
    if(r.wet>0)target*=.81
    if(r.fail>0)target*=.41
    if(r.hit>0)target*=r.hit>.53?.287:.72
@@ -146,6 +147,7 @@ export class Meet{
    if(o)cross(this,r,o)
    if(r.d>=LENGTH){r.finish=this.time-(r.d-LENGTH)/max(r.v,.01);r.d=LENGTH;finish.push(r)}
   }
+  forage(this,dt)
   for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){
    let a=this.list[i],b=this.list[j]
    if(a.finish||b.finish||abs(a.d-b.d)>.67||abs(a.x-b.x)>.56)continue

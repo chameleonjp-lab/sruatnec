@@ -14,14 +14,16 @@ import {silent} from '../audio/sound.js'
 import {mood} from '../world/mood.js'
 import {life} from '../world/life.js'
 import {sparks} from '../world/sparks.js'
+import {patch} from '../world/carrots.js'
+import {ahead} from './carrots.js'
 import {lament,lamentCamera,lamentCaption,gloom,score,nightAt,cut,over} from '../actors/lament.js'
 export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{},sound=silent,story=()=>{}){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.13,106)
  const showAhead=arena(scene,renderer.soft)
  const people=stands(scene,renderer.soft),witness=watch()
- const day=mood(scene,showAhead.lights,renderer.soft,$('#sky')),alive=life(scene,renderer.soft,showAhead.material),bits=sparks(scene,renderer.soft)
+ const day=mood(scene,showAhead.lights,renderer.soft,$('#sky')),alive=life(scene,renderer.soft,showAhead.material),bits=sparks(scene,renderer.soft),crop=patch(scene,renderer.soft)
  const calm=typeof window.matchMedia==='function'&&!!window.matchMedia('(prefers-reduced-motion: reduce)').matches
- let applauded=false,lost=false,rank=1,played=0,jolt=0,settled=.64
+ let rush=0,trail=0,applauded=false,lost=false,rank=1,played=0,jolt=0,settled=.64
  const subjects=Array.from({length:6},(_,i)=>actor(i,true))
  const pack=packRacers(scene,subjects,renderer.capabilities?.maxVertexUniforms||0)
  let playerTag=document.createElement('div');playerTag.id='you';playerTag.textContent='YOU';$('#hud').append(playerTag)
@@ -228,7 +230,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(show){
    const l=r.l,k=o.lanes[l],dist=o.d+offset(k)-r.d,eta=takeoffTime(r,dist)
    for(let j=0;j<6;j++){
-    const cell=laneTags[j],v=o.lanes[j],style='way-'+v+(j===l?' chosen':'')
+    const cell=laneTags[j],v=o.lanes[j],style='way-'+v+(j===l?' chosen':'')+(ahead(game,r,j,o.d)?' carrot':'')
     if(cell.className!==style)cell.className=style
     setText(cell,labels[v])
    }
@@ -262,6 +264,8 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   else if(k==='fall'){if(id)bits.strike(id,x,d,v);if(mine)jolt=1}
   else if(k==='butt'){bits.burst('spark',x,d,1.2,6,1.35);bits.burst('land',x,d,.6,4);if(mine)jolt=.85}
   else if(k==='shove'){bits.burst('land',x,d,.5,5);if(mine)jolt=Math.max(jolt,.4)}
+  else if(k==='crunch'){bits.burst('spark',x,d+.5,.9,v,1.5,0xff9a3c);if(id)bits.burst('land',x,d,.6,v)}
+  else if(k==='kick')bits.burst('land',x,d,.8,v)
   else if(k==='gear')for(let l=0;l<6;l++)bits.burst('rumble',(l-2.5)*1.24,d,.55)
   else if(k==='clunk'){for(let l=0;l<6;l++)bits.burst('rumble',(l-2.5)*1.24,d,.9);for(const s of [-1,1])bits.burst('spark',s*3.9,d,.8,0,2)}
  }
@@ -312,6 +316,11 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(!onward)for(const m of day.far)m.visible=false
   alive.show(stage,finish?LENGTH:game.front,finish?[]:game.course,step,!ready,onward)
   if(mode==='run')bits.ambient(r.d,step)
+  crop.show(game,r.d-(portrait?6:4.6),r.d+(renderer.soft?42:62),clock,!ready&&!finish)
+  // The view widens and dust flies for as long as the carrot lasts.
+  const sweet=mode==='run'&&r.sweet>0
+  if(sweet&&(trail+=step)>.09){trail=0;bits.burst('spark',r.x,r.d-.3,.12+.12*(r.place-1),r.v*.4,.5,0xffa040)}
+  rush+=((sweet&&!calm?r.zest:0)-rush)*Math.min(1,step*(sweet?9:3.5));if(rush<.004)rush=0
   ring.position.set(r.x,.029,-r.d)
   if(ready){
    let dist=Math.max(sidePanel?6.2:8.6,(sidePanel?7.55:3.93)/cam.aspect/Math.tan(cam.fov*Math.PI/360))
@@ -335,6 +344,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    }
   }else{
    let back=portrait?7.22:5.7
+   const fov=(cam.aspect<.85?62:51)+6.5*rush;if(Math.abs(cam.fov-fov)>.001){cam.fov=fov;cam.updateProjectionMatrix()}
    cam.position.set(r.x*.80,portrait?3.38:3.18,-r.d+back)
    cam.lookAt(r.x*.85,portrait?1.18:.74,-r.d-5.2)
    // A blow is felt for a moment, on top of the usual camera.
@@ -411,6 +421,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(!renderer.pending)draw(dt)
  }
  return {frame,resize,open,pause,
+  get racing(){return mode==='run'||mode==='count'},
   needsFrame:()=>mode==='run'||mode==='count'||mode==='ready'||(mode==='finish'&&(pair?showTime<(lost?over+2:11):lost)),
   refresh(){if(mode==='run')meter.refresh()},
   dispose(){mode='closed';sound.hush();request++;cardSize?.disconnect();clearGlow();pair?.hide();renderer.stopPool?.();scene.clear()},

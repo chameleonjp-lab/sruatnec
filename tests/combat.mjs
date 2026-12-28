@@ -82,7 +82,7 @@ for(let seed=0;seed<races;seed++){
   let dt=[.00833,.01667,.033,.05,.09,.146,.21,.37][Math.floor(seed/6)%8]
   g.advance(++step%57===0?.35:dt)
   for(let r of g.list){
-   assert(Number.isFinite(r.v+r.d+r.phase+r.x));assert(Math.abs(r.x)<=3.41&&r.d<=LENGTH&&r.v>=0&&r.v<=8.101)
+   assert(Number.isFinite(r.v+r.d+r.phase+r.x));assert(Math.abs(r.x)<=3.41&&r.d<=LENGTH&&r.v>=0&&r.v<=9.101)
    assert(r.butts<=r.attempts&&r.clears<=r.obs)
    if(r.strikes>(r.reported||0)){sectors[Math.min(9,Math.floor(r.d/160))]++;r.reported=r.strikes}
   }

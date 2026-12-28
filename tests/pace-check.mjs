@@ -21,7 +21,7 @@ for(let [j,r] of course.entries()){
  for(const mask of r.states)assert.match(mask,/^[.XWHJBFUS]{6}$/)
 }
 const base=new Meet(trial())
-const speeds=[7.55,7.87,8.1],launch=[.34,.40,.49,.57,.64]
+const speeds=[7.55,7.87,8.1,8.85,9.1],launch=[.34,.40,.49,.57,.64]
 let safe=0,unsafe=0,checks=0,bad=[],coverage={}
 function clear(row,l,speed,when){
  const k=row.lanes[l]

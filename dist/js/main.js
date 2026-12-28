@@ -6,6 +6,7 @@ import {choice} from './navigation.js'
 import {$,applyIcons,icon} from './ui.js'
 import {createSound} from './audio/sound.js'
 import {createTale} from './story/tale.js'
+import {guardBack,guardTouch} from './touch.js'
 applyIcons()
 const sound=createSound(),toggle=$('#sound')
 function paintSound(){
@@ -17,6 +18,9 @@ toggle.onclick=()=>{sound.setMuted(!sound.muted);paintSound()}
 // Browsers only start sound inside a tap or a key press. Sound is optional,
 // so a refusal is left alone until the next one.
 for(const type of ['click','keydown'])window.addEventListener(type,()=>{if(!document.hidden)sound.unlock()},true)
+guardTouch(document,window)
+const keepPlace=guardBack(window,()=>{if(race?.racing)race.pause()})
+for(const type of ['click','keydown'])window.addEventListener(type,keepPlace)
 // The story covers the starting screen. The race draws nothing meanwhile.
 const tale=createTale({sound,closed(){clock?.schedule();$('#begin')?.focus?.({preventScroll:true,focusVisible:false})}})
 const canvas=$('#canvas'),stage=$('#rCanvas'),loading=$('#loading')

@@ -16,9 +16,9 @@ export function noiseAt(d){
 const TOUCH=.79
 export function watch(){
  const cues=[]
- let gears,front,known,last,rank,better,quiet,since,stretch,butts,ended
+ let gears,front,seen,known,last,rank,better,quiet,since,stretch,butts,ended
  function reset(g){
-  known=new WeakSet();cues.length=0
+  known=new WeakSet();cues.length=0;seen=g.carrots.map(()=>0)
   last=g.list.map(r=>({phase:r.phase,air:false,fail:0,wet:0}))
   // Two-stop mechanisms still ahead, with their two moments.
   gears=g.course.filter(o=>o.states.length>1);front=0
@@ -60,6 +60,15 @@ export function watch(){
    if(e.player)cheer(g,me.butts>butts?.95:e.strong?.6:.35)
   }
   butts=me.butts
+  for(const c of g.carrots){
+   const now=c.kicks+(c.state==='eaten'?100:0)
+   if(seen[c.id]===now||c.state==='gone')continue
+   seen[c.id]=now
+   const r=g.list[c.by],mine=r===me,gain=mine?1:.5*max(0,1-abs(r.d-me.d)/9),pan=mine?0:max(-1,min(1,(r.x-me.x)/3.4))
+   if(gain<.05)continue
+   say(now<100?'kick':'crunch',gain,pan,r.x,r.d,r.v,mine?1:0)
+   if(mine)cheer(g,now<100?.4:.2+.11*c.place)
+  }
   // The leader sets a mechanism off and settles it. Heard from close by only.
   const lead=max(g.front||0,front)
   for(const o of gears){
