@@ -6,15 +6,24 @@ import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 import {extname,resolve,sep} from 'node:path'
 const sim=(...args)=>execFileSync('xcrun',['simctl',...args],{encoding:'utf8',timeout:150000})
-const {devices}=JSON.parse(sim('list','devices','available','-j'))
-const match=Object.entries(devices).filter(([os])=>os.includes('.iOS-'))
- .sort(([a],[b])=>b.localeCompare(a,'en',{numeric:true}))
- .map(([os,list])=>[os,list.find(d=>d.name==='iPhone 17 Pro')]).find(([,d])=>d)
-if(!match)throw Error('No iPhone 17 Pro simulator')
-const [os,device]=match
-console.log(device.name,os)
-if(device.state!=='Booted')sim('boot',device.udid)
-sim('bootstatus',device.udid)
+const webkit=process.argv.includes('--webkit')
+let browser,udid
+if(webkit){
+ const {webkit}=await import('playwright')
+ browser=await webkit.launch()
+ console.log('Linux WebKit, simulated mobile viewport',browser.version())
+}else{
+ const {devices}=JSON.parse(sim('list','devices','available','-j'))
+ const match=Object.entries(devices).filter(([os])=>os.includes('.iOS-'))
+  .sort(([a],[b])=>b.localeCompare(a,'en',{numeric:true}))
+  .map(([os,list])=>[os,list.find(d=>d.name==='iPhone 17 Pro')]).find(([,d])=>d)
+ if(!match)throw Error('No iPhone 17 Pro simulator')
+ const [os,device]=match
+ console.log(device.name,os)
+ if(device.state!=='Booted')sim('boot',device.udid)
+ sim('bootstatus',device.udid)
+ udid=device.udid
+}
 const root=resolve('dist')
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.glb':'model/gltf-binary','.wasm':'application/wasm','.mp3':'audio/mpeg','.wav':'audio/wav','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png'}
 function driver(){
@@ -24,7 +33,7 @@ function driver(){
  addEventListener('error',e=>{if(e.message)fail(e.message+' '+e.filename+':'+e.lineno)})
  addEventListener('unhandledrejection',e=>fail(e.reason))
  log('opening',[navigator.userAgent,innerWidth,innerHeight,devicePixelRatio])
- let started=false,paused=false,replayed=false,sector=0,last='',distance=0
+ let started=false,paused=false,replayed=false,lastReplay=false,sector=0,last='',distance=0
  const startTime=performance.now()
  const timer=setInterval(()=>{
   if(!$('#lost').hidden){clearInterval(timer);return fail('WebGL context lost')}
@@ -51,7 +60,8 @@ function driver(){
   if(!$('#sceneLine')||!$('#againFilm')||$('#againFilm').disabled)return
   const line=$('#sceneLine').textContent
   if(line!==last){last=line;log('scene',line)}
-  if(!line.includes('戻りました'))return
+  if(!line.includes('戻りました')){if(replayed)lastReplay=true;return}
+  if(replayed&&!lastReplay)return
   const metrics=$('#racePanel .fps')?.innerText
   const summary=$('#racePanel .counts')?.textContent
   if(distance!==800||!paused||!summary?.includes('50 / 50')||!metrics||!$('#reveal').hidden){
@@ -72,7 +82,7 @@ const server=createServer((req,res)=>{
   req.on('end',()=>{
    res.end('ok')
    const data=JSON.parse(msg)
-   console.log('Safari',JSON.stringify(data))
+   console.log(webkit?'WebKit':'Safari',JSON.stringify(data))
    if(data.kind==='pass'||data.kind==='fail')finish(data.kind==='pass'?0:1)
   })
   return
@@ -91,12 +101,20 @@ const server=createServer((req,res)=>{
   res.end(body)
  }catch{console.error('Missing',pathname);res.writeHead(404);res.end()}
 })
+let stopped=false
 function finish(code){
+ if(stopped)return
+ stopped=true;browser?.close()
  clearTimeout(timeout);clearTimeout(opening);server.close();server.closeAllConnections();process.exitCode=code
 }
-server.listen(0,'127.0.0.1',()=>{
+server.listen(0,'127.0.0.1',async()=>{
  const url='http://127.0.0.1:'+server.address().port+'/sruatnec/#coat-2'
  timeout=setTimeout(()=>{console.error('Timed out in Safari',opened);finish(1)},480000)
  opening=setTimeout(()=>{console.error('Safari did not open the local page');finish(1)},90000)
- sim('openurl',device.udid,url)
+ if(!webkit){sim('openurl',udid,url);return}
+ const page=await browser.newPage({viewport:{width:402,height:874},deviceScaleFactor:3,isMobile:true,hasTouch:true})
+ page.on('pageerror',err=>{console.error(err);finish(1)})
+ page.on('crash',()=>{console.error('WebKit crashed');finish(1)})
+ page.on('console',msg=>{if(msg.type()==='error')console.error(msg.text().slice(0,400))})
+ await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000})
 })
