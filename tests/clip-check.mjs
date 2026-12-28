@@ -51,7 +51,10 @@ const run=()=>{
     const h=Math.max(0,test.max.y),low=Math.max(0,test.min.y),wind=.05*Math.max(h-2,0)
     projected.min.set(test.min.x+.48*low-wind,.021,test.min.z-.46*h)
     projected.max.set(test.max.x+.72*h+wind,.021,test.max.z-.36*low)
-    assert(!frustum.intersectsBox(projected),'visible shadow lost '+[d,aspect,j,i])
+    // Calculate distance from the actual eye, independently of plane order.
+    const view=cam.matrixWorldInverse.elements
+    const depth=-(view[2]*(view[2]>0?projected.max.x:projected.min.x)+view[6]*.021+view[10]*(view[10]>0?projected.max.z:projected.min.z)+view[14])
+    assert(!frustum.intersectsBox(projected)||(input.material.defines.LEAFY&&depth>62),'visible shadow lost '+[d,aspect,j,i])
    }
    assert.equal(cursor,output.count)
    assert.equal(output.visible,cursor>0)

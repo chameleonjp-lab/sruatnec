@@ -29,8 +29,11 @@ function snapshot(mesh,shadow){
  // the full wind excursion and the initial slope before the first sky update.
  if(shadow)for(let j=0;j<src.total;j++){
   const i=j*6,h=Math.max(0,q[i+1]+q[i+4])
-  q[i]+=.36*h;q[i+1]=.021;q[i+2]-=.23*h
-  q[i+3]+=.36*h+.05*Math.max(0,h-2);q[i+4]=.002;q[i+5]+=.23*h
+  // Elevated shapes never reach ground level. Their lowest corner
+  // contributes the minimum offset at the shallowest sun angle.
+  const low=Math.max(0,q[i+1]-q[i+4])
+  q[i]+=.36*h+.24*low;q[i+1]=.021;q[i+2]-=.23*h+.18*low
+  q[i+3]+=.36*h-.24*low+.05*Math.max(0,h-2);q[i+4]=.002;q[i+5]+=.23*h-.18*low
  }
  const origin=q[2]
  src.limit=0
@@ -60,12 +63,17 @@ export function filterProps(mesh,frustum,shadow=false){
  if(!src.total||unchanged(src.view,frustum.planes))return
  const {matrix:m,color:c,bounds:q,indices}=src
  const ps=frustum.planes,origin=q[2],a=mesh.instanceMatrix.array,b=mesh.instanceColor?.array
+ // Beyond 62 m the leafy shader discards every fragment. The others
+ // still write stencil even at zero opacity. Plane 5 is the WebGL near
+ // plane for the race camera. Keep 1 m for the cached camera.
+ const leaves=shadow&&mesh.material.defines.LEAFY===1
  let n=0,first=src.total
  next:for(let j=0;j<src.total;j++){
   const off=j*6,x=q[off],y=q[off+1],z=q[off+2],u=q[off+3],v=q[off+4],w=q[off+5]
   for(let k=0;k<6;k++){
    const plane=ps[k],h=plane.normal
-   if(x*h.x+y*h.y+z*h.z+plane.constant+u*Math.abs(h.x)+v*Math.abs(h.y)+w*Math.abs(h.z)<-1)continue next
+   const mid=x*h.x+y*h.y+z*h.z+plane.constant,ext=u*Math.abs(h.x)+v*Math.abs(h.y)+w*Math.abs(h.z)
+   if(mid+ext< -1||(leaves&&k===5&&mid-ext>63))continue next
   }
   if(indices[n]!==j){
    first=Math.min(n,first);indices[n]=j

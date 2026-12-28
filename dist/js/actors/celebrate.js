@@ -1,17 +1,21 @@
+import * as T from '../../vendor/three/three.module.min.js'
 import {loadActor,actor} from './actor.js'
-import {MathUtils,Vector3} from '../../vendor/three/three.module.min.js'
 import {gaitSeconds,travel,endTravel,walkSeconds} from './steps.js'
+import {makePalace,riser} from './palace.js'
+import {giveStaff} from './staff.js'
 const {PI,sin,cos,min,max}=Math
-const S=x=>MathUtils.smoothstep(x,0,1)
-const up=(t,start,end)=>S((t-start)/(end-start))
+const up=(t,start,end)=>T.MathUtils.smoothstep(t,start,end)
 const from=.53,to=-.771,depth=.182,angle=1.15
-export const change=6.20
-export function flashAt(t){return up(t,5.46,6.01)*(1-up(t,6.38,7.15))}
-export function captionAt(t){
- return t<1.3?'スロウケンタ、優勝！':t<5?'王様「見事だ！ 約束どおり、元に戻そう」':t<6.7?'金色の光が、体を包む':t<7.3?'光が、消えていく':t<9.4?'人間「戻れた！ 元の姿に、戻れた！」':'人間と馬は、元の姿に戻りました'
+const honour=1.65,arrive=4.55,walk=3.62,invocation=7.62,cast=9.26,spell=9.38,hit=10.03
+export const change=11.47,duration=16.5
+export const glowIn=7.68,glowOut=14.4
+export function flashAt(t){return up(t,10.68,11.24)*(1-up(t,11.72,12.47))}
+export function captionAt(t,who='スロウケンタ'){
+ return t<honour?who+'が優勝！':t<arrive?'王様「見事だ！ 約束どおり、元に戻そう」':t<invocation?'ケンタウロスが迎えに来た':t<9.94?'魔法使い「ふたりを元の姿に！」':t<12.15?'金色の光がふたりを包む':t<14.55?'人間「戻れた！ 元の姿に、戻れた！」':'人間と馬は、元の姿に戻りました'
 }
-// Sounds of the scene, as in lament.js. The burst of the magic falls on the change.
-export const joy=[[.15,'hooray',.75],[.9,'neigh',.55],[1.3,'promise',1],[change-1.7,'magic',.9],[6.65,'hooray',1],[6.9,'victory',.8],[7.35,'free',1],[9.3,'neigh',.9]]
+
+export const joy=[[.15,'hooray',.75],[.9,'neigh',.55],[honour,'promise',1],[change-1.7,'magic',.9],[11.92,'hooray',1],[12.17,'victory',.8],[12.62,'free',1],[14.57,'neigh',.9]]
+// The other winner in the losing ending stays in the stadium.
 export function champion(a,t,z){
  a.group.position.set(from,.022,z)
  a.group.rotation.y=PI+.94
@@ -64,7 +68,7 @@ export async function restore(scene,renderer,cam=null,busy=()=>false){
  function setCoat(color){for(const a of bodies)a.coat(color)}
  function frame(elapsed,z){
   attach()
-  let t=elapsed-change
+  let t=elapsed-6.2
   human.group.visible=horse.group.visible=t>=0
   centaur.group.visible=t<0
   if(t<0){
@@ -86,84 +90,231 @@ export async function restore(scene,renderer,cam=null,busy=()=>false){
  }
  return {human,horse,centaur,hide,setCoat,frame}
 }
-// Leave undistorted space for the result card. The camera follows the pair;
-// no actor translation or model scale is used to reframe the shot.
-export function ceremonyCamera(cam,t,z,space=1,side=false){
- const wide=up(t,.08,1.54),gather=up(t,1.48,4.37),after=up(t,5.92,7.98)
- const x=from-1.28*wide+.37*gather+.34*after
- const h=2.55+.36*wide-.25*gather+.10*after
- const w=2.18+2.76*wide-1.82*gather+.79*after
- const span=max(h/(side?1:space),w/(cam.aspect*(side?.506:1)))
- const dist=span/(2*Math.tan(cam.fov*PI/360))
- const az=-.32*(1-wide)+.07*wide-.17*gather+.21*after
- const mid=.96+.145*wide-.102*after
- cam.position.set(x+sin(az)*dist,mid+.21+.26*wide,z-cos(az)*dist)
- cam.lookAt(x,mid,z+.12*wide)
- if(space<1||side)cam.setViewOffset(cam.aspect*1000,1000,side?cam.aspect*239:0,side?0:500*(1-space),cam.aspect*1000,1000)
- else if(cam.view?.enabled)cam.clearViewOffset()
- cam.updateMatrixWorld()
+// The walk and the contact pose share their original stride and placement.
+function saluteWinner(a,t,opening){
+ a.group.position.set(from,0,0)
+ a.group.rotation.y=PI+.94
+ if(opening&&t<2.4)a.motion('win',t/2.4)
+ else a.motion('idle',((t+2.4)%4.8)/4.8)
+ const meet=up(t,3.78,5.21)
+ a.b.Neck.rotateY(-.46*(1-up(t,.24,2.53))+.19*meet)
+ a.b.Poll.rotateY(.13*meet)
+ a.b.Neck.rotateX(.094*meet)
+ a.b.Poll.rotateX(-.0444*meet)
+ a.b.EarL.rotateZ(.22*meet);a.b.EarR.rotateZ(-.22*meet)
 }
-const point=new Vector3()
-export function magic(ctx,w,h,t,cam,z){
- if(t<5.08||t>8.42)return
- const project=(x,y,offset)=>{point.set(x,y,z+offset).project(cam);return [(1+point.x)*w/2,(1-point.y)*h/2]}
- const [tx,ty]=project(.234,1.676,-.15)
- const [cx,cy]=project(-.16,1.08,.09)
- const unit=Math.abs(project(-.16,2.08,.09)[1]-cy)
- const flash=flashAt(t),birth=up(t,5.08,5.42),spread=up(t,5.22,6.08),fade=1-up(t,6.38,8.42)
- const x=tx+(cx-tx)*spread,y=ty+(cy-ty)*spread
- ctx.save();ctx.globalCompositeOperation='source-over'
- const fill=(gx,gy,r,alpha,core,edge)=>{
-  if(alpha<=0)return
-  const g=ctx.createRadialGradient(gx,gy,0,gx,gy,r)
-  g.addColorStop(0,core);g.addColorStop(.29,'#fff6c9e5');g.addColorStop(.62,'#ffcc6184');g.addColorStop(1,edge)
-  ctx.fillStyle=g;ctx.globalAlpha=alpha;ctx.fillRect(gx-r,gy-r,2*r,2*r)
- }
- // A single glint at the outstretched hand opens into two luminous streams.
- const shine=birth*fade
- const r=unit*(.07+.22*birth+1.64*spread)
- fill(x,y,r,shine,'#fffef2','#ffae2300')
- for(let j=0;j<2;j++){
-  const [mx,my]=project(j?.54:-.78,1.02,j?0:.18)
-  const u=tx+(mx-tx)*spread
-  const v=ty+(my-ty)*spread
-  fill(u,v,unit*(.29+1.36*spread),shine*spread*.82,'#fffff2','#ffc84000')
-  ctx.globalAlpha=shine*spread*.68
-  const beam=ctx.createLinearGradient(u-unit*.63,v,u+unit*.63,v)
-  beam.addColorStop(0,'#ffbe4400');beam.addColorStop(.5,'#fff8d1ad');beam.addColorStop(1,'#ffbe4400')
-  ctx.fillStyle=beam;ctx.fillRect(u-unit*.63,0,1.26*unit,h)
-  for(let i=0;i<3;i++){
-   ctx.beginPath()
-   const q=(t-5.4)*1.78+j*PI+i*PI*.667
-   for(let k=0;k<=55;k++){
-    const f=k/55,spin=q+f*4.5
-    const ax=u+unit*spread*(.63+.22*sin(f*PI))*cos(spin)
-    const ay=v+unit*spread*(.99-f*2.1+.09*sin(spin))
-    if(k)ctx.lineTo(ax,ay);else ctx.moveTo(ax,ay)
-   }
-   ctx.globalAlpha=shine*spread*.8;ctx.lineWidth=unit*(i===0?.012:.006)
-   ctx.strokeStyle=i===1?'#ffc65f':'#fffdd8';ctx.stroke()
+function play(a,t,id,start,seconds,period){
+ if(t<start)a.motion('idle',(t/period)%1)
+ else if(t<start+seconds)a.motion(id,(t-start)/seconds)
+ else a.motion('idle',((t-start-seconds)/period)%1)
+}
+// The course and the court share the decoded geometry and textures. Never
+// light the race with the spell, or keep rendering the crowd behind the court.
+export function makeCourt(){
+ const scene=new T.Scene(),castList=['King','Wizard','Centaur','Horse','Human']
+ makePalace(scene)
+ const [king,wizard,centaur,horse,human,winner]=[...castList,'Ruatnec'].map(name=>actor(0,true,name))
+ const staff=giveStaff(wizard)
+ const bodies=[king,wizard,centaur,horse,human,winner]
+ const light=new T.PointLight(0x72eeff,0,2.9,1.6),sun=new T.PointLight(0xffda73,0,4,1.26)
+ scene.add(light,sun)
+ sun.position.set(-.12,1.64,-.46)
+ for(const a of bodies)scene.add(a.group)
+ king.group.position.set(1.62,riser,2.58);king.group.rotation.y=PI+.41
+ wizard.group.position.set(-1.78,riser,2.57);wizard.group.rotation.y=PI-.52
+ human.group.position.set(.78,0,0);horse.group.position.set(-.71,0,.25)
+ human.group.rotation.y=PI+.45;horse.group.rotation.y=PI-.99
+ function setCoat(color){for(const a of [centaur,horse,human,winner])a.coat(color)}
+ function frame(t){
+  const praise=t>=honour&&t<arrive,chant=t>=invocation&&t<cast
+  const full=!praise&&!chant,back=t>=change
+  king.group.visible=!chant;wizard.group.visible=!praise
+  winner.group.visible=full&&!back
+  centaur.group.visible=winner.group.visible&&t>=arrive
+  horse.group.visible=human.group.visible=full&&back
+  play(king,t,'salute',1.32,3.99,5.6)
+  const nod=up(t,2.05,2.55)*(1-up(t,2.55,3.18))
+  king.b.Head.rotateX(.14*nod+.07)
+  king.b.Neck.rotateY(.075*nod)
+  if(t>12.08)play(king,t,'decree',12.08,3.8,5.6)
+  play(wizard,t,'cast',7.55,4.32,6.2)
+  const lift=up(t,7.66,8.99)*(1-up(t,10.62,11.81))
+  const point=up(t,9.04,9.77)*(1-up(t,10.47,11.81))
+  staff.grip(t,lift,point)
+  light.position.copy(staff.tip)
+  light.intensity=up(t,glowIn,9.09)*(1.44+.21*sin(t*11))*(1-up(t,10.6,11.45))
+  sun.intensity=4.12*up(t,9.76,11.17)*(1-up(t,11.78,13.27))
+  if(back){
+   const cheer=max(0,t-change-.36)
+   play(human,cheer,'cheer',0,3.8,4.6)
+   play(horse,cheer,'bow',0,3.8,4.6)
+  }else{
+   const raw=max(0,t-walk),local=min(raw,5.47)+max(raw-5.47,0)*.19
+   saluteWinner(winner,t<arrive?t:local,t<arrive)
+   const gap=endTravel-travel(local/gaitSeconds)
+   centaur.group.position.set(to-sin(angle)*gap,0,depth+cos(angle)*gap)
+   centaur.group.rotation.y=PI-angle
+   if(local<walkSeconds)centaur.motion('approach',local/walkSeconds)
+   else centaur.motion('greet',(local-walkSeconds)/3.4)
   }
  }
- // Solid coverage across the entire frame for 370 ms, including on slow devices.
- if(flash>0){
-  const cover=ctx.createRadialGradient(x,y,0,x,y,Math.hypot(w,h)*.75)
-  cover.addColorStop(0,'#fffff7');cover.addColorStop(.4,'#fff4cb');cover.addColorStop(1,'#ffcf78')
-  ctx.globalAlpha=flash;ctx.fillStyle=cover;ctx.fillRect(0,0,w,h)
+ function dispose(){
+  // Race skin and the soft contact-shadow texture are shared with the course.
+  const skipMap=new Set([winner.mesh.material.map,winner.soft.material.map])
+  const maps=new Set(),mats=new Set(),geos=new Set()
+  scene.traverse(o=>{
+   if(o.isSkinnedMesh)o.skeleton.dispose()
+   else if(o.isMesh)geos.add(o.geometry)
+   if(o.material){
+    mats.add(o.material)
+    if(o.material.map&&!skipMap.has(o.material.map)&&!o.isSkinnedMesh)maps.add(o.material.map)
+   }
+  })
+  for(const m of [...maps,...mats,...geos])m.dispose()
+  scene.clear()
  }
- for(let i=0;i<112;i++){
-  const v=(i*.618034+(t-5.08)*(.28+(i%9)*.018))%1,b=i*2.4+t*(i%2?.81:-.91)
-  const a=unit*(.085*birth+spread*(1.83-.92*(i%13)/13))
-  const xx=x+sin(b)*a, yy=y+a*(1.1-2.34*v)
-  const radius=unit*(.003+.012*(i%7)/7+.01*(i%12===0))
-  ctx.globalAlpha=shine*(.14+.86*sin(PI*v))*(1-flash*.72)
-  ctx.fillStyle=i%4?'#fffcd9':'#ffc65b'
-  ctx.beginPath()
-  for(let k=0;k<8;k++){
-   const s=k%2?.3:1,f=k*PI*.25
-   ctx.lineTo(xx+cos(f)*radius*s,yy+sin(f)*radius*s*1.58)
+ return {scene,king,wizard,staff,centaur,winner,horse,human,frame,setCoat,dispose}
+}
+// Separate lenses for four cuts. Match screen space to the open area above
+// (or beside) the result panel, preserving the scale of the actual actors.
+export function ceremonyCamera(cam,t,space=1,side=false){
+ let x,y,z,w,h,az,lift,fov=34
+ if(t<honour){
+  const p=up(t,-.53,2.02)
+  x=from+.045;y=1.02+.09*p;z=0;w=2.02-.255*p;h=2.52-.26*p;az=-.129-.031*p;lift=.066
+ }else if(t<arrive){
+  const p=up(t,1.18,4.83)
+  x=1.64;y=1.71+.068*p;z=2.48;w=1.32-.20*p;h=1.48-.21*p;az=-.39+.17*p;lift=-.046
+ }else if(t<invocation){
+  const p=up(t,arrive-.27,invocation+.08)
+  x=-.46+.20*p;y=1.13;z=.19;w=5.35-1.58*p;h=3.05-.27*p;az=-.021-.066*p;lift=.108-.078*p
+ }else if(t<cast){
+  const p=up(t,invocation-.22,cast+.48)
+  x=-1.72+.09*p;y=1.81+.15*p;z=2.36;w=1.59-.20*p;h=1.87-.14*p;az=.30+.21*p;lift=-.045
+ }else{
+  const p=up(t,cast,11.92),q=up(t,11.54,15.88)
+  x=-.19+.13*q;y=1.18+.032*p-.12*q;z=.31-.15*q
+  w=4.68+.37*p-.66*q;h=3.24+.15*p-.46*q;az=-.05+.063*p+.021*q;lift=.131+.051*p-.11*q
+ }
+ const span=max(h/(side?1:space),w/(cam.aspect*(side?.505:1)))
+ const dist=span/(2*Math.tan(fov*PI/360))
+ cam.fov=fov
+ cam.position.set(x+sin(az)*dist,y+lift*dist,z-cos(az)*dist)
+ cam.lookAt(x,y,z)
+ if(space<1||side)cam.setViewOffset(cam.aspect*1000,1000,side?cam.aspect*239:0,side?0:500*(1-space),cam.aspect*1000,1000)
+ else{if(cam.view?.enabled)cam.clearViewOffset();cam.updateProjectionMatrix()}
+ cam.updateMatrixWorld()
+}
+const point=new T.Vector3()
+export function magic(ctx,w,h,t,cam,tip){
+ if(t<glowIn||t>glowOut)return
+ // All emitters and ribbon paths are in metres. Project them through the
+ // same off-centre lens as the staff, including during a device rotation.
+ const project=(x,y,z)=>{
+  point.set(x,y,z).project(cam)
+  return [(1+point.x)*w/2,(1-point.y)*h/2]
+ }
+ const [sx,sy]=project(tip.x,tip.y,tip.z)
+ const [cx,cy]=project(-.13,1.06,-.09)
+ const unit=Math.abs(project(-.13,2.06,-.09)[1]-cy)
+ const gem=Math.abs(project(tip.x,tip.y-.48,tip.z)[1]-sy)/.48
+ const charged=up(t,glowIn,8.99), power=charged*(1-up(t,10.6,11.2))
+ const flash=flashAt(t),spread=up(t,hit,11.33),fade=1-up(t,11.8,glowOut)
+ const shine=up(t,hit-.1,hit+.23)*fade
+ ctx.save();ctx.globalCompositeOperation='source-over';ctx.lineCap='round';ctx.lineJoin='round'
+ function halo(x,y,r,k,cool=false){
+  if(k<=.001||r<.1)return
+  const g=ctx.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,'#fffff8')
+  g.addColorStop(.19,cool?'#b4fff5d9':'#fffacedd')
+  g.addColorStop(.47,cool?'#46e4ff79':'#ffc35395')
+  g.addColorStop(1,cool?'#249fff00':'#ff963000')
+  ctx.fillStyle=g;ctx.globalAlpha=min(k,1);ctx.fillRect(x-r,y-r,2*r,2*r)
+ }
+ function star(x,y,r,k,color,spin=0){
+  if(k<=.003)return
+  ctx.globalAlpha=min(k,1);ctx.fillStyle=color;ctx.beginPath()
+  for(let i=0;i<8;i++){
+   const a=i*.25*PI+spin,l=r*(i%2?.19:1)
+   ctx.lineTo(x+cos(a)*l,y+sin(a)*l*1.31)
   }
   ctx.closePath();ctx.fill()
  }
+ function stroke(width,col,k){
+  if(k<=0)return
+  ctx.lineWidth=max(.54,width);ctx.strokeStyle=col;ctx.globalAlpha=min(k,1);ctx.stroke()
+ }
+ if(power>0){
+  halo(sx,sy,gem*(.133+.205*charged+.014*sin(15*t)),power*1.13,true)
+  star(sx,sy,gem*(.12+.07*charged),power,'#fffeee',.19*t)
+  star(sx,sy,.101*gem,power,'#e3ffff',.19*t+.79)
+  for(let i=0;i<28;i++){
+   const f=(i*.618+.85*t)%1,a=2.4*i+3*t
+   const r=gem*(.04+.24*(1-f))
+   star(sx+cos(a)*r,sy+sin(a)*r,r*.06,power*sin(f*PI),i%3?'#a1fcff':'#ffffe0')
+  }
+ }
+ // The leading end reaches the contact between the palm and forehead;
+ // the rear of the spell then leaves the jewel, like a travelling pulse.
+ if(t>=spell&&t<10.86){
+  const cold=1-up(t,10.03,10.86),last=up(t,spell,hit),first=up(t,10.02,10.77)
+  const sample=(f,sign)=>{
+   const wave=sin(f*PI),spin=17*f-10*t
+   return project(tip.x+(.234-tip.x)*f,tip.y+(1.676-tip.y)*f+wave*(.68+sign*.068*sin(spin)),tip.z+(-.15-tip.z)*f+sign*.093*wave*cos(spin))
+  }
+  for(let sign of [0,-1,1]){
+   ctx.beginPath()
+   for(let j=0;j<=55;j++){
+    const [x,y]=sample(first+(last-first)*j/55,sign)
+    if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y)
+   }
+   if(!sign){
+    stroke(unit*.146,'#49ffed',cold*.16)
+    stroke(unit*.078,'#8ffff8',cold*.52)
+    stroke(unit*.034,'#fffde1',cold)
+   }else stroke(unit*.012,sign>0?'#fff3a8':'#cffeff',cold)
+  }
+  const [x,y]=sample(last,0)
+  halo(x,y,.386*unit,cold,true);star(x,y,.115*unit,cold,'#fffdf0',t*.25)
+ }
+ if(shine>0){
+  const [tx,ty]=project(.234,1.676,-.15)
+  const x=tx+(cx-tx)*spread,y=ty+(cy-ty)*spread
+  const soften=shine*(1-up(t,11.71,12.64))
+  halo(x,y,unit*(.42+1.75*spread),soften)
+  star(x,y,unit*(.165+.7*spread),soften,'#ffffec',.32*t)
+  const reach=up(t,hit,10.76),after=up(t,11.61,13.55)
+  for(const d of [-1,1]){
+   const body=d===1?.53:-.79,z=d===1?0:.18
+   const [u,v]=project(.234+(body-.234)*reach,1.676-.61*reach,z)
+   const radius=unit*(.14+reach*.92+.56*spread)
+   halo(u,v,radius,soften*.915)
+   const beam=ctx.createLinearGradient(u-radius*.5,v,u+radius*.5,v)
+   beam.addColorStop(0,'#ffdf7000');beam.addColorStop(.5,'#fffacaed');beam.addColorStop(1,'#ffdf7000')
+   ctx.globalAlpha=soften*spread*.86;ctx.fillStyle=beam;ctx.fillRect(u-radius*.5,0,radius,h)
+   for(let j=0;j<3;j++){
+    ctx.beginPath()
+    for(let i=0;i<=78;i++){
+     const f=i/78,a=6.7*f+4.64*t+2.094*j+d*.8,r=(.57+.17*sin(PI*f)+.34*after)*reach
+     const [xx,yy]=project(body+cos(a)*r,1.676+(2.47*f-1.715)*reach+.8*after,z+sin(a)*r)
+     if(i)ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy)
+    }
+    stroke(.043*unit,'#ffdb70',soften*reach*.22)
+    stroke(unit*(j?.009:.017),j===1?'#ffdc6a':'#fffef0',soften*reach)
+   }
+  }
+  if(flash>0){
+   const cover=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(w,h)*.77)
+   cover.addColorStop(0,'#fffffa');cover.addColorStop(.42,'#fff3c4');cover.addColorStop(1,'#ffc779')
+   ctx.globalAlpha=flash;ctx.fillStyle=cover;ctx.fillRect(0,0,w,h)
+  }
+  for(let i=0;i<144;i++){
+   const f=(i*.618034+(t-hit+1)*(.269+(i%9)*.017))%1,a=i*2.4+t*(i%2?.83:-.9)
+   const r=(.14+reach*(1.84-1.32*(i%13)/13))
+   const [u,v]=project(-.18+sin(a)*r,1.48+reach*(3.75*f-1.68),.12+r*cos(a)*.71)
+   star(u,v,unit*(.005+.015*(i%7)/7+.023*(i%9===0)),shine*reach*sin(PI*f)*(1-flash*.74),i%4?'#fffde2':'#ffbd46',i+t*.7)
+  }
+ }
  ctx.restore()
 }
+

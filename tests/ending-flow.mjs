@@ -22,7 +22,7 @@ const renderer={render(scene,camera){
  scene.traverseVisible(o=>{
   if(!o.isSkinnedMesh)return
   seen.push(o.name)
-  colors.push(o.material.userData.tone.shift.value.toArray())
+  if(!['King','Wizard'].includes(o.name))colors.push(o.material.userData.tone.shift.value.toArray())
  })
  assert(camera.projectionMatrix.elements.every(Number.isFinite))
 }}
@@ -36,6 +36,7 @@ const expect=(names,color)=>{
  if(color>=0)for(const tone of colors)assert.deepEqual(tone,coats[color][3])
 }
 const before=['Ruatnec','Centaur'],after=['Horse','Human']
+const opening=['King','Wizard','Ruatnec'],transformed=['King','Wizard',...after]
 race.resize(402/874)
 race.open(0,true)
 race.frame(.1);$('#back').onclick()
@@ -43,17 +44,23 @@ race.open(3,true)
 await untilReady()
 for(let color of [3,1,2,4,5,0]){
  if(color!==3)race.open(color,true)
- race.frame(.01);expect(before,color)
- for(let i=0;i<52;i++)race.frame(.12)
- expect(after,color);assert(!veil.hidden)
+ race.frame(.01);expect(opening,color)
+ for(let i=1;i<=96;i++){
+  race.frame(.12)
+  if(i===21)expect(['King'],-1)
+  if(i===52)expect([...opening,'Centaur'],color)
+  if(i===70)expect(['Wizard'],-1)
+  if(i===86)expect([...opening,'Centaur'],color)
+ }
+ expect(transformed,color);assert(!veil.hidden)
  const pixels=veil.getContext('2d').getImageData(0,0,veil.width,veil.height).data
  for(let k=3;k<pixels.length;k+=4)assert(pixels[k]===255)
  $('#againFilm').onclick();race.frame(.02);assert(veil.hidden)
- expect(before,color)
+ expect(opening,color)
  side=!side
  race.resize(side?874/402:402/874)
- for(let i=0;i<80;i++)race.frame(.71)
- expect(after,color);assert(veil.hidden)
+ for(let i=0;i<145;i++)race.frame(.71)
+ expect(transformed,color);assert(veil.hidden)
  $('#back').onclick()
 }
 assert.equal(writes,0);assert.equal(back,7)

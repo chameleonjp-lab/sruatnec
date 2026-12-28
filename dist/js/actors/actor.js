@@ -71,17 +71,21 @@ function surface(skeleton,texture){
   // 25 matrices fit in the WebGL 2 vertex uniform budget. Use the same
   // blended transform for position and normal, including up to 4 influences.
   const count=skeleton.bones.length
-  shader.uniforms.posePalette={value:skeleton.boneMatrices.subarray(0,count*16)}
-  mat.userData.palette=shader.uniforms.posePalette
-  shader.vertexShader=shader.vertexShader
-   .replace('#include <skinning_pars_vertex>', 'uniform mat4 bindMatrix; uniform mat4 bindMatrixInverse; uniform highp mat4 posePalette['+count+'];')
-   .replace('#include <skinbase_vertex>',`mat4 basis=posePalette[int(skinIndex.x)]*skinWeight.x;
-    if(skinWeight.y>0.0) basis+=posePalette[int(skinIndex.y)]*skinWeight.y;
-    if(skinWeight.z>0.0) basis+=posePalette[int(skinIndex.z)]*skinWeight.z;
-    if(skinWeight.w>0.0) basis+=posePalette[int(skinIndex.w)]*skinWeight.w;
-    mat4 rigSpace=bindMatrixInverse*basis*bindMatrix;`)
-   .replace('#include <skinnormal_vertex>', 'objectNormal=mat3(rigSpace)*objectNormal;')
-   .replace('#include <skinning_vertex>', 'transformed=(rigSpace*vec4(transformed,1.)).xyz;')
+  // The large hand rigs use Three's bone texture instead of consuming
+  // four vertex uniform vectors per joint on mobile GPUs.
+  if(count<=32){
+   shader.uniforms.posePalette={value:skeleton.boneMatrices.subarray(0,count*16)}
+   mat.userData.palette=shader.uniforms.posePalette
+   shader.vertexShader=shader.vertexShader
+    .replace('#include <skinning_pars_vertex>', 'uniform mat4 bindMatrix; uniform mat4 bindMatrixInverse; uniform highp mat4 posePalette['+count+'];')
+    .replace('#include <skinbase_vertex>',`mat4 basis=posePalette[int(skinIndex.x)]*skinWeight.x;
+     if(skinWeight.y>0.0) basis+=posePalette[int(skinIndex.y)]*skinWeight.y;
+     if(skinWeight.z>0.0) basis+=posePalette[int(skinIndex.z)]*skinWeight.z;
+     if(skinWeight.w>0.0) basis+=posePalette[int(skinIndex.w)]*skinWeight.w;
+     mat4 rigSpace=bindMatrixInverse*basis*bindMatrix;`)
+    .replace('#include <skinnormal_vertex>', 'objectNormal=mat3(rigSpace)*objectNormal;')
+    .replace('#include <skinning_vertex>', 'transformed=(rigSpace*vec4(transformed,1.)).xyz;')
+  }
   shader.vertexShader='attribute float _region; varying float part;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npart=_region;')
   shader.fragmentShader='varying float part;uniform vec3 shift;uniform float hue;uniform vec3 sash;uniform float kind;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     vec3 dye=diffuseColor.rgb;
@@ -301,6 +305,31 @@ export function platform(){
 // stage can hold their 150 joint matrices. Each instance retains its own pose
 // and dye. sync(grade) draws subject j with triangle list grade(j); 0, or no
 // function at all, is the full shape.
+// Each vertex is a convex combination of transforms of the same point.
+// Include it in every influencing joint's box. The enclosing AABB contains
+// the entire pose, plus extra room for floating point rounding at 800 m.
+function skinTester(geometry,n){
+ const {position,skinWeight:w,skinIndex:j}=geometry.attributes
+ const boxes=Array.from({length:n},()=>new T.Box3()),p=new T.Vector3()
+ for(let i=0;i<position.count;i++){
+  p.fromBufferAttribute(position,i)
+  let sum=0
+  for(let k=0;k<4;k++){
+   const f=w.getComponent(i,k),joint=j.getComponent(i,k)
+   if(f<0||!boxes[joint])return null
+   if(f>0)boxes[joint].expandByPoint(p)
+   sum+=f
+  }
+  if(!(Math.abs(sum-1)<1e-6))return null
+ }
+ const bounds=new T.Box3(),box=new T.Box3(),mat=new T.Matrix4()
+ return (view,src)=>{
+  bounds.makeEmpty()
+  for(let i=0;i<n;i++)if(!boxes[i].isEmpty())
+   bounds.union(box.copy(boxes[i]).applyMatrix4(mat.fromArray(src,16*i)))
+  return view.intersectsBox(bounds.expandByScalar(.03))
+ }
+}
 export function packRacers(scene,subjects,maxUniforms){
  const total=subjects.length,n=subjects[0].mesh.skeleton.bones.length
  const capacity=Math.min(total,Math.floor((maxUniforms-64)/(3*n+2)))
@@ -383,14 +412,18 @@ export function packRacers(scene,subjects,maxUniforms){
  }
  const tmp=new T.Vector3()
  const sources=subjects.map(a=>a.mesh.skeleton.boneMatrices.subarray(0,n*16))
- const used=levels.map(()=>0)
- return function sync(grade){
+ const used=levels.map(()=>0),seen=skinTester(full,n)
+ return function sync(grade,view){
   let count=0;used.fill(0)
   for(let j=0;j<total;j++){
    let a=subjects[j]
    if(!a.group.visible)continue
    a.group.updateMatrixWorld(true);a.mesh.skeleton.update()
-   const level=grade?Math.min(levels.length-1,grade(j)):0,slot=used[level]++
+   const level=grade?Math.min(levels.length-1,grade(j)):0
+   stamp(a.soft,count*3,1.14,.74);stamp(a.feet[0][0],count*3+1,.265,.41);stamp(a.feet[1][0],count*3+2,.265,.41)
+   count++
+   if(j>0&&view&&seen&&!seen(view,sources[j]))continue
+   const slot=used[level]++
    const {palette,dye,belt}=levels[level][Math.floor(slot/capacity)],local=slot%capacity,src=sources[j]
    for(let k=0,r=local*n*12;k<n*16;k+=16){
     for(let c=0;c<3;c++){
@@ -399,8 +432,6 @@ export function packRacers(scene,subjects,maxUniforms){
    }
    let t=a.mesh.material.userData.tone
    t.shift.value.toArray(dye,local*4);dye[local*4+3]=t.hue.value;t.sash.value.toArray(belt,local*3)
-   stamp(a.soft,count*3,1.14,.74);stamp(a.feet[0][0],count*3+1,.265,.41);stamp(a.feet[1][0],count*3+2,.265,.41)
-   count++
   }
   for(let l=0;l<levels.length;l++)for(let i=0;i<levels[l].length;i++){
    const b=levels[l][i].batch;b.count=Math.max(0,Math.min(capacity,used[l]-i*capacity))

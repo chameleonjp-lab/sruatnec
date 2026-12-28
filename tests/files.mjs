@@ -22,7 +22,7 @@ for(const file of files) {
   for(const [,ref] of source.matchAll(/url\((\.\.\/[^)]+)\)/g))follow(file,file,ref)
  }
 }
-for(const n of ['Ruatnec','Human','Horse','Centaur']){
+for(const n of ['Ruatnec','Human','Horse','Centaur','King','Wizard']){
  const path='assets/models/'+n+'.glb', b=readFileSync('dist/'+path)
  assert.equal(b.toString('ascii',0,4),'glTF')
  assert.equal(b.readUInt32LE(8),b.length)

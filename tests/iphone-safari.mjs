@@ -20,8 +20,11 @@ if(webkit){
  if(!match)throw Error('No iPhone 17 Pro simulator')
  const [os,device]=match
  console.log(device.name,os)
- if(device.state!=='Booted')sim('boot',device.udid)
- sim('bootstatus',device.udid)
+ if(device.state!=='Booted'){
+  process.once('exit',()=>{try{execFileSync('xcrun',['simctl','shutdown',device.udid],{timeout:30000,stdio:'ignore'})}catch{}})
+  sim('boot',device.udid)
+ }
+ execFileSync('xcrun',['simctl','bootstatus',device.udid],{stdio:'inherit',timeout:600000})
  udid=device.udid
 }
 const baseline=process.argv.includes('--baseline')

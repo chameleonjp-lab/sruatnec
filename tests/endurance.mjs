@@ -97,17 +97,21 @@ for(let r=0;r<runs;r++){
   }
  }
  assert(first&&panel.innerHTML.includes('自動走行'))
- await Promise.all([loadActor('Human'),loadActor('Horse'),loadActor('Centaur')]);await new Promise(resolve=>setImmediate(resolve))
- for(let i=0;i<110;i++){
+ await Promise.all([loadActor('Human'),loadActor('Horse'),loadActor('Centaur'),loadActor('King'),loadActor('Wizard')]);await new Promise(resolve=>setImmediate(resolve))
+ for(let i=0;i<170;i++){
   await frame(.1)
-  if(raster&&!check&&[4,17,34,50,56,60,65,76,84,104].includes(i)){
+  if(raster&&!check&&[4,20,38,50,72,82,96,102,108,114,120,132,158].includes(i)){
    const out=createCanvas(W,H),g=out.getContext('2d')
    g.fillStyle='#9cbab5';g.fillRect(0,0,W,H);g.drawImage(c,0,0,W,H)
    if(!all['#reveal'].hidden)g.drawImage(all['#reveal'],0,0,W,H)
    writeFileSync('/tmp/win'+i+'.png',out.toBuffer('image/png'))
   }
  }
- if(!raster)assert.equal(lastScene.children.filter(o=>o.isGroup&&o.visible).length,2)
+ if(!raster){
+  const cast=[]
+  lastScene.traverseVisible(o=>{if(o.isSkinnedMesh)cast.push(o.name)})
+  assert.deepEqual(cast.sort(),['Horse','Human','King','Wizard'])
+ }
  assert(all['#sceneLine'].textContent.includes('戻りました'))
  assert(all['#reveal'].hidden)
  all['#againFilm'].onclick();await frame(.01);all['#back'].onclick()

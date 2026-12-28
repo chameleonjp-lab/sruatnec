@@ -16,10 +16,12 @@ jobs:
         with:
           persist-credentials: false
       - run: npm install --no-audit --no-fund --ignore-scripts
+      - name: Record release manifest
+        run: cd dist && find . -type f -print0 | sort -z | xargs -0 sha256sum && du -sh .
       - run: npm test
   safari:
     runs-on: macos-26-intel
-    timeout-minutes: 13
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
