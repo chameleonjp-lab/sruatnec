@@ -56,13 +56,39 @@ export function matter(shape,hex){
 }
 // ---- shapes ----
 const mark=(g,form)=>{g.setAttribute('form',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(form),1));return g}
+// Keep triangle order and every attribute bit (including signed zero).
+// The projected shadows use position only. The lit meshes also keep their
+// separate normals and UVs along seams. All sources here are Float32.
+function indexed(g,shadow=false){
+ const attrs=Object.entries(g.attributes).filter(([key])=>!shadow||key==='position')
+ const views=attrs.map(([,a])=>new Uint32Array(a.array.buffer,a.array.byteOffset,a.array.length))
+ const seen=new Map(),take=[],remap=[]
+ for(let i=0;i<g.attributes.position.count;i++){
+  let key=''
+  for(let j=0;j<attrs.length;j++){
+   const size=attrs[j][1].itemSize
+   for(let k=0;k<size;k++)key+=views[j][i*size+k]+','
+  }
+  if(!seen.has(key)){seen.set(key,take.length);take.push(i)}
+  remap.push(seen.get(key))
+ }
+ const out=new T.BufferGeometry()
+ for(const [name,a] of attrs){
+  const size=a.itemSize,data=new Float32Array(take.length*size)
+  for(let i=0;i<take.length;i++)for(let k=0;k<size;k++)data[i*size+k]=a.array[take[i]*size+k]
+  out.setAttribute(name,new T.BufferAttribute(data,size))
+ }
+ out.setIndex(g.index?Array.from(g.index.array,i=>remap[i]):remap)
+ for(const {start,count,materialIndex} of g.groups)out.addGroup(start,count,materialIndex)
+ return out
+}
 function round(detail,rough){
  const g=new T.IcosahedronGeometry(.6,detail),p=g.attributes.position,n=g.attributes.normal,v=new T.Vector3()
  for(let i=0;i<p.count;i++){
   v.fromBufferAttribute(p,i).normalize();n.setXYZ(i,v.x,v.y,v.z)
   const k=.6*(1+rough*(sin(v.x*7.1+v.y*3.7)+sin(v.y*6.3-v.z*5.2)+sin(v.z*7.7+v.x*2.9))/3);p.setXYZ(i,v.x*k,v.y*k,v.z*k)
  }
- return g
+ return indexed(g)
 }
 // A sheet held at its left edge, seen from both sides.
 function sheet(nx=7,ny=2){
@@ -85,7 +111,7 @@ function tongue(){
 }
 export const plain={box:new T.BoxGeometry(),col:new T.CylinderGeometry(.50,.50,1,12),bush:new T.IcosahedronGeometry(.60,0),ring:new T.TorusGeometry(.43,.068,6,18)}
 let fine
-export const worn=()=>fine??={box:mark(new T.BoxGeometry(),0),col:mark(new T.CylinderGeometry(.5,.5,1,14),1),bush:mark(round(0,0),2),crown:mark(round(1,.13),2),ring:mark(new T.TorusGeometry(.43,.068,6,18),3),cloth:mark(sheet(),4),tuft:mark(blades(),5),flame:mark(tongue(),6)}
+export const worn=()=>fine??={box:mark(new T.BoxGeometry(),0),col:mark(indexed(new T.CylinderGeometry(.5,.5,1,14)),1),bush:mark(round(0,0),2),crown:mark(round(1,.13),2),ring:mark(new T.TorusGeometry(.43,.068,6,18),3),cloth:mark(sheet(),4),tuft:mark(blades(),5),flame:mark(tongue(),6)}
 // ---- wind, clouds and the direction of the shadows ----
 export function weather(){
  const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?.3:1
@@ -252,5 +278,5 @@ void main(){float a=depth*vDim;
  gl_FragColor=vec4(.055,.035,.10,a);}`})
  flatten.set(key,m);return m
 }
-export const outline={box:new T.BoxGeometry(),col:new T.CylinderGeometry(.5,.5,1,8,1,true),bush:new T.IcosahedronGeometry(.6,0),ring:new T.TorusGeometry(.43,.068,3,14)}
+export const outline={box:indexed(new T.BoxGeometry(),true),col:indexed(new T.CylinderGeometry(.5,.5,1,8,1,true),true),bush:indexed(new T.IcosahedronGeometry(.6,0),true),ring:new T.TorusGeometry(.43,.068,3,14)}
 export const casts=kind=>kind!==GLOW&&kind!==VAPOUR&&kind!==WATER&&kind!==EARTH&&kind!==FIELD

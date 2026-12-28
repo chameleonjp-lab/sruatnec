@@ -2,10 +2,24 @@ import * as T from '../dist/vendor/three/three.module.min.js'
 import {arena} from '../dist/js/world/arena.js'
 import {buildCourse} from '../dist/js/world/circuit.js'
 import assert from 'node:assert/strict'
+import {worn,outline} from '../dist/js/world/surface.js'
+const lit=worn()
+for(const [g,n,limit] of [[lit.crown,240,60],[lit.bush,60,16],[lit.col,168,62],[outline.box,36,8],[outline.bush,60,12]]){
+ assert.equal(g.index.count,n)
+ assert(g.attributes.position.count<=limit)
+ for(const i of g.index.array)assert(i<g.attributes.position.count)
+}
 const run=()=>{
  const a=new T.Scene(),b=new T.Scene()
  const ref=arena(a,false),actual=arena(b,false)
  const before=a.children.filter(c=>c.isInstancedMesh),after=b.children.filter(c=>c.isInstancedMesh)
+ const shadows=scene=>{
+  const list=[]
+  scene.traverse(m=>{if(m.material?.uniforms?.slope){m.geometry.computeBoundingBox();list.push(m)}})
+  return list
+ }
+ const uncut=shadows(a),cut=shadows(b),projected=new T.Box3()
+ let checked=0,skipped=0
  const cam=new T.PerspectiveCamera(62,402/874,.13,106)
  const p=new T.Matrix4(),frustum=new T.Frustum()
  let frames=0,src=0,dst=0,total=0,shown=0
@@ -22,6 +36,27 @@ const run=()=>{
   const args=[d,!reverse,reverse,rows,d+Math.abs(side)]
   ref(...args);actual(...args);actual.trim(frustum)
   frames++
+  // Independently project transformed box corners over the entire sun path.
+  // Even a caster behind the camera can leave a shadow in view.
+  for(let j=0;j<uncut.length;j++){
+   const input=uncut[j],output=cut[j]
+   let cursor=0
+   for(let i=0;i<input.count;i++){
+    checked++
+    let kept=cursor<output.count
+    for(let k=0;kept&&k<16;k++)if(input.instanceMatrix.array[i*16+k]!==output.instanceMatrix.array[cursor*16+k])kept=false
+    if(kept){cursor++;continue}
+    skipped++
+    input.getMatrixAt(i,m);test.copy(input.geometry.boundingBox).applyMatrix4(m)
+    const h=Math.max(0,test.max.y),low=Math.max(0,test.min.y),wind=.05*Math.max(h-2,0)
+    projected.min.set(test.min.x+.48*low-wind,.021,test.min.z-.46*h)
+    projected.max.set(test.max.x+.72*h+wind,.021,test.max.z-.36*low)
+    assert(!frustum.intersectsBox(projected),'visible shadow lost '+[d,aspect,j,i])
+   }
+   assert.equal(cursor,output.count)
+   assert.equal(output.visible,cursor>0)
+   if(frames%4)output.instanceMatrix.clearUpdateRanges()
+  }
   for(let j=0;j<before.length;j++){
    const input=before[j],output=after[j]
    let cursor=0
@@ -58,6 +93,7 @@ const run=()=>{
   }
   check(800,0,402/874,true,rows)
  }
- return {frames,src,dst,total,shown,savedPct:100*(1-shown/total)}
+ assert(skipped>0)
+ return {checked,skipped,frames,src,dst,total,shown,savedPct:100*(1-shown/total)}
 }
 console.log(run())

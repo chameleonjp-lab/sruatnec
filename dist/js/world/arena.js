@@ -25,23 +25,41 @@ export function batch(scene,mat,sizes){
  }
  const entries=Object.values(meshes)
  let close=1e9
- const draw=key=>(color,x,y,d,w,h,depth,rz=0,rx=0,ry=0)=>{
-  // Large round things near the eye get the finer shape.
-  const m=key==='bush'&&meshes.crown&&d<close&&max(w,h)>.7&&meshes.crown.count<meshes.crown.instanceMatrix.count?meshes.crown:meshes[key]
-  if(m.count>=m.instanceMatrix.count)throw Error('Arena buffer '+key)
-  pen.position.set(x,y,-d);pen.rotation.set(rx,ry,rz,'YXZ');pen.scale.set(w,h,depth);pen.updateMatrix()
-  c.setHex(color)
-  if(air){
-   const kind=matter(key,color),s=dark[key];c.r+=2*kind
-   if(s&&s.count<s.instanceMatrix.count&&casts(kind)&&y+h*.5>.2&&max(w,h,depth)>.09&&y<12&&abs(x)<11&&(y<3||min(w,h,depth)>.3))s.setMatrixAt(s.count++,pen.matrix)
+ // Colours depend on the shape, but never on a particular frame or instance.
+ const draw=key=>{
+  const palette=new Map()
+  return (color,x,y,d,w,h,depth,rz=0,rx=0,ry=0)=>{
+   // Large round things near the eye get the finer shape.
+   const m=key==='bush'&&meshes.crown&&d<close&&max(w,h)>.7&&meshes.crown.count<meshes.crown.instanceMatrix.count?meshes.crown:meshes[key]
+   if(m.count>=m.instanceMatrix.count)throw Error('Arena buffer '+key)
+   if(Object.is(rx,0)&&Object.is(ry,0)&&Object.is(rz,0)&&w>0&&h>0&&depth>0)pen.matrix.makeScale(w,h,depth).setPosition(x,y,-d)
+   else{
+    pen.position.set(x,y,-d);pen.rotation.set(rx,ry,rz,'YXZ');pen.scale.set(w,h,depth);pen.updateMatrix()
+   }
+   let paint=palette.get(color)
+   if(!paint){
+    const kind=air?matter(key,color):0,tint=new T.Color().setHex(color)
+    tint.r+=2*kind
+    paint={kind,tint};palette.set(color,paint)
+   }
+   if(air){
+    const kind=paint.kind,s=dark[key]
+    if(s&&s.count<s.instanceMatrix.count&&casts(kind)&&y+h*.5>.2&&max(w,h,depth)>.09&&y<12&&abs(x)<11&&(y<3||min(w,h,depth)>.3))s.setMatrixAt(s.count++,pen.matrix)
+   }
+   m.setMatrixAt(m.count,pen.matrix);m.setColorAt(m.count++,paint.tint)
   }
-  m.setMatrixAt(m.count,pen.matrix);m.setColorAt(m.count++,c)
  }
  const tools={}
  for(const k of ['box','col','bush','ring','cloth','tuft','flame'])if(meshes[k])tools[k]=draw(k)
  return {...tools,entries,dark,
   reset(until=1e9){close=until;for(const m of entries)m.count=0;for(const k in dark)dark[k].count=0},
-  trim(view){for(const m of entries)if(m.userData.sourceCount)filterProps(m,view)},
+  trim(view,staticShadows=false){
+   for(const m of entries)if(m.userData.sourceCount)filterProps(m,view)
+   if(staticShadows)for(const k in dark){
+    const m=dark[k]
+    if(m.userData.sourceCount)filterProps(m,view,true)
+   }
+  },
   flush(){
    for(const m of entries){
     m.userData.sourceCount=m.count;m.visible=m.count>0
@@ -50,7 +68,7 @@ export function batch(scene,mat,sizes){
      a.clearUpdateRanges();a.addUpdateRange(0,m.count*a.itemSize);a.needsUpdate=true
     }
    }
-   for(const k in dark){const m=dark[k];m.visible=m.count>0;if(!m.count)continue;const a=m.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(0,m.count*16);a.needsUpdate=true}
+   for(const k in dark){const m=dark[k];m.userData.sourceCount=m.count;m.visible=m.count>0;if(!m.count)continue;const a=m.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(0,m.count*16);a.needsUpdate=true}
   }}
 }
 const ground=[0xbb8056,0xb6834c,0x9c754e,0xcc9d69,0xbb8e6b,0xb48054,0xb16d4f,0xaa714d,0xc49972,0xb47950]
@@ -180,7 +198,7 @@ export function arena(scene,soft){
    active.flush()
   }
  }
- if(!soft)showAhead.trim=view=>{field.trim(view);fixed.trim(view);active.trim(view)}
+ if(!soft)showAhead.trim=view=>{field.trim(view,true);fixed.trim(view,true);active.trim(view)}
  const air=mat.userData.air
  if(air)showAhead.sky=now=>{
   const late=max(0,min(1,(now.zone-4.5)/4))
