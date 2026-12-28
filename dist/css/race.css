@@ -194,8 +194,7 @@ dialog,.panel{background:linear-gradient(145deg,#2a1b16,#17100e);color:var(--fg)
 .starts{display:flex;gap:10px;margin-top:8px}
 #racePanel.start .starts button{flex:1 1 0;min-width:0;width:auto;margin:0;padding:0 6px;white-space:nowrap}
 #racePanel.start .starts .primary{flex-grow:1.35}
-#racePanel.start .second{height:49px;gap:9px;border-radius:4px;color:#ffe9bb;background:#1b1210;border:1.5px solid #cd7440;text-align:left;font-weight:700;font-size:clamp(.8rem,3.5vw,.9rem);line-height:1.2}
-#racePanel.start .second small{display:block;font-size:.68rem;font-weight:600;color:#f6c75a;letter-spacing:.08em}
+#racePanel.start .second{height:49px;gap:9px;border-radius:4px;color:#ffe9bb;background:#1b1210;border:1.5px solid #cd7440;font-weight:700;font-size:clamp(.84rem,3.7vw,.95rem);line-height:1.2}
 #racePanel.start .gridMenu .primary{border-radius:4px;color:#1b1210;background:linear-gradient(#f9d27a,#e2a14b);box-shadow:inset 0 0 0 2px #1b1210,0 0 0 1.5px #e2a14b}
 #racePanel.start .gridMenu p{margin-block:8px 2px;line-height:1.62;font-size:clamp(.78rem,3.5vw,.88rem)}
 #racePanel.start .primary{font-size:1.05rem;height:49px;gap:12px;letter-spacing:.12em}

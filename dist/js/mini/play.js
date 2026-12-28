@@ -1,14 +1,14 @@
 import {makeRun,STEP} from './run.js'
 import {paint,placeAt} from './picture.js'
 import {silent} from '../audio/sound.js'
-import {coats,icon} from '../ui.js'
+import {icon} from '../ui.js'
 // The small game on its own layer, like the story: it reads nothing from the
 // race and leaves nothing behind but the best distance.
 const KEY='ruatnec.mini',CARD=1.15
 const words=d=>d<60?'もう終わりか！':d<200?'まだまだだな。':d<500?'なかなかやるな！':'見事だ！'
 export function createMini({host=document.querySelector('#track'),sound=silent,closed=()=>{},random=Math.random}={}){
  let root,canvas,g,play,far,record,note,card,halt,active=false,state='off',raf=0,before=0,rest=0,ratio=2,slow=0,gone=0
- let run,coat=0,t=0,step=0,squash=0,air=0,stand=1,joy=0,shake=0,flash=0,pop=0,fell=null,dust=[],said=0,mark=0,place='',best=0,finger=null,shown='',late=[]
+ let run,t=0,step=0,squash=0,air=0,stand=1,joy=0,shake=0,pop=0,fell=null,dust=[],said=0,mark=0,place='',best=0,finger=null,shown='',late=[]
  try{const v=Number(localStorage.getItem(KEY));if(v>0&&v<1e7)best=Math.floor(v)}catch{}
  const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches
  const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
@@ -43,11 +43,11 @@ export function createMini({host=document.querySelector('#track'),sound=silent,c
  }
  function board(){const now=run.d<.01?'':metres()+' m',top=best?'自己ベスト '+best+' m':'';if(now+top===shown)return;shown=now+top;far.textContent=now;record.textContent=top}
  function fresh(){
-  run=makeRun(random);rest=0;t=0;step=0;squash=air=shake=flash=pop=0;stand=1;joy=.3;fell=null;dust=[];late=[];mark=0;place=placeAt(0)[0];say('',0);shown='-';board()
+  run=makeRun(random);rest=0;t=0;step=0;squash=air=shake=pop=0;stand=1;joy=.3;fell=null;dust=[];late=[];mark=0;place=placeAt(0);say('',0);shown='-';board()
  }
  function ready(){
   fresh();show('ready');sound.music('song',.5)
-  card.innerHTML='<h2>跳べ！<br>スロウタンケ</h2><p class="how"><b>押すとジャンプ</b>長く押すと、高く跳びます。<br>人参8本で、一度だけぶつかっても平気です。</p><p class="tap"><span>画面を押すと、走り出します</span></p>'
+  card.innerHTML='<h2>跳べ！<br>スロウタンケ</h2><p class="how"><b>押すとジャンプ</b>長く押すと、高く跳びます。<br>一度でもぶつかるか落ちると、終わりです。</p><p class="tap"><span>画面を押すと、走り出します</span></p>'
   root.focus({preventScroll:true})
  }
  function start(){
@@ -73,10 +73,7 @@ export function createMini({host=document.querySelector('#track'),sound=silent,c
  function react([k,v]){
   if(k==='jump'){sound.play({k:'snort',gain:.75});sound.play({k:'swing',gain:.16,speed:1.25});puff(3)}
   else if(k==='land'){squash=1;sound.play({k:'land',gain:.5});puff(4)}
-  else if(k==='carrot'||k==='wreath'){
-   pop=1;sound.play({k:'crunch',gain:.75});drops(6,run.d+.2,run.y+1.1,'#ffb04a',2.4)
-   if(k==='wreath'){flash=1;joy=1;say('月桂冠！ 一度だけ守ってくれる',2.4);sound.play({k:'nicker',gain:.8});for(let i=0;i<4;i++)sound.play({k:'lyre',gain:.7,speed:2**([0,4,7,12][i]/12),wait:.1*i})}
-  }else if(k==='saved'){shake=1;flash=.8;sound.play({k:v.k==='gap'?'splash':'butt',gain:.7});sound.play({k:'neigh',gain:.7});drops(14,run.d+.3,Math.max(.1,run.y+.9),'#f6c75a',4);say('月桂冠が守ってくれた！')}
+  else if(k==='carrot'){pop=1;sound.play({k:'crunch',gain:.75});drops(6,run.d+.2,run.y+1.1,'#ffb04a',2.4)}
   else if(k==='over'){
    run.release();shake=1;fell={t:0,wet:v.k==='gap',from:run.y};joy=1;say('')
    sound.play({k:fell.wet?'splash':'butt',gain:.85});late=[[.18,'squeal',.8],[fell.wet?.75:.42,fell.wet?'snort':'fall',.8],[.6,'laugh',.55]];sound.music('song',.34,.8)
@@ -86,7 +83,7 @@ export function createMini({host=document.querySelector('#track'),sound=silent,c
  function advance(dt){
   t+=dt
   if(said>0&&(said-=dt)<=0)note.classList.remove('on')
-  const fade=(v,s)=>Math.max(0,v-dt*s);squash=fade(squash,6);shake=fade(shake,2.4);flash=fade(flash,1.8);pop=fade(pop,4);joy+=((state==='ready'?.45:.3)-joy)*Math.min(1,dt*.7)
+  const fade=(v,s)=>Math.max(0,v-dt*s);squash=fade(squash,6);shake=fade(shake,2.4);pop=fade(pop,4);joy+=((state==='ready'?.45:.3)-joy)*Math.min(1,dt*.7)
   for(const p of dust){p.t+=dt;p.x+=p.vx*dt;p.vy-=(p.fall||0)*dt;p.y+=p.vy*dt}
   dust=dust.filter(p=>p.t<p.life)
   if(state==='run'&&!fell){
@@ -95,7 +92,7 @@ export function createMini({host=document.querySelector('#track'),sound=silent,c
    while(rest>=STEP&&!run.over){rest-=STEP;run.step();if(run.events.length)for(const e of run.events.splice(0))react(e)}
    const foot=Math.floor(run.d/1.55);if(foot!==step){step=foot;if(!run.air&&!fell){sound.play({k:'step',gain:.55});if(foot%2)puff(1)}}
    const m=Math.floor(run.d/100);if(m>mark&&!fell){mark=m;joy=1;say(m*100+' m！',1.3);sound.play({k:'cheer',gain:.3})}
-   const p=placeAt(run.d)[0];if(p!==place){place=p;if(!(said>.9))say(p);sound.pace(1+.02*Math.min(6,run.zone))}
+   const p=placeAt(run.d);if(p!==place){place=p;if(!(said>.9))say(p);sound.pace(1+.02*Math.min(6,run.zone))}
   }
   air+=((run.air?1:0)-air)*Math.min(1,dt*18)
   if(fell){
@@ -110,7 +107,7 @@ export function createMini({host=document.querySelector('#track'),sound=silent,c
   g.setTransform(W/w,0,0,H/h,0,0)
   const safe=parseFloat(getComputedStyle(root).paddingTop)||0,on=run.over||state==='pause'?0:rest
   // What is left of a step is drawn ahead, so that the ground moves evenly.
-  const L=paint(g,w,h,{coat,cam:run.d+run.speed*on,y:run.air?run.y+run.vy*on:run.y,vy:run.vy,air,t,stand,fell,squash,safe:run.safe,wreath:run.wreath,pips:run.pips,pop,things:run.things,carrots:run.carrots,dust,joy,shake,flash,speed:run.speed,calm},{safe,make})
+  const L=paint(g,w,h,{cam:run.d+run.speed*on,y:run.air?run.y+run.vy*on:run.y,vy:run.vy,air,t,stand,fell,squash,eaten:run.eaten,pop,things:run.things,carrots:run.carrots,dust,joy,shake,speed:run.speed,calm},{safe,make})
   if(root.dataset.at!==[w,h,safe].join()){root.dataset.at=[w,h,safe].join();root.classList.toggle('flat',L.flat);for(const [k,v] of [['--band',L.y],['--tall',L.ph],['--row',L.row]])root.style.setProperty(k,Math.round(v)+'px')}
  }
  function frame(now){
@@ -121,10 +118,10 @@ export function createMini({host=document.querySelector('#track'),sound=silent,c
   if(state!=='pause')advance(dt)
   board();draw()
  }
- function open(style=0){
+ function open(){
   if(!root)build()
   if(active)return
-  clearTimeout(gone);active=true;coat=coats[style]?style:0;before=performance.now();root.hidden=false
+  clearTimeout(gone);active=true;before=performance.now();root.hidden=false
   for(const el of host.children)if(el!==root&&el.id!=='sound')el.inert=true
   addEventListener('keydown',keys);addEventListener('keyup',lift);sound.prepare('mini');delete root.dataset.at;ready()
   cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)

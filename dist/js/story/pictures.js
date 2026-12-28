@@ -515,4 +515,4 @@ export function vase(g,w,h,t,zoom=0,calm=false,make){
  const s=g.createLinearGradient(-1.1,0,1.1,0);s.addColorStop(0,'#000a');s.addColorStop(.24,'#ffeccc3c');s.addColorStop(.36,'#ffeccc00');s.addColorStop(.7,'#0000');s.addColorStop(1,'#000c');g.fillStyle=s;g.fillRect(-1.3,-1.6,2.6,3.2);g.restore();g.restore()
 }
 // The small game paints with the same brushes.
-export {tongues,rays,king,wizard,TORSO,cloak,spread,burst}
+export {tongues,rays,king,wizard,TORSO,cloak,spread}
