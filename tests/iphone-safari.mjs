@@ -63,7 +63,7 @@ function driver(){
   log('pass','800 m, pause, all 50 obstacles, ending, replay and return')
  },250)
 }
-let timeout,opened=false
+let timeout,opening,opened=false
 const server=createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname
  if(req.method==='POST'&&pathname==='/report'){
@@ -84,7 +84,7 @@ const server=createServer((req,res)=>{
   let body=readFileSync(path)
   if(path.endsWith('/index.html')){
    if(opened){console.error('Unexpected reload');return finish(1)}
-   opened=true
+   opened=true;clearTimeout(opening)
    body=body.toString().replace('</body>','<script>('+driver.toString()+')()</script></body>')
   }
   res.setHeader('Content-Type',mime[extname(path)]||'application/octet-stream')
@@ -92,10 +92,11 @@ const server=createServer((req,res)=>{
  }catch{console.error('Missing',pathname);res.writeHead(404);res.end()}
 })
 function finish(code){
- clearTimeout(timeout);server.close();server.closeAllConnections();process.exitCode=code
+ clearTimeout(timeout);clearTimeout(opening);server.close();server.closeAllConnections();process.exitCode=code
 }
 server.listen(0,'127.0.0.1',()=>{
  const url='http://127.0.0.1:'+server.address().port+'/sruatnec/#coat-2'
  timeout=setTimeout(()=>{console.error('Timed out in Safari',opened);finish(1)},480000)
+ opening=setTimeout(()=>{console.error('Safari did not open the local page');finish(1)},90000)
  sim('openurl',device.udid,url)
 })

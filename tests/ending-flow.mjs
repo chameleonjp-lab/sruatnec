@@ -1,6 +1,7 @@
 // Feed the actual race/preview controller deliberate cancellations, replay
 // during the white-out, a slow display, a rotation, and a non-player win.
-import {createCanvas,loadActor} from './headless.mjs'
+import {restore} from '../dist/js/actors/celebrate.js'
+import {createCanvas,loadActor,T} from './headless.mjs'
 import {createRace} from '../dist/js/race/race.js'
 import {coats} from '../dist/js/ui.js'
 import {trial} from '../dist/js/race/diagnostic.js'
@@ -83,3 +84,28 @@ assert.equal(writes,1)
 $('#begin').onclick();race.frame(.1)
 expect(Array(6).fill('Ruatnec'),-1);assert(veil.hidden)
 console.log('PASS interrupt, replay, opacity at swap, resize, 6 coats, no preview records, CPU win and lament, restart')
+
+// Exercise the actual render hook at a high refresh rate. The load interval
+// must not submit a hidden character more than once or retain a partial cast.
+{
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(),draws=[]
+ const saved=globalThis.setTimeout
+ await Promise.all(['Centaur','Human','Horse'].map(type=>loadActor(type)))
+ try{
+  globalThis.setTimeout=(cb,ms,...args)=>{
+   if(ms!==140)return saved(cb,ms,...args)
+   for(let frame=0;frame<17;frame++)scene.traverseVisible(o=>{
+    if(o.isSkinnedMesh){draws.push(o.name);o.onAfterRender()}
+   })
+   queueMicrotask(cb)
+  }
+  const pair=await restore(scene,{compileAsync:async()=>{},initTexture(){}},cam,()=>true)
+  assert.deepEqual(draws,['Centaur','Horse','Human'])
+  assert.equal(scene.children.length,0)
+  pair.frame(0,-800);pair.frame(1,-800)
+  assert.equal(scene.children.length,3)
+  pair.hide();assert.equal(scene.children.length,0)
+  pair.frame(8,-800);assert.equal(scene.children.length,3)
+  assert(pair.horse.group.visible&&pair.human.group.visible)
+ }finally{globalThis.setTimeout=saved}
+}
