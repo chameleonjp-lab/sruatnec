@@ -1,6 +1,7 @@
 import * as T from '../vendor/three/three.module.min.js'
 import {loadActor,loadDrawOrder,releaseActors} from './actors/actor.js'
 import {makeClock} from './render/clock.js'
+import {makeEase} from './render/ease.js'
 import {createRace} from './race/race.js'
 import {choice} from './navigation.js'
 import {$,applyIcons,icon} from './ui.js'
@@ -8,6 +9,7 @@ import {createSound} from './audio/sound.js'
 import {createTale} from './story/tale.js'
 import {guardBack,guardTouch} from './touch.js'
 applyIcons()
+const ease=makeEase()
 const sound=createSound({changed:()=>paintSound()}),toggle=$('#sound')
 function paintSound(){
  toggle.innerHTML=icon(sound.muted?'mute':'sound')
@@ -53,7 +55,7 @@ function goBack(coat){
 function aspect(){
  if(!renderer||lost||!race)return
  const w=Math.max(stage.clientWidth,2),h=Math.max(stage.clientHeight,2)
- const ratio=Math.min(devicePixelRatio,1.45,Math.sqrt(1800000/(w*h)))
+ const ratio=Math.min(devicePixelRatio,1.45,Math.sqrt(1800000/(w*h)))*(renderer.soft?1:ease.scale)
  const key=[w,h,ratio].join(',')
  if(renderer.viewportKey===key)return
  renderer.viewportKey=key
@@ -64,6 +66,7 @@ function aspect(){
 function update(dt,now){
  if(document.hidden||disposed||lost||tale.active)return
  race.frame(dt)
+ if(!renderer.soft&&ease.tick(now,race.racing))aspect()
  if(now-heartbeat>2000){heartbeat=now;race.checkpoint()}
 }
 function queue(){
@@ -103,7 +106,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
 async function build(){
  try{
   note('loading')
-  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,stencil:true,powerPreference:'high-performance'})
   if(gl)renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true})
   else{
    const {SoftwareRenderer}=await import('./render/software.js')

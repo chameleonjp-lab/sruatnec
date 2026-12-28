@@ -278,3 +278,5 @@ dialog,.panel{background:linear-gradient(145deg,#2a1b16,#17100e);color:var(--fg)
 }
 @media(max-height:480px){#taleKeys{bottom:max(8px,env(safe-area-inset-bottom))}#taleLine{font-size:1rem}#tale .taleName h1{font-size:34px}}
 @media(prefers-reduced-motion:reduce){#tale,#tale .taleName{transition:none}}
+/* Lines of the closing scenes break after a comma, not inside a name. */
+#sceneLine{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}

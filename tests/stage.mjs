@@ -31,7 +31,9 @@ let frames=0,visible=0,peak=0,locked=0
 for(let soft of [false,true]){
  const s=new T.Scene(),show=arena(s,soft)
  const objects=s.children.filter(o=>o.isInstancedMesh),source=objects.map(o=>o.instanceMatrix.array)
- const active=objects.slice(-4)
+ // The field comes first: three shapes, and with a GPU also crowns, cloth and grass.
+ const active=objects.slice(-4),lead=objects.length-8
+ assert.equal(lead,soft?3:6)
  for(let mode of [0,1]){
   const rows=buildCourse(()=>mode)
   for(let i=0;i<=LENGTH*2;i++){
@@ -52,14 +54,14 @@ for(let soft of [false,true]){
    assert(active.some(x=>x.visible))
    show(d,true,false,rows,d)
    assert(active.every(x=>!x.visible))
-   let stable=objects.slice(3,7).map(m=>m.instanceMatrix.version)
+   let stable=objects.slice(lead,lead+4).map(m=>m.instanceMatrix.version)
    show(d,true,false,rows,d+1)
-   assert.deepEqual(objects.slice(3,7).map(m=>m.instanceMatrix.version),stable)
+   assert.deepEqual(objects.slice(lead,lead+4).map(m=>m.instanceMatrix.version),stable)
    locked++
   }
   for(let d of [0,LENGTH]){
    show(d,false,true,rows,d)
-   assert(objects.slice(3).every(o=>!o.visible))
+   assert(objects.slice(lead).every(o=>!o.visible))
   }
  }
 }
