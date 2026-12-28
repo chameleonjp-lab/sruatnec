@@ -73,12 +73,12 @@ const scene=()=>{expect(['Ruatnec',...before],-1);tones([marker,marker,1])
  for(let j=0;j<90;j++)race.frame(.1)
  for(let j=0;j<67;j++){expect(before,1);race.frame(.1)}
  expect(before,1);assert(!veil.hidden)
- assert($('#sceneLine').textContent.startsWith('馬「')||$('#sceneLine').textContent.startsWith('人間「'))}
+ assert.match($('#sceneLine').textContent,/^(ケンタウロス|スロウケンタ)「/)}
 scene()
 // Watching again starts from the beginning, and it can be left at any point.
 $('#againFilm').onclick();race.frame(.012);scene()
 for(let j=0;j<140;j++)race.frame(.1)
-assert.equal($('#sceneLine').textContent,'まだ、元には戻れない');assert(!race.needsFrame())
+assert.equal($('#sceneLine').textContent,'まだ、元の姿には戻れない');assert(!race.needsFrame())
 assert.equal(writes,1)
 $('#begin').onclick();race.frame(.1)
 expect(Array(6).fill('Ruatnec'),-1);assert(veil.hidden)

@@ -8,15 +8,15 @@ import {gaitSeconds,travel,endTravel,walkSeconds} from './steps.js'
 const {PI,sin,cos,min,max,abs}=Math,rad=PI/180
 const S=x=>MathUtils.smoothstep(x,0,1),up=(t,a,b)=>S((t-a)/(b-a)),hump=(t,a,b,c,d)=>up(t,a,b)*(1-up(t,c,d))
 // Seconds. A: over the loser's shoulder. B: the two of them.
-// The King needs his time: scene A lasts as long as his two sentences.
-export const cut=11.6,touch=13.9,fall=15.1,embrace=20.6,rise=22.6,over=28.8
+// Scene A lasts as long as the one sentence of the King.
+export const cut=6.9,touch=9.2,fall=10.4,embrace=15.9,rise=17.9,over=24.1
 const WIN=1.9
-export const verdict=rank=>rank===2?'2位か。惜しかったな':rank<6?'1位ではないが、よく走った':'最下位か。もっと速く走れ'
+export const verdict=rank=>rank===2?'2位か。惜しかったな':rank<6?'1位ではないが、よく走った':'最下位か。残念だったな'
 // How far the light has left the stadium.
 export const nightAt=t=>t<cut?0:.62+.38*up(t,touch,fall+.8)
 export function lamentCaption(t,rank,name){
- return t<WIN?name+'が、1位になった':t<2.4?name+'は、元に戻った':t<6.2?'王様「'+verdict(rank)+'」':t<8.4?'王様「元に戻すのは、1位だけだ」':t<cut?'王様「戻りたければ、また走れ」'
-  :t<fall+.3?'残された、もう半分どうし':t<fall+3.3?'人間「どうして……どうして戻れない」':t<embrace+1.1?'馬「ヒィィン……」':t<rise+3.2?'人間「ふたりで、帰りたかった……」':'まだ、元には戻れない'
+ return t<WIN?name+'が、1位になった':t<2.4?name+'は、元の姿に戻った':t<cut?'王様「'+verdict(rank)+'」'
+  :t<fall+.3?'元に戻れなかった、ケンタウロスとスロウケンタ':t<fall+3.3?'ケンタウロス「どうして、戻れないんだ……」':t<embrace+1.1?'スロウケンタ「ヒィィン……」':t<rise+3.2?'ケンタウロス「元の姿に、戻りたい……」':'まだ、元の姿には戻れない'
 }
 // Sounds of the scene, each given once: when, what, how loud. The public of a
 // second place sighs, that of a sixth laughs. A name of music starts the music.
@@ -24,7 +24,7 @@ export const score=rank=>[
  rank===2?[.1,'groan',.9]:rank<6?[.1,'cheer',.4]:[.1,'laugh',.7],
  [.5,'pant',.8],[1.2,'magic',.35],[WIN-.1,'hooray',.5],
  [2.35,rank===2?'king2':rank<6?'king3':'king6',1],
- [6.2,'rule',1],[cut-1.3,'hush',.55],
+ [cut-1.3,'hush',.55],
  [fall-.3,'dirge',.75],[fall+.45,'why',1],[fall+2.9,'sob',.6],
  [fall+3.3,'lament',1],[embrace+1.2,'home',1],[rise+3.3,'sob',.7],[rise+5,'lament',.22]
 ]

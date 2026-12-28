@@ -39,7 +39,6 @@ const files={
  king2:new URL('../../assets/sounds/king2.mp3',import.meta.url).href,
  king3:new URL('../../assets/sounds/king3.mp3',import.meta.url).href,
  king6:new URL('../../assets/sounds/king6.mp3',import.meta.url).href,
- rule:new URL('../../assets/sounds/rule.mp3',import.meta.url).href,
  promise:new URL('../../assets/sounds/promise.mp3',import.meta.url).href,
  why:new URL('../../assets/sounds/why.mp3',import.meta.url).href,
  home:new URL('../../assets/sounds/home.mp3',import.meta.url).href,
@@ -65,12 +64,12 @@ const mix={step:[.42,'body'],land:[.55,'body'],splash:[.42,'body'],swing:[.5,'bo
  snort:[.3,'body'],squeal:[.42,'body'],grunt:[.6,'body'],yelp:[.42,'body'],nicker:[.55,'body'],neigh:[.46,'body'],lament:[.6,'body'],pant:[.6,'body'],
  crunch:[.62,'body'],kick:[.62,'body'],gear:[.34,'body'],clunk:[.5,'body'],sob:[.42,'body'],lyre:[.5,'body'],drum:[.6,'body'],magic:[.5,'body'],
  cheer:[.72,'stand'],hooray:[.85,'stand'],groan:[.72,'stand'],laugh:[.75,'stand'],huh:[.6,'stand'],hush:[.6,'stand']}
-for(const k of ['king2','king3','king6','rule','promise','why','home','free'])mix[k]=[.95,'voice']
+for(const k of ['king2','king3','king6','promise','why','home','free'])mix[k]=[.95,'voice']
 for(let i=1;i<12;i++)mix['tale'+i]=[1,'voice']
 // Takes that alternate, so that no two in a row are the same recording.
 const takes={step:4,snort:2}
 // Scenes with sounds of their own, fetched when the scene comes near.
-const scenes={end:['hooray','laugh','hush','pant','lament','sob','king2','king3','king6','rule','promise','why','home','free','victory','dirge'],tale:['tale1','tale2','tale3','tale4','tale5','tale6','tale7','tale8','tale9','tale10','tale11','lyre','drum']}
+const scenes={end:['hooray','laugh','hush','pant','lament','sob','king2','king3','king6','promise','why','home','free','victory','dirge'],tale:['tale1','tale2','tale3','tale4','tale5','tale6','tale7','tale8','tale9','tale10','tale11','lyre','drum']}
 const late=new Set(Object.values(scenes).flat())
 // Music: seconds until it repeats, 0 for once. The files carry a quarter of a
 // second more at both ends, so the seam lies inside whatever a decoder trims.
