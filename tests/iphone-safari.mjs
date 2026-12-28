@@ -37,6 +37,20 @@ function driver(){
  addEventListener('error',e=>{if(e.message)fail(e.message+' '+e.filename+':'+e.lineno)})
  addEventListener('unhandledrejection',e=>fail(e.reason))
  log('opening',[navigator.userAgent,innerWidth,innerHeight,devicePixelRatio])
+ // Long stops, told apart: the page alone (a frame is late, the worker is not),
+ // or the whole machine (the worker, or even the server, is late as well).
+ const LATE=700
+ const pulse=new Worker(URL.createObjectURL(new Blob(['let t=Date.now();setInterval(()=>{const n=Date.now(),g=n-t;t=n;if(g>'+LATE+')postMessage([n-g,g])},100)'])))
+ pulse.onmessage=e=>log('late-worker',{from:new Date(e.data[0]).toISOString(),ms:e.data[1]})
+ let shown=Date.now(),over=0
+ const watch=()=>{
+  const n=Date.now(),g=n-shown,b=$('#againFilm');shown=n
+  if(started&&g>LATE&&!document.hidden)log('late-frame',{from:new Date(n-g).toISOString(),ms:g,at:$('#length')?.textContent,scene:$('#sceneLine')?.textContent})
+  if(b&&!over)over=n
+  if(b&&!b.disabled&&over>0){log('ending-wait',{ms:n-over});over=-1}
+  requestAnimationFrame(watch)
+ }
+ requestAnimationFrame(watch)
  let started=false,paused=false,replayed=false,lastReplay=false,sector=0,last='',distance=0
  const startTime=performance.now()
  const timer=setInterval(()=>{
@@ -122,10 +136,12 @@ const server=createServer((req,res)=>{
   res.end(body)
  }catch{console.error('Missing',pathname);res.writeHead(404);res.end()}
 })
+let beat=Date.now()
+const beats=setInterval(()=>{const n=Date.now(),g=n-beat;beat=n;if(g>700)console.log('Server',JSON.stringify({kind:'late-server',detail:{from:new Date(n-g).toISOString(),ms:g}}))},100)
 let stopped=false
 function finish(code){
  if(stopped)return
- stopped=true;browser?.close();openTask?.kill()
+ stopped=true;clearInterval(beats);browser?.close();openTask?.kill()
  clearTimeout(timeout);clearTimeout(opening);server.close();server.closeAllConnections();process.exitCode=code
 }
 server.listen(0,'127.0.0.1',async()=>{

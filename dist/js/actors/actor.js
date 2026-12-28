@@ -46,14 +46,12 @@ async function download(type,priority='auto'){
  if(!res.ok)throw Error(type+' model')
  return res.arrayBuffer()
 }
-// Warm the network only. Parsing, texture creation and first draw of the
-// hand rigs belong to the results transition, outside the timed race.
-export async function fetchEnding(){
- for(const name of ['Centaur','Horse','Human']){
-  if(active.signal.aborted||loads.has(name))return
-  if(!prefetched.has(name))prefetched.set(name,download(name,'low'))
-  try{await prefetched.get(name)}catch{prefetched.delete(name);return}
- }
+// The bytes only, behind everything else on the network. loadActor() takes them
+// from here. A failure is forgotten, so that the next call asks again.
+export async function fetchActor(name){
+ if(active.signal.aborted||loads.has(name))return
+ if(!prefetched.has(name))prefetched.set(name,download(name,'low'))
+ try{await prefetched.get(name)}catch(e){prefetched.delete(name);throw e}
 }
 async function decode(type){
  const task=prefetched.get(type)

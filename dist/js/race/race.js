@@ -1,10 +1,11 @@
 import {takeoffTime} from './pace.js'
 import * as T from '../../vendor/three/three.module.min.js'
-import {restore,champion,ceremonyCamera,makeCourt,duration,glowIn,glowOut,magic,captionAt,joy} from '../actors/celebrate.js'
+import {restore,champion,ceremonyCamera,buildCourt,duration,glowIn,glowOut,magic,captionAt,joy} from '../actors/celebrate.js'
+import {backstage} from './backstage.js'
 import {pilot,trial,Meter} from './diagnostic.js'
 import {CUE,offset,jumpTiles} from '../world/circuit.js'
 import {warmups} from '../actors/motion.js'
-import {fetchEnding,loadActor,actor,coarseness,packRacers} from '../actors/actor.js'
+import {actor,coarseness,packRacers} from '../actors/actor.js'
 import {arena} from '../world/arena.js'
 import {Meet,LENGTH,course,canStrike,strikePose,leapTime} from './meet.js'
 import {$,icon,coats} from '../ui.js'
@@ -37,7 +38,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  const effects=Array.from({length:6},()=>{const el=document.createElement('div');el.className='burst';el.hidden=true;el.innerHTML=icon('burst');hud.append(el);return el})
  const setText=(el,text)=>{if(el.textContent!==text)el.textContent=text}
  const meter=new Meter(renderer),veil=$('#reveal'),phases=new Float64Array(6)
- let diagnostic=false,pair,court,arrival,request=0,winner,results='',savedMetrics='',showTime=0
+ let diagnostic=false,pair,court,arrival,set,request=0,winner,results='',savedMetrics='',showTime=0
  let endRequested=false,preview=false
  let effectsCtx,space=.65,title,finishLabel
  function updateSpace(){
@@ -151,14 +152,70 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   $('#hud').classList.toggle('test',diagnostic)
   playerTag.textContent=diagnostic?'自動走行':'YOU'
   playerTag.hidden=true
-  rehearse()
+  wings.relax();rehearse()
  }
- // The scene after the race is fetched from the first count, bodies one by one,
- // so nobody waits for it. Without a GPU the memory goes to the race first.
- function rehearse(){
+ // Both endings are fetched, built and shown to the GPU from the first count,
+ // one short job at a time and only while nothing is happening to the player,
+ // so that nobody waits after the finish. Without a GPU the memory goes to the
+ // race first, and all of it happens afterwards.
+ const wings=backstage(()=>{
+  if(mode==='count')return true
+  const r=game.me,next=game.course[r.obs]
+  return mode==='run'&&r.jump<0&&!r.attack&&!r.shove&&!r.hit&&!r.fail&&!(next&&next.d-r.d<5)
+ })
+ const invite=()=>{
+  if(arrival)return arrival
+  const task=arrival=restore(scene,renderer,true,wings.soon).then(p=>pair=p)
+  task.catch(()=>{if(arrival===task)arrival=null})
+  return task
+ }
+ const raise=()=>{
+  if(set)return set
+  const task=set=buildCourt(renderer,invite(),wings.soon).then(c=>{
+   if(mode==='closed'){c.dispose();throw Error('Closed')}
+   return court=c
+  })
+  task.catch(()=>{if(set===task)set=null})
+  return task
+ }
+ // One triangle is enough to send a whole shape to the GPU.
+ const slim=root=>{
+  const held=new Map()
+  root.traverse(o=>{const g=o.geometry;if(g&&!held.has(g)){held.set(g,{...g.drawRange});g.setDrawRange(g.drawRange.start,3)}})
+  return ()=>held.forEach((q,g)=>g.setDrawRange(q.start,q.count))
+ }
+ let dressed=false
+ async function rehearse(){
   sound.prepare()
-  if(renderer.soft||pair||arrival)return
-  void fetchEnding()
+  if(renderer.soft||dressed)return
+  dressed=true
+  try{
+   // Shaders of things that only appear further along the course.
+   if(renderer.compileAsync)await wings.soon(()=>renderer.compileAsync(scene,cam))
+   await raise()
+   if(!renderer.compileAsync)return
+   const lens=new T.PerspectiveCamera()
+   ceremonyCamera(lens,0)
+   for(const a of pair.bodies){
+    await wings.soon(()=>renderer.compileAsync(a.group,cam,scene))
+    await wings.draw(()=>{
+     scene.add(a.group);a.group.position.copy(cam.position).y+=60;a.group.visible=true
+     const full=slim(a.group)
+     return ()=>{full();a.group.visible=false;scene.remove(a.group)}
+    })
+   }
+   for(const prop of court.props){
+    await wings.soon(()=>renderer.compileAsync(prop,lens,court.scene))
+    // One pixel in a corner, painted over by the frame that follows.
+    await wings.draw(()=>{
+     const view=renderer.getViewport(new T.Vector4())
+     const full=slim(prop)
+     court.only(prop);renderer.setScissorTest(true);renderer.setScissor(0,0,1,1);renderer.setViewport(0,0,1,1)
+     try{renderer.render(court.scene,lens)}
+     finally{renderer.setScissorTest(false);renderer.setViewport(view);court.all();full()}
+    })
+   }
+  }catch{dressed=false}
  }
  function pause(){
   if(mode!=='run'&&mode!=='count')return
@@ -169,32 +226,19 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  function prepareVictory(){
   const key=++request
   $('#againFilm').disabled=true
-  const ready=p=>{
-   if(mode==='closed')return
+  wings.hurry()
+  const ready=()=>{
    if(key!==request||mode!=='finish')return
-   pair=p
-   if(!lost&&!court) court=makeCourt()
    const cast=lost?pair:court
    cast.setCoat((selected+winner.i)%6);showTime=0;played=0;script=lost?score(rank):joy;settled=space
    $('#againFilm').textContent=preview||lost?'もう一度見る':'再会を再生'
    $('#againFilm').disabled=false;$('#againFilm').onclick=()=>{showTime=0;played=0;pair.hide();clearGlow();sound.hush();sound.music(null,0,.3);if(lost){sheet.classList.add('sorrow')}}
   }
-  if(pair&&(lost||court)){ready(pair);return}
-  arrival??=restore(scene,renderer,true)
-  // No extra court downloads or palace geometry while racing. A request
-  // abandoned via Back or Restart may finish fetching but never start a film.
-  const pending=arrival
-  pending.catch(()=>{if(arrival===pending)arrival=null})
-  pending.then(async p=>{
-   if(key!==request||mode!=='finish')return
-   if(!lost&&!court){
-    setText(title,'表彰式の準備中…')
-    await loadActor('King',renderer)
-    if(key!==request||mode!=='finish')return
-    await loadActor('Wizard',renderer)
-   }
-   ready(p)
-  }).catch(()=>{
+  if(lost?pair:court){ready();return}
+  // A request abandoned via Back or Restart may finish, but never start a film.
+  if(!lost)setText(title,'表彰式の準備中…')
+  const task=lost?invite():raise()
+  task.then(ready).catch(()=>{
    if(key!==request||mode!=='finish')return
    setText(title,'モデルを読み込めませんでした');$('#againFilm').textContent='再読み込み';$('#againFilm').disabled=false;$('#againFilm').onclick=prepareVictory
   })
@@ -441,7 +485,9 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   }
   // Your own runner, the line-up and the ceremony always keep the full shape.
   if(!ready&&!finish)lens=cam.projectionMatrix.elements[5]*(renderer.domElement?.height||0)/2
-  pack(ready||finish?null:grade,ready||finish?null:frustum);renderer.render(scene,cam);if(!renderer.soft)completed()
+  pack(ready||finish?null:grade,ready||finish?null:frustum)
+  const strike=wings.turn()
+  renderer.render(scene,cam);strike?.();if(!renderer.soft)completed()
  }
  function frame(dt){
   if(mode==='paused'||mode==='away'||mode==='closed')return

@@ -1,6 +1,6 @@
 // Feed the actual race/preview controller deliberate cancellations, replay
 // during the white-out, a slow display, a rotation, and a non-player win.
-import {fetchEnding} from '../dist/js/actors/actor.js'
+import {fetchActor} from '../dist/js/actors/actor.js'
 import {restore} from '../dist/js/actors/celebrate.js'
 import {createCanvas,loadActor,T} from './headless.mjs'
 import {createRace} from '../dist/js/race/race.js'
@@ -27,8 +27,8 @@ const renderer={render(scene,camera){
  })
  assert(camera.projectionMatrix.elements.every(Number.isFinite))
 }}
-// Race start can fill a low-priority byte cache. It cannot parse the
-// high-detail skins, create their textures or draw anything on the track.
+// The bytes of a body can wait in the background. Fetching alone does not parse
+// the high-detail skins, create their textures or draw anything on the track.
 const native=globalThis.fetch,image=globalThis.createImageBitmap
 const fetched=[]
 let interrupted=true
@@ -40,9 +40,9 @@ globalThis.fetch=(url,init)=>{
 let decoded=0
 globalThis.createImageBitmap=(...args)=>{decoded++;return image(...args)}
 try{
- await fetchEnding()
- await Promise.all([fetchEnding(),fetchEnding()])
- assert.deepEqual(fetched,[['Centaur.glb','low'],['Centaur.glb','low'],['Horse.glb','low'],['Human.glb','low']])
+ await assert.rejects(fetchActor('Centaur'))
+ await Promise.all([fetchActor('Centaur'),fetchActor('Centaur')]);await fetchActor('Horse')
+ assert.deepEqual(fetched,[['Centaur.glb','low'],['Centaur.glb','low'],['Horse.glb','low']])
  assert.equal(decoded,0)
 }finally{globalThis.fetch=native;globalThis.createImageBitmap=image}
 let race=createRace(renderer,()=>back++)

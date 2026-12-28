@@ -97,7 +97,9 @@ for(let r=0;r<runs;r++){
   }
  }
  assert(first&&panel.innerHTML.includes('自動走行'))
- await Promise.all([loadActor('Human'),loadActor('Horse'),loadActor('Centaur'),loadActor('King'),loadActor('Wizard')]);await new Promise(resolve=>setImmediate(resolve))
+ // The bodies and the palace are both ready once the film can be replayed.
+ for(let i=0;all['#againFilm'].disabled!==false&&i<2000;i++)await new Promise(resolve=>setTimeout(resolve,10))
+ assert.equal(all['#againFilm'].disabled,false)
  for(let i=0;i<170;i++){
   await frame(.1)
   if(raster&&!check&&[4,20,38,50,72,82,96,102,108,114,120,132,158].includes(i)){

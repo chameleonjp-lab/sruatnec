@@ -73,7 +73,7 @@ function cloth(isSun){
  }
  return texture(c)
 }
-function mosaic(){
+function* mosaic(){
  const c=document.createElement('canvas');c.width=c.height=1536
  const g=c.getContext('2d');g.translate(768,768)
  const line=(r,col,w=3)=>{g.beginPath();g.arc(0,0,r,0,TAU);g.strokeStyle=col;g.lineWidth=w;g.stroke()}
@@ -99,11 +99,13 @@ function mosaic(){
  for(let i=0;i<38000;i++){
   let x=rand()*1536-768,y=rand()*1536-768
   g.fillStyle=rand()>.481?'#ffeedd2a':'#59321e18';g.fillRect(x,y,1+rand()*5,2+rand()*3)
+  if(i%8000===7999)yield
  }
  return texture(c)
 }
 export const riser=.264
-export function makePalace(scene){
+// Built in short pieces, so that a race can go on meanwhile.
+export function* palaceSteps(scene){
  const {v,tri,quad,grid,box,lathe,add,build}=atelier()
  let seed=2316
  const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
@@ -126,12 +128,14 @@ export function makePalace(scene){
   const r=[0,3.28,3.51,4.9,8.25][Math.round(t*4)],a=u*TAU
   return [4.4+sin(a)*r,11.8+cos(a)*r,54,tint(0xffffed,0xffe4ac,s(.51,1,t))]
  })
+ yield
  for(let i=0;i<96;i++){
   const x=(rnd()-.5)*99,y=5+rnd()*26,z=40+rnd()*5
   if(abs(x-4)<7&&abs(y-11)<6)continue
   const colour=sky(x/54,y/54,z/54).lerp(new T.Color(0xfff3d6),.36)
   grid(8,2,(u,t)=>[x+(u-.5)*(3+i%7),y+(t-.4)*sin(u*PI)*(.1+i%4*.17),z,tint(colour,0xfff5dc,t*.19),1])
  }
+ yield
  for(let j=0;j<3;j++){
   const z=39-j*9
   let points=[]
@@ -147,6 +151,7 @@ export function makePalace(scene){
   let x=(rnd()-.46)*31,z=8+rnd()*20
   box(x,-1.28,z,.1+rnd()*.9,.008,.033+rnd()*.28,abs(x)<2?0xffefd2:0xa7d3ca,.79)
  }
+ yield
  // Deep paving stones, bevelled stairs and rings around the central inlay.
  for(let j=-8;j<=6;j++)for(let i=-8;i<=8;i++){
   const x=i*1.42+(j%2?.71:0),z=j*.98
@@ -171,7 +176,7 @@ export function makePalace(scene){
   for(let off of [-.115,.115])box(0,-.007,z+off,21,.014,.028,gold)
   for(let i=-27;i<=27;i++)box(i*.38,.0002,z,.079,.001,.079,gilt,1,PI/4)
  }
- const disk=new T.Mesh(new T.CircleGeometry(2.79,132),mosaic())
+ const disk=new T.Mesh(new T.CircleGeometry(2.79,132),yield* mosaic())
  disk.rotation.x=-PI/2;disk.position.set(0,.0004,-1.05);scene.add(disk)
  for(let j=0;j<3;j++){
   box(0,riser+.002,2.22+j*.093,14.5,.003,j===1?.086:.014,j===1?jade:gold)
@@ -186,7 +191,11 @@ export function makePalace(scene){
    add(stoneBall,x+r*1.22*sin(a),y+h-.52,z+r*1.22*cos(a),.065,.17,.062,j%3?gold:gilt,1,0,a,.06)
   }
  }
- const cloths=[cloth(true),cloth(false)]
+ yield
+ const cloths=[cloth(true)]
+ yield
+ cloths.push(cloth(false))
+ yield
  function standard(x,z,side){
   const height=3.61,base=4.66
   box(x,base,z,1.39,.047,.055,gold)
@@ -202,6 +211,7 @@ export function makePalace(scene){
  for(let d of [-1,1]){
   for(const x of [1.73,4.57,7.41])column(x*d,4.61,.352,4.52)
   for(let j=0;j<3;j++)column(d*5.16,2.01-2.85*j,.35,4.68)
+  yield
   standard(d*3.28,4.37,d>0?0:1)
   for(let j=0;j<13;j++){
    const x=d*(2.17+4.7*rnd()),z=5.2+1.7*rnd(),h=1.75+2.49*rnd()
@@ -209,6 +219,7 @@ export function makePalace(scene){
    box(x,.53,z,.15,.91,.15,0x644732)
    for(let i=0;i<4;i++)add(softBall,x+.02*i,.73+h*(.21+i*.17),z,.43-i*.064,h*(.34-i*.025),.39-i*.056,col,.71+i*.16,0,i*2,.025*i)
   }
+  yield
   // Potted olives with sculpted terracotta feet.
   for(let i=0;i<2;i++){
    const x=d*(i?3.79:1.14),z=i?3.21:5.2
@@ -236,6 +247,7 @@ export function makePalace(scene){
   box(d*5.16,5.14,-.54,.97,.48,7.84,ivory)
   box(d*5.16,5.42,-.54,1.19,.083,7.84,gilt)
  }
+ yield
  // Anchor the urns, columns and trees with one soft shadow map on the dais.
  const stains=document.createElement('canvas');stains.width=1536;stains.height=480
  const shadeCtx=stains.getContext('2d')
@@ -257,6 +269,7 @@ export function makePalace(scene){
  const penumbra=new T.Mesh(new T.PlaneGeometry(16,5),shadeMaterial)
  penumbra.rotation.x=-PI/2;penumbra.position.set(0,riser+.001,4.57)
  scene.add(penumbra)
+ yield
  const court=build('Sanctuary · sea, columns and stairs')
  scene.add(court)
  const skyLight=new T.HemisphereLight(0xfff6e6,0xfee1c1,1.62)

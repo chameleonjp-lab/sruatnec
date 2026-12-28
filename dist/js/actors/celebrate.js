@@ -1,7 +1,7 @@
 import * as T from '../../vendor/three/three.module.min.js'
-import {loadActor,actor} from './actor.js'
+import {fetchActor,loadActor,actor} from './actor.js'
 import {gaitSeconds,travel,endTravel,walkSeconds} from './steps.js'
-import {makePalace,riser} from './palace.js'
+import {palaceSteps,riser} from './palace.js'
 import {giveStaff} from './staff.js'
 const {PI,sin,cos,min,max}=Math
 const up=(t,start,end)=>T.MathUtils.smoothstep(t,start,end)
@@ -29,14 +29,23 @@ export function champion(a,t,z){
  a.b.Poll.rotateX(-.0444*meet)
  a.b.EarL.rotateZ(.22*meet);a.b.EarR.rotateZ(-.22*meet)
 }
+const at=job=>Promise.resolve(job())
+// Everything below is made of short jobs. `soon` decides when each may run:
+// during a race one at a time, in quiet moments, and at once after it.
+async function enter(name,renderer,soon){
+ // While racing the bytes come first, so that no quiet moment waits for them.
+ if(soon!==at)await fetchActor(name)
+ await soon(()=>loadActor(name,renderer))
+ const a=await soon(()=>actor(0,true,name))
+ a.group.visible=false
+ await soon(()=>renderer?.initTexture?.(a.mesh.material.map))
+ return a
+}
 // The defeated pair shares the stadium. Keep the cast detached until it is
 // on camera. The arrival promise never adds partial results to an active race.
-export async function restore(scene,renderer,detached=false){
+export async function restore(scene,renderer,detached=false,soon=at){
  const bodies=[]
- for(const name of ['Centaur','Horse','Human']){
-  await loadActor(name,renderer)
-  const a=actor(0,true,name);a.group.visible=false;bodies.push(a)
- }
+ for(const name of ['Centaur','Horse','Human'])bodies.push(await enter(name,renderer,soon))
  const [centaur,horse,human]=bodies
  function attach(){for(const a of bodies)if(a.group.parent!==scene)scene.add(a.group)}
  if(!detached)attach()
@@ -64,7 +73,7 @@ export async function restore(scene,renderer,detached=false){
   human.motion(cheer<3.8?'cheer':'idle',cheer<3.8?cheer/3.8:((cheer-3.8)/4.6)%1)
   horse.motion(cheer<3.8?'bow':'idle',cheer<3.8?cheer/3.8:((cheer-3.8)/4.6)%1)
  }
- return {human,horse,centaur,hide,setCoat,frame}
+ return {human,horse,centaur,bodies,hide,setCoat,frame}
 }
 // The walk and the contact pose share their original stride and placement.
 function saluteWinner(a,t,opening){
@@ -84,11 +93,20 @@ function play(a,t,id,start,seconds,period){
  else if(t<start+seconds)a.motion(id,(t-start)/seconds)
  else a.motion('idle',((t-start-seconds)/period)%1)
 }
+// The palace needs no download, so it can be built during the count.
+export async function buildCourt(renderer,arrival,soon=at){
+ const scene=new T.Scene(),work=palaceSteps(scene)
+ let step
+ do step=await soon(()=>work.next());while(!step.done)
+ // The pair comes first: whoever loses needs only those three.
+ await arrival
+ for(const name of ['King','Wizard'])await enter(name,renderer,soon)
+ return soon(()=>makeCourt(scene))
+}
 // The course and the court share the decoded geometry and textures. Never
 // light the race with the spell, or keep rendering the crowd behind the court.
-export function makeCourt(){
- const scene=new T.Scene(),castList=['King','Wizard','Centaur','Horse','Human']
- makePalace(scene)
+function makeCourt(scene){
+ const castList=['King','Wizard','Centaur','Horse','Human']
  const [king,wizard,centaur,horse,human,winner]=[...castList,'Ruatnec'].map(name=>actor(0,true,name))
  const staff=giveStaff(wizard)
  const bodies=[king,wizard,centaur,horse,human,winner]
@@ -134,6 +152,10 @@ export function makeCourt(){
    else centaur.motion('greet',(local-walkSeconds)/3.4)
   }
  }
+ // Everything that has to reach the GPU, to be shown alone once beforehand.
+ const props=scene.children.filter(o=>!o.isLight)
+ function only(prop){for(const o of props)o.visible=o===prop}
+ function all(){for(const o of props)o.visible=true}
  function dispose(){
   // Race skin and the soft contact-shadow texture are shared with the course.
   const skipMap=new Set([winner.mesh.material.map,winner.soft.material.map])
@@ -149,7 +171,7 @@ export function makeCourt(){
   for(const m of [...maps,...mats,...geos])m.dispose()
   scene.clear()
  }
- return {scene,king,wizard,staff,centaur,winner,horse,human,frame,setCoat,dispose}
+ return {scene,props,only,all,king,wizard,staff,centaur,winner,horse,human,frame,setCoat,dispose}
 }
 // Separate lenses for four cuts. Match screen space to the open area above
 // (or beside) the result panel, preserving the scale of the actual actors.
