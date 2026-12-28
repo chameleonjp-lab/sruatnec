@@ -1,0 +1,91 @@
+import {pictures,line,score,paint,vase,layout} from './pictures.js'
+import {silent} from '../audio/sound.js'
+// The opening story on its own layer. It reads nothing from the race and leaves
+// nothing behind. A tap turns the vase, the skip key is there at all times.
+const KEY='ruatnec.tale',TURN=.6,FLIGHT=1.15
+// These two follow on in the same place: light, then a glance to the side.
+const joined=new Set([2,3])
+export function createTale({host=document.querySelector('#track'),sound=silent,closed=()=>{}}={}){
+ let root,canvas,g,said,dots,go,skip,active=false,raf=0,before=0,scene=-1,t=0,slide=1,from=-1,flight=-1,clock=0,shown='',ratio=2,slow=0,seen=false,gone=0
+ try{seen=localStorage.getItem(KEY)==='1'}catch{}
+ const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches
+ const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+ function remember(){seen=true;try{localStorage.setItem(KEY,'1')}catch{}}
+ function build(){
+  root=document.createElement('section');root.id='tale';root.hidden=true;root.tabIndex=-1
+  root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','スロウケンタの物語')
+  root.innerHTML='<canvas aria-hidden="true"></canvas><header class="taleName"><small>RUATNEC</small><h1>スロウケンタ</h1><p>人と馬、余った半分どうしの物語</p></header><p id="taleLine" aria-live="polite"><b></b><span></span></p><div id="taleKeys"><div id="taleDots" aria-hidden="true">'+'<i></i>'.repeat(pictures.length)+'<span>押すと次へ</span></div><button id="taleGo" class="primary">はじめる</button><button id="taleSkip" class="sub">とばす</button></div>'
+  host.append(root)
+  const get=s=>root.querySelector(s);canvas=get('canvas');g=canvas.getContext('2d',{alpha:false});said=get('#taleLine');dots=[...root.querySelectorAll('#taleDots i')];go=get('#taleGo');skip=get('#taleSkip')
+  go.onclick=e=>{e.stopPropagation();begin()};skip.onclick=e=>{e.stopPropagation();close()}
+  root.onclick=()=>{if(scene>=0)next()}
+ }
+ function keys(e){
+  if(!active)return
+  if(e.key==='Escape'){e.preventDefault();close()}
+  else if(!e.repeat&&(e.key==='ArrowRight'||(e.key==='Enter'||e.key===' ')&&document.activeElement?.tagName!=='BUTTON')){e.preventDefault();scene>=0?next():begin()}
+  else if(e.key==='Tab'&&scene>=0){e.preventDefault();skip.focus()}
+ }
+ function size(){
+  const w=root.clientWidth||2,h=root.clientHeight||2,r=Math.min(devicePixelRatio||1,ratio,Math.sqrt(2200000/(w*h))),W=Math.round(w*r),H=Math.round(h*r)
+  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
+  g.setTransform(W/w,0,0,H/h,0,0);return [w,h]
+ }
+ function say(i){
+  const [,who,text]=line(i,t),key=i+who+text
+  if(key===shown)return
+  shown=key;said.firstElementChild.textContent=who;said.lastElementChild.textContent=who?'「'+text+'」':text
+ }
+ function show(i){
+  sound.hush();from=joined.has(i)?-1:scene;slide=from<0?1:0;scene=i;t=0
+  dots.forEach((d,k)=>d.classList.toggle('on',k<=i));say(i)
+  for(const [at,k,gain,speed] of score[i])sound.play({k,gain,speed,wait:at+(slide<1?TURN*.5:0)})
+ }
+ function next(){if(scene+1<pictures.length)show(scene+1);else close()}
+ function begin(){
+  if(!active||flight>=0||scene>=0)return
+  remember();flight=0;root.classList.add('playing');said.firstElementChild.textContent=said.lastElementChild.textContent='';shown=''
+  // The strings are decoded while the picture comes closer.
+  sound.prepare('tale')
+  root.focus({preventScroll:true})
+  if(calm){flight=-1;show(0)}
+ }
+ function frame(now){
+  raf=requestAnimationFrame(frame)
+  const spent=(now-before)/1000,dt=Math.min(.1,Math.max(0,spent));before=now;clock+=dt
+  // A slow device gets fewer pixels, not fewer pictures.
+  slow=spent>.034&&spent<.5?slow+1:Math.max(0,slow-.25);if(slow>24&&ratio>1){ratio=ratio>1.5?1.4:1;slow=0}
+  const [w,h]=size(),safe=parseFloat(getComputedStyle(root).paddingTop)||0
+  if(scene<0){
+   if(flight>=0){flight+=dt/FLIGHT;if(flight>=1){flight=-1;show(0)}}
+   if(scene<0){const z=Math.max(0,flight);vase(g,w,h,clock,z*z,calm,make);if(z>.45){g.globalAlpha=(z-.45)/.55;g.fillStyle='#140d0c';g.fillRect(0,0,w,h);g.globalAlpha=1}return}
+  }
+  if(slide<1)slide=Math.min(1,slide+dt/TURN)
+  t+=slide<1?dt*.4:dt
+  if(t>=pictures[scene].len){if(scene+1<pictures.length)show(scene+1);else{close();return}}
+  say(scene)
+  root.style.setProperty('--said',Math.round(layout(w,h,safe).said)+'px')
+  paint(g,w,h,scene,t,{from,slide,safe,calm,make})
+ }
+ function open(cover=false){
+  if(!root)build()
+  if(active)return
+  clearTimeout(gone);active=true;scene=from=-1;flight=-1;t=0;slide=1;clock=0;shown='';before=performance.now()
+  root.hidden=false;root.classList.remove('gone','playing');said.firstElementChild.textContent=said.lastElementChild.textContent=''
+  for(const el of host.children)if(el!==root&&el.id!=='sound')el.inert=true
+  addEventListener('keydown',keys);sound.prepare('tale')
+  root.focus({preventScroll:true})
+  if(!cover){root.classList.add('playing');remember();show(0)}
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)
+ }
+ function close(){
+  if(!active)return
+  active=false;remember();sound.hush();cancelAnimationFrame(raf);removeEventListener('keydown',keys)
+  for(const el of host.children)el.inert=false
+  root.classList.add('gone')
+  gone=setTimeout(()=>{root.hidden=true;canvas.width=canvas.height=1},calm?0:520)
+  closed()
+ }
+ function dispose(){active=false;clearTimeout(gone);cancelAnimationFrame(raf);removeEventListener('keydown',keys);root?.remove();root=null}
+ return {open,close,dispose,get active(){return active},get seen(){return seen},get scene(){return scene},get time(){return t}}
+}

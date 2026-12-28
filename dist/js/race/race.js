@@ -15,7 +15,7 @@ import {mood} from '../world/mood.js'
 import {life} from '../world/life.js'
 import {sparks} from '../world/sparks.js'
 import {lament,lamentCamera,lamentCaption,gloom,score,nightAt,cut,over} from '../actors/lament.js'
-export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{},sound=silent){
+export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{},sound=silent,story=()=>{}){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.13,106)
  const showAhead=arena(scene,renderer.soft)
  const people=stands(scene,renderer.soft),witness=watch()
@@ -118,7 +118,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    '<div class="selectRow"><div><small>あなたの毛色</small><strong id="coatName">'+coats[selected][0]+'</strong></div><div id="pickCoat" role="group" aria-label="毛色を選ぶ">'+swatches+'</div></div>'+
    '<p>左右で列を選び、金色の合図でジャンプ。<br>跳ぶと2秒間減速。緑の列は走って通過。</p>'+
    '<button id="begin" class="primary">'+icon('flag')+'レース開始</button>'+
-   '<div class="links"><button class="sub" id="testRun">'+metres+' 自動走行</button><button id="how" class="sub" aria-haspopup="dialog">遊び方</button></div></section>'
+   '<div class="links"><button class="sub" id="testRun">'+metres+' 自動走行</button><button id="how" class="sub" aria-haspopup="dialog">遊び方</button><button id="story" class="sub">物語を見る</button></div></section>'
   const options=sheet.querySelectorAll?.('[data-coat]')||[]
   for(const button of options)button.onclick=()=>{
    if(mode!=='ready')return
@@ -131,6 +131,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   $('#begin').onclick=()=>startRace(false)
   $('#how').onclick=()=>$('#guide').showModal()
   $('#testRun').onclick=()=>startRace(true)
+  $('#story').onclick=()=>story()
   if(interrupted){
    const msg=document.createElement('small');msg.className='fps';msg.textContent=interrupted
    $('#begin').before(msg);interrupted=''

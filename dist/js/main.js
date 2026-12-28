@@ -5,6 +5,7 @@ import {createRace} from './race/race.js'
 import {choice} from './navigation.js'
 import {$,applyIcons,icon} from './ui.js'
 import {createSound} from './audio/sound.js'
+import {createTale} from './story/tale.js'
 applyIcons()
 const sound=createSound(),toggle=$('#sound')
 function paintSound(){
@@ -16,6 +17,8 @@ toggle.onclick=()=>{sound.setMuted(!sound.muted);paintSound()}
 // Browsers only start sound inside a tap or a key press. Sound is optional,
 // so a refusal is left alone until the next one.
 for(const type of ['click','keydown'])window.addEventListener(type,()=>{if(!document.hidden)sound.unlock()},true)
+// The story covers the starting screen. The race draws nothing meanwhile.
+const tale=createTale({sound,closed(){clock?.schedule();$('#begin')?.focus?.({preventScroll:true,focusVisible:false})}})
 const canvas=$('#canvas'),stage=$('#rCanvas'),loading=$('#loading')
 let renderer,race,clock,ready=false,started=false,disposed=false,lost=false,observer,resizeFrame=0,heartbeat=-Infinity
 let selected=0,interrupted='',saved
@@ -51,7 +54,7 @@ function aspect(){
  race.resize(w/h)
 }
 function update(dt,now){
- if(document.hidden||disposed||lost)return
+ if(document.hidden||disposed||lost||tale.active)return
  race.frame(dt)
  if(now-heartbeat>2000){heartbeat=now;race.checkpoint()}
 }
@@ -77,7 +80,7 @@ window.addEventListener('pagehide',e=>{
  if(e.persisted){suspend();return}
  disposed=true;clock?.stop();observer?.disconnect()
  if(resizeFrame)cancelAnimationFrame(resizeFrame)
- race?.dispose();sound.dispose();releaseActors();renderer?.dispose()
+ tale.dispose();race?.dispose();sound.dispose();releaseActors();renderer?.dispose()
  if(renderer&&!renderer.soft&&!lost)renderer.forceContextLoss?.()
  canvas.width=canvas.height=1;note('closed')
 })
@@ -105,10 +108,11 @@ async function build(){
   // are fetched one at a time during the victory sequence.
   await Promise.all([loadActor('Ruatnec',renderer),gl?loadDrawOrder():renderer.ready])
   if(disposed)return
-  race=createRace(renderer,goBack,note,interrupted,remember,sound)
+  race=createRace(renderer,goBack,note,interrupted,remember,sound,()=>tale.open())
   aspect();race.open(selected)
   observer=new ResizeObserver(queue);observer.observe(stage)
-  clock=makeClock(renderer,update,()=>!document.hidden&&!lost&&race.needsFrame(),()=>race.refresh())
+  clock=makeClock(renderer,update,()=>!document.hidden&&!lost&&!tale.active&&race.needsFrame(),()=>race.refresh())
+  if(!tale.seen&&!interrupted&&!location.hash)tale.open(true)
   ready=true;loading.hidden=true
   remember(selected);note('ready');if(!sound.muted)sound.preload()
   resume()

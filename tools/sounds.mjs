@@ -40,22 +40,39 @@ function save(name,x,peak,every=1){
  console.log(name,(x.length/RATE_).toFixed(2)+' s',b.length)
 }
 mkdirSync('dist/assets/sounds',{recursive:true})
-// Bare human soles: a flat slap, the give of the ball of the foot, no hoof.
+// Skin on packed earth. Flesh gives way, so nothing starts at once and nothing
+// rings: a slow, dull press of the heel, the ball of the foot rolling after it,
+// and a little loose earth shifting under both.
+function dull(src,hz,poles=3){
+ const k=1-exp(-2*PI*hz/RATE),out=Float32Array.from(src)
+ for(let n=0;n<poles;n++){let y=0;for(let i=0;i<out.length;i++)out[i]=y+=(out[i]-y)*k}
+ return out
+}
+const press=(rise,fall)=>t=>(t<rise?.5-.5*Math.cos(PI*t/rise):exp(-(t-rise)/fall))
+function earth(x,at,len,count,gain){
+ for(let j=0;j<count;j++){
+  const g=shape(band(hiss(260),620+rnd()*900,.9),press(.0022,.0028))
+  add(x,g,gain*(.3+.7*rnd()),at+len*rnd()**1.4)
+ }
+}
+function sole(x,at,tone,weight){
+ // Mostly 250 to 900 Hz, which a telephone speaker can still carry.
+ const skin=dull(band(hiss(x.length),tone,.75),1300,2),low=band(hiss(x.length),170,.8)
+ add(x,shape(skin,press(.008,.021)),1.9*weight,at);add(x,shape(low,press(.012,.03)),.42*weight,at)
+}
 for(let k=0;k<4;k++){
  reseed(410+k*97)
- const x=make(.13),n=hiss(x.length)
- add(x,shape(band(n,1500+k*170,1.1),hit(.001,.0105)),1)
- add(x,shape(band(n,3300+k*210,1.4),hit(.0008,.005)),.55)
- add(x,shape(band(hiss(x.length),760+k*40,1.6),hit(.002,.016)),.5,.017+k*.002)
- add(x,thump(.11,190+k*9,96,.021),.55)
+ const x=make(.24)
+ sole(x,0,430+k*35,1);sole(x,.036+k*.004,620+k*30,.55)
+ add(x,shape(thump(.2,124+k*5,84,.04),press(.011,.2)),.2)
+ earth(x,.012,.13,18+k*2,.13)
  save('step'+(k+1),x,.8)
 }
-{ // Both soles and the body weight.
- reseed(77);const x=make(.34)
- add(x,thump(.33,170,58,.075),1)
- add(x,shape(band(hiss(x.length),1250,1),hit(.001,.018)),.9)
- add(x,shape(band(hiss(x.length),1750,1.2),hit(.001,.014)),.7,.031)
- add(x,shape(band(hiss(x.length),420,.8),hit(.004,.06)),.45)
+{ // Both soles and the body weight, knees giving.
+ reseed(77);const x=make(.42)
+ add(x,shape(thump(.4,118,58,.085),press(.011,.4)),.55)
+ sole(x,0,520,1);sole(x,.028,640,.8)
+ earth(x,.015,.24,40,.15)
  save('land',x,.85)
 }
 { // Shallow water.
@@ -221,4 +238,28 @@ function claps(x,count,gain){
   }
  }
  shape(x,t=>min(1,(11-t)/1.6));save('dirge',x,.66,2)
+}
+{ // The story: one plucked string of a lyre. The melody comes from its speed.
+ reseed(4001);const x=make(1.3),n=Math.round(RATE/294)
+ const ring=dull(hiss(n),2600,1);let q=0
+ for(let i=0;i<x.length;i++){const a=ring[q],b=ring[(q+1)%n];x[i]=a;ring[q]=.4985*(a+b);q=(q+1)%n}
+ let mean=0;for(const v of x)mean+=v/x.length
+ shape(x,t=>min(1,t/.002)*min(1,(1.3-t)/.4));for(let i=0;i<x.length;i++)x[i]-=mean*min(1,i/200)*min(1,(x.length-i)/9600)
+ save('lyre',x,.7)
+}
+{ // The story: a hand on a frame drum.
+ reseed(4007);const x=make(.5)
+ add(x,shape(thump(.48,150,88,.11),press(.004,.5)),1);add(x,shape(dull(hiss(x.length),900,2),press(.003,.03)),1.1)
+ save('drum',x,.8)
+}
+{ // The story: two bodies stirred together, then a burst of light.
+ reseed(4013);const x=make(2.6),parts=[1,1.26,1.5,2,2.52,3].map(r=>({r,p:rnd()*6}))
+ for(let i=0;i<x.length;i++){
+  const t=i/RATE,u=min(1,t/1.7),f=196*2**(1.5*u*u)*(1+.03*sin(2*PI*(3+9*u)*t))
+  const e=t<1.7?.25+.75*u*u:exp(-(t-1.7)/.32);let v=0
+  for(const o of parts){o.p+=2*PI*f*o.r/RATE;v+=sin(o.p)/(o.r+.4)}
+  x[i]=v*e*min(1,t/.2)*(.7+.3*sin(2*PI*(3+9*u)*t))
+ }
+ add(x,shape(band(hiss(x.length),1500,.6),t=>t<1.7?.5*(t/1.7)**2:1.3*min(1,(t-1.7)/.02)*exp(-(t-1.7)/.22)),1.1)
+ save('magic',x,.7)
 }
