@@ -24,7 +24,8 @@ if(webkit){
  sim('bootstatus',device.udid)
  udid=device.udid
 }
-const root=resolve('dist')
+const baseline=process.argv.includes('--baseline')
+const root=resolve(baseline?'reference/dist':'dist')
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.glb':'model/gltf-binary','.wasm':'application/wasm','.mp3':'audio/mpeg','.wav':'audio/wav','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png'}
 function driver(){
  const $=sel=>document.querySelector(sel)
@@ -41,6 +42,7 @@ function driver(){
    if(performance.now()-startTime>90000){clearInterval(timer);return fail('Start timeout: '+$('#loading').textContent)}
    if(!$('#testRun')||!$('#loading').hidden)return
    const canvas=$('#canvas')
+   canvas.addEventListener('webglcontextlost',()=>fail('WebGL context lost'))
    log('start',[canvas.width,canvas.height,document.documentElement.className])
    started=true;$('#testRun').click();return
   }
@@ -64,10 +66,18 @@ function driver(){
   if(replayed&&!lastReplay)return
   const metrics=$('#racePanel .fps')?.innerText
   const summary=$('#racePanel .counts')?.textContent
-  if(distance!==800||!paused||!summary?.includes('50 / 50')||!metrics||!$('#reveal').hidden){
+  const won=$('#racePanel h2')?.textContent==='優勝！'
+  if(!won||distance!==800||!paused||!summary?.includes('50 / 50')||!metrics?.includes('WebGL 2')||
+     !/描画の切断\s*0\s*回/.test(metrics)||!$('#reveal').hidden){
    clearInterval(timer);return fail(JSON.stringify({distance,paused,summary,metrics}))
   }
-  if(!replayed){log('result',[summary,metrics]);replayed=true;$('#againFilm').click();last='';return}
+  if(!replayed){
+   const average=Number(metrics.match(/描画平均\s*([\d.]+)/)?.[1])
+   const sectors=metrics.split('m ごと').at(-1).trim().split('／').map(Number)
+   if(!(average>0)||sectors.length!==10||!sectors.every(x=>x>0))return fail('Incomplete frame statistics: '+metrics)
+   log('result',{summary,metrics,average,sectors,allAt60:average>=60&&sectors.every(x=>x>=60)})
+   replayed=true;$('#againFilm').click();last='';return
+  }
   clearInterval(timer);$('#back').click()
   if(!$('#testRun')||!$('#reveal').hidden)return fail('Could not return to start')
   log('pass','800 m, pause, all 50 obstacles, ending, replay and return')
@@ -82,7 +92,7 @@ const server=createServer((req,res)=>{
   req.on('end',()=>{
    res.end('ok')
    const data=JSON.parse(msg)
-   console.log(webkit?'WebKit':'Safari',JSON.stringify(data))
+   console.log(baseline?'Reference':webkit?'WebKit':'Safari',JSON.stringify(data))
    if(data.kind==='pass'||data.kind==='fail')finish(data.kind==='pass'?0:1)
   })
   return
@@ -92,6 +102,12 @@ const server=createServer((req,res)=>{
  if(!path.startsWith(root+sep)){res.writeHead(404);res.end();return}
  try{
   let body=readFileSync(path)
+  if(baseline&&path.endsWith('/js/main.js')){
+   // Compare at the same initial resolution, without the old automatic reduction.
+   const source=body.toString()
+   if(!source.includes('const ease=makeEase()'))throw Error('Unexpected baseline')
+   body=source.replace('const ease=makeEase()','const ease=makeEase({steps:[1]})')
+  }
   if(path.endsWith('/index.html')){
    if(opened){console.error('Unexpected reload');return finish(1)}
    opened=true;clearTimeout(opening)

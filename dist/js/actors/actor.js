@@ -316,6 +316,19 @@ export function packRacers(scene,subjects,maxUniforms){
   return g
  }
  const shapes=[raceIndex&&raceIndex.count===full.index.count?listed(raceIndex):full,...farIndex.map(listed)]
+ // Specialize only for data actually present in this model. A new skin can
+ // still use a fourth influence or smoothly varying region codes.
+ const weights=full.attributes.skinWeight,regions=full.attributes._region
+ let fourth=false
+ for(let i=0;i<weights.count;i++)if(weights.getW(i)!==0){fourth=true;break}
+ const flatParts=shapes.every(g=>{
+  const ix=g.index.array
+  for(let i=0;i<ix.length;i+=3){
+   const a=regions.getX(ix[i])
+   if(a!==regions.getX(ix[i+1])||a!==regions.getX(ix[i+2]))return false
+  }
+  return true
+ })
  // Skeleton transforms are affine. Send three exact rows and omit the
  // invariant [0,0,0,1]. No half-float quantisation or influence limit.
  // The matrices contain world position already, including the runner's turn.
@@ -323,13 +336,18 @@ export function packRacers(scene,subjects,maxUniforms){
   const size=Math.min(capacity,total-start)
   const palette=new Float32Array(size*n*12),dye=new Float32Array(size*4),belt=new Float32Array(size*3)
   const mat=surface(sample.skeleton,sample.material.map),base=mat.onBeforeCompile
-  mat.customProgramCacheKey=()=>'ruatnec-packed-'+n+'-'+size
+  mat.customProgramCacheKey=()=>'ruatnec-packed-'+n+'-'+size+'-'+fourth+'-'+flatParts
   mat.onBeforeCompile=shader=>{
    base(shader)
    shader.uniforms.posePalette.value=palette
    shader.uniforms.coats={value:dye};shader.uniforms.belts={value:belt}
-   const vars='varying vec3 shift; varying float hue; varying vec3 sash;'
-   const load=['x','y','z','w'].map((c,k)=>{
+   // Colour is constant for a whole instance. Region is constant per
+   // triangle only when all the draw lists above agree.
+   const vars='flat varying vec3 shift; flat varying float hue; flat varying vec3 sash;'
+   if(flatParts)for(const stage of ['vertexShader','fragmentShader']){
+    shader[stage]=shader[stage].replace('varying float part;', 'flat varying float part;')
+   }
+   const load=(fourth?['x','y','z','w']:['x','y','z']).map((c,k)=>{
     const weight='skinWeight.'+c
     const address='int(skinIndex.'+c+')*3+baseRow'
     const add=k?'+=':'='

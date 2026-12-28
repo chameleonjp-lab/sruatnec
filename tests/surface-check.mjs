@@ -1,3 +1,5 @@
+import {clouds,beams} from '../dist/js/world/sky.js'
+import {weather} from '../dist/js/world/surface.js'
 import assert from 'node:assert/strict'
 import * as T from '../dist/vendor/three/three.module.min.js'
 import {arena} from '../dist/js/world/arena.js'
@@ -44,6 +46,11 @@ console.log({most})
 // GLSL does not define smoothstep when its two edges are reversed.
 const shader={uniforms:{},vertexShader:'',fragmentShader:'#include <color_fragment>'}
 worked(false).onBeforeCompile(shader)
-const ramps=[...shader.fragmentShader.matchAll(/smoothstep\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,/g)]
+const sky=new T.Scene()
+clouds(sky);beams(sky,weather())
+const fragments=[shader.fragmentShader]
+sky.traverse(o=>{if(o.material?.fragmentShader)fragments.push(o.material.fragmentShader)})
+assert.equal(fragments.length,3)
+const ramps=[...fragments.join('\n').matchAll(/smoothstep\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,/g)]
 assert(ramps.length>0)
 for(const [,low,high] of ramps)assert(+low < +high,'invalid smoothstep edges '+low+', '+high)

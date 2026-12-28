@@ -69,6 +69,11 @@ for(const rows of [256,512,1024]){
    assert.equal(m.geometry.attributes.position,position)
    const level=[220452,...far.map(f=>f[0])].indexOf(m.geometry.index.count);assert(level>=0)
    const sh={...T.ShaderLib.standard,uniforms:{}};m.material.onBeforeCompile(sh)
+   for(const stage of [sh.vertexShader,sh.fragmentShader]){
+    assert(stage.includes('flat varying vec3 shift;'))
+    assert(stage.includes('flat varying float part;'))
+   }
+   assert(!sh.vertexShader.includes('skinWeight.w'))
    for(let k=0;k<m.count;k++)got.push([level,Array.from(sh.uniforms.posePalette.value.subarray(k*300,k*300+300)),sh.uniforms.coats.value[k*4+3]])
   }
   assert.equal(got.length,want.length)
@@ -79,3 +84,16 @@ for(const rows of [256,512,1024]){
  }
 }
 console.log('Coarser runners: lists, poses, screen sizes and packing checked')
+
+// A future skin with four influences or mixed regions must retain both.
+const extra=actor(0,true),g=extra.mesh.geometry=geometry.clone()
+g.attributes.skinWeight.setW(0,.125)
+g.attributes._region.setX(g.index.getX(0),88)
+const check=new T.Scene()
+packRacers(check,[extra],512)
+const mesh=check.children.find(m=>m.geometry.attributes.skinIndex)
+const program={...T.ShaderLib.standard,uniforms:{}}
+mesh.material.onBeforeCompile(program)
+assert(program.vertexShader.includes('skinWeight.w'))
+assert(!program.vertexShader.includes('flat varying float part;'))
+assert(!program.fragmentShader.includes('flat varying float part;'))

@@ -23,9 +23,11 @@ void main(){
  float a=smoothstep(1.-cover-.045,1.-cover+.13,d),thick=smoothstep(.0,.16,d-(1.-cover));
  vec3 c=mix(lit,dim,clamp(.15+.75*thick+(s-d)*3.2,0.,1.));
  float low=smoothstep(.02,.17,e);c=mix(haze,c,.25+.75*low);a*=smoothstep(.015,.10,e)*(.90-.5*dark);
+ if(stars>0.){
  vec2 g=vAt*.42,i=floor(g),f=fract(g)-.5;float h=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5),k=fract(h*57.3);
- float star=smoothstep(.17,.0,length(f-vec2(h-.5,k-.5)*.7))*step(.80,h)*(.55+.45*sin(clock*(1.5+3.*k)+h*40.))*stars*smoothstep(.09,.24,e);
+ float star=(1.-smoothstep(.0,.17,length(f-vec2(h-.5,k-.5)*.7)))*step(.80,h)*(.55+.45*sin(clock*(1.5+3.*k)+h*40.))*stars*smoothstep(.09,.24,e);
  star*=1.-a;c=mix(c,vec3(1.,.96,.86),star/max(star+a,.001));a+=star;
+ }
  gl_FragColor=vec4(c,a);
  #include <colorspace_fragment>
 }`})
@@ -52,7 +54,7 @@ export function beams(parent,air){
   // Light only: the page behind the canvas must keep its own transparency.
   blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:{clock:air.clock,wind:air.wind},
   vertexShader:'varying vec2 vUv;varying vec3 vTint;varying float vSeed;void main(){vUv=uv;vTint=instanceColor;vec4 p=instanceMatrix*vec4(position,1.);vSeed=instanceMatrix[3].z;vec4 v=viewMatrix*p;vTint*=smoothstep(4.,11.,-v.z)*(1.-smoothstep(20.,40.,-v.z));gl_Position=projectionMatrix*v;}',
-  fragmentShader:'uniform float clock,wind;varying vec2 vUv;varying vec3 vTint;varying float vSeed;void main(){float e=smoothstep(0.,.35,vUv.x)*smoothstep(1.,.65,vUv.x);float s=.72+.28*sin(vUv.x*19.+vSeed)*sin(vUv.x*7.-clock*.35+vSeed*2.);gl_FragColor=vec4(vTint*e*s*smoothstep(0.,.22,vUv.y)*smoothstep(1.,.45,vUv.y)*(.82+.18*sin(clock*.6+vSeed)*wind),1.);}'})
+  fragmentShader:'uniform float clock,wind;varying vec2 vUv;varying vec3 vTint;varying float vSeed;void main(){float e=smoothstep(0.,.35,vUv.x)*(1.-smoothstep(.65,1.,vUv.x));float s=.72+.28*sin(vUv.x*19.+vSeed)*sin(vUv.x*7.-clock*.35+vSeed*2.);gl_FragColor=vec4(vTint*e*s*smoothstep(0.,.22,vUv.y)*(1.-smoothstep(.45,1.,vUv.y))*(.82+.18*sin(clock*.6+vSeed)*wind),1.);}'})
  const mesh=new T.InstancedMesh(g,m,N),pen=new T.Object3D(),c=new T.Color()
  mesh.setColorAt(0,c);mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.renderOrder=4;mesh.count=0;mesh.visible=false;parent.add(mesh)
  let last=-1
