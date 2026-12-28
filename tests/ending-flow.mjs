@@ -5,7 +5,7 @@ import {createRace} from '../dist/js/race/race.js'
 import {coats} from '../dist/js/ui.js'
 import {trial} from '../dist/js/race/diagnostic.js'
 import assert from 'node:assert/strict'
-const el=()=>({hidden:false,style:{},classList:{toggle(){},remove(){}},dataset:{},append(){},insertAdjacentHTML(){}})
+const el=()=>({hidden:false,style:{},classList:{toggle(){},remove(){},add(){}},dataset:{},append(){},insertAdjacentHTML(){}})
 let writes=0,side=false,back=0
 const all={'#reveal':createCanvas(1,1)},$=s=>all[s]??=el()
 const veil=all['#reveal']
@@ -62,12 +62,27 @@ race.open(1);$('#begin').onclick()
 for(let j=0;j<19000&&panel.hidden;j++)race.frame(.025)
 assert(!panel.hidden&&panel.innerHTML.includes('1,600 m')&&!panel.innerHTML.includes('優勝！'))
 race.frame(.012)
+// Not first: the winner is restored in the distance, in the winner's coat,
+// while the player stands in front. Then the player's own pair, unchanged.
 const marker=coats.findIndex(x=>$('#sceneLine').textContent.includes(x[0]+'の選手'))
 assert(marker>=0&&marker!==1)
-expect(before,marker)
-for(let j=0;j<100;j++)race.frame(.092)
-expect(after,marker)
+const tones=n=>assert.deepEqual(colors.map(c=>coats.findIndex(x=>x[3].every((v,i)=>v===c[i]))).sort(),n.slice().sort())
+const scene=()=>{expect(['Ruatnec',...before],-1);tones([marker,marker,1])
+ for(let j=0;j<28;j++)race.frame(.1)
+ expect(['Ruatnec',...after],-1);tones([marker,marker,1])
+ for(let j=0;j<38;j++)race.frame(.1)
+ expect(before,1)
+ for(let j=0;j<37;j++)race.frame(.1)
+ expect(after,1)
+ for(let j=0;j<45;j++)race.frame(.1)
+ expect(before,1);assert(!veil.hidden)
+ assert($('#sceneLine').textContent.startsWith('馬「')||$('#sceneLine').textContent.startsWith('人間「'))}
+scene()
+// Watching again starts from the beginning, and it can be left at any point.
+$('#againFilm').onclick();race.frame(.012);scene()
+for(let j=0;j<115;j++)race.frame(.1)
+assert.equal($('#sceneLine').textContent,'まだ、元には戻れない');assert(!race.needsFrame())
 assert.equal(writes,1)
 $('#begin').onclick();race.frame(.1)
 expect(Array(6).fill('Ruatnec'),-1);assert(veil.hidden)
-console.log('PASS interrupt, replay, opacity at swap, resize, 6 coats, no preview records, CPU win, restart')
+console.log('PASS interrupt, replay, opacity at swap, resize, 6 coats, no preview records, CPU win and lament, restart')

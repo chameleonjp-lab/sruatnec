@@ -5,7 +5,8 @@ const {PI,sin,cos,abs,max,min}=Math
 const ivory=0xffebbd,white=0xfff6dc,stone=0xcab99e,shade=0x967e63,bronze=0xab6435,wood=0x8c5132,bark=0x533829
 const red=0xb8392b,teal=0x175754,navy=0x254460,gold=0xf8be4c,hay=0xe2a642,leaf=0x487538,moss=0x73964c,grape=0x78496c
 export const flags=[teal,0xab5137,0x33613e,0x1c718c,0x885145,0x244f71,0xa54630,0x774264,0x423972,0x006458]
-const wheels=new Set([56,57,71,74,76,78,79,80])
+export const wheels=new Set([56,57,71,74,76,78,79,80])
+const floor=[0x7c5236,0x7a5530,0x674b33,0x87663f,0x7c5b44,0x775135,0x74442f,0x704a31,0x816247,0x774f33]
 const spans=new Set([20,24,28,30,37,40,46,49,50,54,59,67,72,77,82,83,85,89,90,92,94,97,99,100])
 export function obstacle(P,o,t=0){
  const {box,col,bush,ring}=P,{d,id,section}=o,flag=flags[section]
@@ -239,6 +240,13 @@ export function obstacle(P,o,t=0){
    if(id===77)beam(wood,x,.38,z,.59,.28)
   }
  }
+ // Contact shade, so that nothing seems to hover above the track.
+ if(P.turning)for(let l=0;l<6;l++){
+  const k=second[l]===first[l]||t>.5?second[l]:first[l]
+  if(k==='.'||k==='S'||k==='W'&&pools.has(id))continue
+  const deep=k==='X'?1.05:k==='W'?1.5:k==='U'?.5:.72
+  box(floor[section],xAt(l)+.07,.0055,d+offset(k)+.17,1.27,.005,deep)
+ }
  // Draw each lane at its actual impact distance. Ground chevrons are
  // aligned with the take-off point, not the nominal row centre.
  for(let l=0;l<6;l++){
@@ -291,8 +299,9 @@ export function obstacle(P,o,t=0){
   box(stone,x,.875,d,.218,1.75,.221)
   box(flag,x,1.63,d,.305,.29,.297)
   box(gold,x,1.811,d,.337,.074,.31)
-  if(wheels.has(id))wheel(4.32*s,1.93,d,1.13,t*2.88)
-  if(id===73){
+  if(wheels.has(id)&&!P.turning)wheel(4.32*s,1.93,d,1.13,t*2.88)
+  if(id===73&&P.turning)box(wood,x+s*1.45,2.1,d,.3,4.2,.4)
+  else if(id===73){
    box(wood,x,2.51,d,.216,1.44,.31)
    for(let j=0;j<4;j++){
     const rot=j*PI/2+t*PI/2

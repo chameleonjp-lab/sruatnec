@@ -13,23 +13,31 @@ const files={
  neigh:new URL('../../assets/sounds/neigh.wav',import.meta.url).href,
  cheer:new URL('../../assets/sounds/cheer.wav',import.meta.url).href,
  groan:new URL('../../assets/sounds/groan.wav',import.meta.url).href,
+ gear:new URL('../../assets/sounds/gear.wav',import.meta.url).href,
+ clunk:new URL('../../assets/sounds/clunk.wav',import.meta.url).href,
+ fizzle:new URL('../../assets/sounds/fizzle.wav',import.meta.url).href,
+ lament:new URL('../../assets/sounds/lament.wav',import.meta.url).href,
+ sob:new URL('../../assets/sounds/sob.wav',import.meta.url).href,
+ dirge:new URL('../../assets/sounds/dirge.wav',import.meta.url).href,
  crowd:new URL('../../assets/sounds/crowd.wav',import.meta.url).href
 }
 // Level of each kind in the mix, and which bus carries it.
-const mix={step:[.5,'body'],land:[.62,'body'],splash:[.42,'body'],butt:[.95,'body'],shove:[.62,'body'],fall:[.72,'body'],neigh:[.34,'body'],cheer:[.62,'stand'],groan:[.6,'stand']}
+const mix={step:[.5,'body'],land:[.62,'body'],splash:[.42,'body'],butt:[.95,'body'],shove:[.62,'body'],fall:[.72,'body'],neigh:[.34,'body'],cheer:[.62,'stand'],groan:[.6,'stand'],gear:[.34,'body'],clunk:[.5,'body'],fizzle:[.5,'body'],lament:[.5,'body'],sob:[.42,'body'],dirge:[.5,'body']}
+// Only the scene after a lost race needs these. Fetched when it begins.
+const late=new Set(['fizzle','lament','sob','dirge'])
 const VOICES=16,KEY='ruatnec.sound'
-export const silent={play(){},crowd(){},finale(){},hush(){}}
+export const silent={prepare(){},play(){},crowd(){},finale(){},hush(){}}
 export function createSound({make=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),get=url=>fetch(url).then(r=>{if(!r.ok)throw Error('Sound '+r.status);return r.arrayBuffer()})}={}){
  const raw={},buffers={},live=new Set()
- let ctx=null,master,bus,loop=null,level=0,turn=0,sent=0,muted=false,closed=false,broken=false
+ let ctx=null,master,bus,loop=null,level=0,turn=0,sent=0,muted=false,wanted=false,closed=false,broken=false
  try{muted=localStorage.getItem(KEY)==='0'}catch{}
  // Bytes may arrive before the first tap, the context may not exist yet.
- function preload(){for(const k in files)raw[k]??=get(files[k]).catch(()=>{delete raw[k];return null})}
+ function preload(){for(const k in files)if(wanted||!late.has(k))raw[k]??=get(files[k]).catch(()=>{delete raw[k];return null})}
  async function decode(){
   const target=ctx
   preload()
   await Promise.all(Object.keys(files).map(async k=>{
-   if(buffers[k])return
+   if(buffers[k]||!raw[k])return
    const bytes=await raw[k]
    if(!bytes||closed||ctx!==target||buffers[k])return
    try{const b=await target.decodeAudioData(bytes.slice(0));if(!closed&&ctx===target)buffers[k]=b}catch{}
@@ -55,6 +63,7 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
    return Promise.all([loading,go]).then(()=>ctx?.state==='running',()=>false)
   }catch{broken=!ctx;return Promise.resolve(false)}
  }
+ function prepare(){wanted=true;if(ctx&&!closed&&!muted)return decode();return Promise.resolve()}
  const audible=()=>!!ctx&&!muted&&!closed&&(ctx.state==='running'||!!ctx.startRendering)
  function release(v){
   if(!live.delete(v))return
@@ -126,6 +135,6 @@ export function createSound({make=()=>new (globalThis.AudioContext||globalThis.w
  function sleep(){hush();if(ctx?.state==='running')ctx.suspend?.()?.catch?.(()=>{})}
  function wake(){if(ctx&&!muted&&!closed&&ctx.state!=='running'&&ctx.state!=='closed')ctx.resume?.()?.catch?.(()=>{})}
  function dispose(){if(closed)return;hush();closed=true;const old=ctx;ctx=null;old?.close?.()?.catch?.(()=>{})}
- return {preload,unlock,play,crowd,finale,hush,setMuted,sleep,wake,dispose,
+ return {preload,prepare,unlock,play,crowd,finale,hush,setMuted,sleep,wake,dispose,
   get muted(){return muted},get state(){return ctx?ctx.state:'none'},get voices(){return live.size},get level(){return level},get loaded(){return Object.keys(buffers).length}}
 }

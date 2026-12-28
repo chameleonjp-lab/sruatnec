@@ -25,7 +25,9 @@ s.preload();await new Promise(r=>setTimeout(r,20))
 assert.equal(await s.unlock(),false);s.play({k:'butt'});assert.equal(sources.size,0)
 refuse=false
 assert.equal(await s.unlock(),true);assert.equal(made,1)
-assert.equal(s.loaded,13)
+assert.equal(s.loaded,15)
+// The sounds of the lost race are fetched by that scene alone.
+await s.prepare();assert.equal(s.loaded,19)
 for(let i=0;i<60;i++)s.play({k:'step',gain:.6,pan:9})
 assert(sources.size<=16,'step voices '+sources.size)
 s.play({k:'butt'});s.play({k:'cheer'});s.play({k:'fall',gain:1})
@@ -53,14 +55,14 @@ assert.equal(sources.size,0);assert.equal(made,1)
 s.crowd(.5);s.dispose();s.dispose();s.play({k:'butt'});assert.equal(await s.unlock(),false);assert.equal(sources.size,0)
 // No Web Audio at all: silence, not an error.
 const none=createSound({make(){throw Error('no device')},get});assert.equal(await none.unlock(),false);none.play({k:'butt'})
-let bytes=0
+let bytes=0,after=0
 for(const f of readdirSync('dist/assets/sounds')){
- const b=readFileSync('dist/assets/sounds/'+f);bytes+=b.length
+ const b=readFileSync('dist/assets/sounds/'+f);if(/^(fizzle|lament|sob|dirge)/.test(f))after+=b.length;else bytes+=b.length
  assert.equal(b.toString('ascii',0,4)+b.toString('ascii',8,12),'RIFFWAVE');assert.equal(b.readUInt32LE(40),b.length-44)
  let top=0,sum=0;for(let i=44;i<b.length;i+=2){const v=b.readInt16LE(i)/32768;top=Math.max(top,Math.abs(v));sum+=v}
  assert(top>.6&&top<.97,f+' peak '+top);assert(Math.abs(sum/(b.length/2-22))<.02,f+' offset')
  if(f==='crowd.wav')assert(Math.abs(b.readInt16LE(44)-b.readInt16LE(b.length-2))/32768<.12,'loop seam')
  else assert(Math.abs(b.readInt16LE(b.length-2))<200,f+' ends on a click')
 }
-assert(bytes<900000)
+assert(bytes<900000&&after<640000)
 console.log('PASS sound',{made,resumes,kilobytes:Math.round(bytes/1024)})

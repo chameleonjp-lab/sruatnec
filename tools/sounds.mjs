@@ -25,17 +25,19 @@ function thump(sec,from,to,decay){
  for(let i=0;i<x.length;i++){const t=i/RATE;p+=2*PI*(to+(from-to)*exp(-t/.022))/RATE;x[i]=sin(p)*min(1,t/.0012)*exp(-t/decay)}
  return x
 }
-function save(name,x,peak){
+function save(name,x,peak,every=1){
+ if(every>1)x=x.filter((_,i)=>i%every===0)
+ const RATE_=RATE/every
  // Finish on silence, then fix the level of the loudest sample.
  const tail=Math.round(.006*RATE);let top=0
  if(!name.startsWith('crowd'))for(let i=0;i<tail;i++)x[x.length-1-i]*=i/tail
  for(const v of x)top=max(top,abs(v))
  const b=Buffer.alloc(44+x.length*2)
  b.write('RIFF',0);b.writeUInt32LE(36+x.length*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22)
- b.writeUInt32LE(RATE,24);b.writeUInt32LE(RATE*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(x.length*2,40)
+ b.writeUInt32LE(RATE_,24);b.writeUInt32LE(RATE_*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(x.length*2,40)
  for(let i=0;i<x.length;i++)b.writeInt16LE(Math.round(x[i]/top*peak*32767),44+i*2)
  writeFileSync('dist/assets/sounds/'+name+'.wav',b)
- console.log(name,(x.length/RATE).toFixed(2)+' s',b.length)
+ console.log(name,(x.length/RATE_).toFixed(2)+' s',b.length)
 }
 mkdirSync('dist/assets/sounds',{recursive:true})
 // Bare human soles: a flat slap, the give of the ball of the foot, no hoof.
@@ -160,4 +162,63 @@ function claps(x,count,gain){
  }
  add(x,shape(band(hiss(x.length),2300,.8),t=>min(1,t/.05)*(1-t/.86)),.3)
  save('neigh',x,.7)
+}
+
+{ // Wooden cogs picking up speed.
+ reseed(3100);const x=make(1.15)
+ for(let j=0,at=.02;at<1.02;j++,at+=.115-.055*min(1,at)){
+  const f=330+(j%3)*70
+  add(x,thump(.09,f*1.25,f,.014),.7,at);add(x,shape(band(hiss(1100),f*3.1,2.2),hit(.0008,.008)),.6,at)
+ }
+ add(x,shape(band(hiss(x.length),210,1.2),t=>.7*min(1,t/.1)*min(1,(1.15-t)/.2)),.8)
+ save('gear',x,.7)
+}
+{ // The latch falls. The stop is final.
+ reseed(3107);const x=make(.42)
+ add(x,thump(.4,190,74,.08),1);add(x,shape(band(hiss(x.length),1350,3),hit(.0008,.02)),.9)
+ for(const [f,g] of [[611,.3],[1043,.2],[1571,.1]])for(let i=0;i<x.length;i++)x[i]+=g*sin(2*PI*f*i/RATE)*exp(-i/RATE/.07)*min(1,i/20)
+ save('clunk',x,.8)
+}
+{ // A light that is born, wavers and goes out: glass partials sliding down.
+ reseed(3121);const x=make(2.5);const parts=[1,1.5,2.02,2.99,4.1].map((r,i)=>({r,g:1/(1+i*.8),p:0}))
+ for(let i=0;i<x.length;i++){
+  const t=i/RATE,up=min(1,t/.9),down=max(0,(t-1.15)/1.35),f=523*(1+.02*sin(t*31)*down)*(1-.42*down*down)
+  const e=up*up*(down?exp(-down*3.6)*(.55+.45*sin(t*(38-16*down))):1)
+  let s=0;for(const q of parts){q.p+=2*PI*f*q.r/RATE;s+=q.g*sin(q.p)}
+  x[i]=s*e
+ }
+ add(x,shape(band(hiss(x.length),3600,.7),t=>t<1.1?0:.5*exp(-(t-1.1)/.4)),.7)
+ save('fizzle',x,.7)
+}
+{ // The horse. One long call that rises, breaks and sinks.
+ reseed(3137);const x=make(2.3);let p=0,wob=0
+ const rows=[[900,260,1],[1650,320,.6],[2700,420,.28]]
+ for(let i=0;i<x.length;i++){
+  const t=i/RATE,u=t/2.3;if(i%40===0)wob+=(noise()-wob)*.4
+  const shake=(5.5+3*u)*(u>.35?1:.35),f=(u<.25?430+350*sin(u*2*PI):780-470*((u-.25)/.75)**.8)*(1+.05*sin(2*PI*shake*t)+.035*wob)
+  p+=2*PI*f/RATE;let s=0
+  for(let h=1;h*f<7000&&h<10;h++)s+=sin(p*h+.4*sin(p*.5))*colour(rows,h*f)
+  x[i]=s*min(1,t/.12)*(1-u)**.8*(.8+.2*sin(2*PI*shake*t))
+ }
+ add(x,shape(band(hiss(x.length),1900,.7),t=>min(1,t/.3)*(1-t/2.3)),.22)
+ save('lament',x,.66)
+}
+{ // The man. Three caught breaths and a low moan, mouth nearly shut.
+ reseed(3163);const x=make(2.7)
+ for(const [at,len,f,g] of [[.02,.3,176,.8],[.42,.26,168,.7],[.78,.3,158,.65],[1.25,1.2,150,1]])voice(x,at,len,u=>f*(1.12-.24*u),vowels.o,vowels.a,g,.035,1)
+ for(const at of [.3,.68,1.08])add(x,shape(band(hiss(4200),1500,.8),t=>sin(min(1,t/.17)*PI)),.55,at)
+ add(x,shape(band(hiss(9600),900,.6),t=>exp(-t/.15)*min(1,t/.05)),.4,2.25)
+ save('sob',x,.66,2)
+}
+{ // Under the last picture: open fifths, low strings of the lyre.
+ reseed(3181);const x=make(11)
+ const notes=[[0,110],[.02,164.8],[2.6,103.8],[2.62,155.6],[5.2,98],[5.22,146.8],[7.8,82.4],[7.82,123.5],[1.3,329.6],[3.9,311.1],[6.5,293.7],[8.6,246.9]]
+ for(const [at,f] of notes){
+  const start=Math.round(at*RATE),long=f<200?3.4:1.9
+  for(let i=start;i<min(x.length,start+long*RATE);i++){
+   const t=(i-start)/RATE,e=f<200?min(1,t/.5)*min(1,(long-t)/1.2)*.6:min(1,t/.004)*exp(-t/.5)
+   for(let h=1;h<6;h++)x[i]+=e*sin(2*PI*f*h*t*(1+.0008*sin(5*t+h)))/h**(f<200?1.7:1.3)
+  }
+ }
+ shape(x,t=>min(1,(11-t)/1.6));save('dirge',x,.66,2)
 }

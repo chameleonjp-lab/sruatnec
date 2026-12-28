@@ -11,11 +11,17 @@ import {$,icon,coats} from '../ui.js'
 import {stands} from '../world/stands.js'
 import {watch,noiseAt} from './reactions.js'
 import {silent} from '../audio/sound.js'
+import {mood} from '../world/mood.js'
+import {life} from '../world/life.js'
+import {sparks} from '../world/sparks.js'
+import {lament,lamentCamera,lamentCaption,gloom,score,nightAt,cut,over} from '../actors/lament.js'
 export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{},sound=silent){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.13,106)
  const showAhead=arena(scene,renderer.soft)
  const people=stands(scene,renderer.soft),witness=watch()
- let applauded=false
+ const day=mood(scene,showAhead.lights,renderer.soft,$('#sky')),alive=life(scene,renderer.soft,showAhead.material),bits=sparks(scene,renderer.soft)
+ const calm=typeof window.matchMedia==='function'&&!!window.matchMedia('(prefers-reduced-motion: reduce)').matches
+ let applauded=false,lost=false,rank=1,played=0,jolt=0,settled=.64
  const subjects=Array.from({length:6},(_,i)=>actor(i,true))
  const pack=packRacers(scene,subjects,renderer.capabilities?.maxVertexUniforms||0)
  let playerTag=document.createElement('div');playerTag.id='you';playerTag.textContent='YOU';$('#hud').append(playerTag)
@@ -43,15 +49,16 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(veil.width>1)veil.width=veil.height=1
  }
  function illuminate(){
-  if(showTime<5.08||showTime>8.42){if(!veil.hidden)clearGlow();return}
+  if(lost?!pair:showTime<5.08||showTime>8.42){if(!veil.hidden)clearGlow();return}
   veil.hidden=false
   const width=veil.clientWidth||402,height=veil.clientHeight||874
-  const ratio=Math.min(globalThis.devicePixelRatio||1.5,2,Math.sqrt(1280000/(width*height)))
+  const ratio=Math.min(globalThis.devicePixelRatio||1.5,2,Math.sqrt((lost?620000:1280000)/(width*height)))
   const w=Math.round(width*ratio),h=Math.round(height*ratio)
   if(veil.width!==w||veil.height!==h){veil.width=w;veil.height=h}
   effectsCtx??=veil.getContext('2d')
   effectsCtx.clearRect(0,0,w,h)
-  magic(effectsCtx,w,h,showTime,cam,-LENGTH)
+  if(lost)gloom(effectsCtx,w,h,showTime,cam,LENGTH,[pair.centaur.b.Head,subjects[0].b.Head],renderer.soft?.18:0)
+  else magic(effectsCtx,w,h,showTime,cam,-LENGTH)
  }
  function stageResult(){
   title=$('#sceneLine')
@@ -71,7 +78,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  if(renderer.soft)renderer.onPresent=completed
  const speedText=()=>meter.text()
  const clearEnd=()=>{
-  cardSize?.disconnect();pair?.hide();clearGlow();sheet.classList.remove('result');request++
+  cardSize?.disconnect();pair?.hide();clearGlow();sheet.classList.remove('result','sorrow');request++;lost=false
   if(cam.view?.enabled)cam.clearViewOffset()
   cam.fov=cam.aspect<.85?62:51;cam.updateProjectionMatrix()
  }
@@ -85,7 +92,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  function reset(){
   renderer.cancel?.();endRequested=false;clearEnd();meter.reset()
   game=new Meet(diagnostic?trial():Math.random);if(diagnostic)game.pilot=pilot
-  sound.hush();witness.reset(game);applauded=false
+  sound.hush();witness.reset(game);applauded=false;bits.clear();jolt=0
   message=0;hold={};cue.textContent=caption.textContent='';ring.visible=true
   subjects.forEach((a,i)=>{a.coat((selected+i)%6);a.group.visible=a.group.matrixWorldAutoUpdate=true})
   updateHUD()
@@ -152,9 +159,9 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    if(mode==='closed')return
    pair=p
    if(key!==request||mode!=='finish')return
-   pair.setCoat((selected+winner.i)%6);showTime=0
-   $('#againFilm').textContent=preview?'もう一度見る':'再会を再生'
-   $('#againFilm').disabled=false;$('#againFilm').onclick=()=>{showTime=0;applauded=false;pair.hide();clearGlow()}
+   pair.setCoat((selected+winner.i)%6);showTime=0;played=0;settled=space
+   $('#againFilm').textContent=preview||lost?'もう一度見る':'再会を再生'
+   $('#againFilm').disabled=false;$('#againFilm').onclick=()=>{showTime=0;played=0;applauded=false;pair.hide();clearGlow();if(lost){sound.hush();sheet.classList.add('sorrow')}}
   }
   if(pair){ready(pair);return}
   arrival??=restore(scene,renderer)
@@ -169,16 +176,17 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   meter.segment(LENGTH);meter.stop();savedMetrics=meter.text()
   note('finish');mode='finish';showTime=0;hud.hidden=true;hold={}
   renderer.cancel?.();renderer.stopPool?.();ring.visible=false
-  const me=game.me,rank=game.rank(),winnerId=game.finishers[0].i
+  const me=game.me,winnerId=game.finishers[0].i
+  rank=game.rank();lost=rank>1
   winner=game.finishers[0]
-  sound.finale()
+  sound.finale();if(lost)sound.prepare?.()
   const t=me.finish.toFixed(2)
   let pb=false
   if(!diagnostic)try{let old=Number(localStorage.getItem('ruatnec.time.slow2.'+LENGTH));if(!old||old>me.finish){localStorage.setItem('ruatnec.time.slow2.'+LENGTH,me.finish);pb=true}}catch{}
   const mark=coats[(selected+winnerId)%6][0]
   finishLabel=rank===1?'あなた':mark+'の選手'
-  results='<div class="eyebrow">'+(diagnostic?'自動走行　':'')+metres+'　 '+Math.floor(t/60)+'分'+(t%60).toFixed(2).padStart(5,'0')+'秒'+(pb?'　自己ベスト':'')+'</div><h2>'+(rank===1?'優勝！':'第 '+rank+' 位　／　6 匹')+'</h2><div id="sceneLine" class="honour">'+finishLabel+'を迎えに来ます</div><div class="counts">障害 '+me.clears+' / '+total+'　 頭突き '+me.butts+' / '+me.attempts+'　 体当たり '+(me.strikes-me.butts)+' 回</div>'
-  sheet.hidden=false;sheet.className='result'
+  results='<div class="eyebrow">'+(diagnostic?'自動走行　':'')+metres+'　 '+Math.floor(t/60)+'分'+(t%60).toFixed(2).padStart(5,'0')+'秒'+(pb?'　自己ベスト':'')+'</div><h2>'+(rank===1?'優勝！':'第 '+rank+' 位　／　6 匹')+'</h2><div id="sceneLine" class="honour">'+(lost?'王様の声を待っています':finishLabel+'を迎えに来ます')+'</div><div class="counts">障害 '+me.clears+' / '+total+'　 頭突き '+me.butts+' / '+me.attempts+'　 体当たり '+(me.strikes-me.butts)+' 回</div>'
+  sheet.hidden=false;sheet.className=lost?'result sorrow':'result'
   sheet.innerHTML='<div class="panel">'+results+'<details '+(diagnostic?'open':'')+'><summary>走行中の速さを確認</summary>'+(savedMetrics||'計測中の表示回数が不足しています')+'</details><div class="endingButtons"><button class="primary" id="begin">もう一度走る</button><button class="sub" id="againFilm">準備中</button><button class="sub" id="back">出走画面へ</button></div></div>'
   $('#begin').onclick=()=>startRace(false);$('#back').onclick=home
   stageResult()
@@ -244,6 +252,18 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   const lock=!!(r.attack&&r.attack.t<=.415)||r.jump>=0||r.hit>.23||r.fail>.26
   if(leap.disabled!==lock)leap.disabled=lock
  }
+ // What the ears are told, the eyes may see too. Drawing only.
+ function stir({k,gain,x,d,v,id}){
+  const mine=gain>=.99
+  if(k==='step'){if(gain>.2)bits.burst('dust',x,d,.62,v)}
+  else if(k==='land'){bits.burst('land',x,d,gain,v);if(gain>.79)jolt=Math.max(jolt,.35)}
+  else if(k==='splash')bits.burst('water',x,d,gain,v)
+  else if(k==='fall'){if(id)bits.strike(id,x,d,v);if(mine)jolt=1}
+  else if(k==='butt'){bits.burst('spark',x,d,1.2,6,1.35);bits.burst('land',x,d,.6,4);if(mine)jolt=.85}
+  else if(k==='shove'){bits.burst('land',x,d,.5,5);if(mine)jolt=Math.max(jolt,.4)}
+  else if(k==='gear')for(let l=0;l<6;l++)bits.burst('rumble',(l-2.5)*1.24,d,.55)
+  else if(k==='clunk'){for(let l=0;l<6;l++)bits.burst('rumble',(l-2.5)*1.24,d,.9);for(const s of [-1,1])bits.burst('spark',s*3.9,d,.8,0,2)}
+ }
  function advance(dt){
   if(mode==='count'){
    countdown-=dt
@@ -253,14 +273,18 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(mode==='run'){
    for(let k in hold)if((hold[k]-=dt)<=0){act(k);hold[k]=.285}
    game.advance(dt);message-=dt
-   for(const c of witness.read(game,dt)){sound.play(c);people.react(c.k,c.gain)}
+   for(const c of witness.read(game,dt)){sound.play(c);people.react(c.k,c.gain);stir(c)}
    sound.crowd(noiseAt(game.me.d))
    if(message<=0&&caption.textContent){caption.textContent='';caption.className=''}
    while(game.events.length){let [txt,t]=game.events.shift();caption.className='';caption.textContent=txt;message=t}
    updateHUD()
    if(game.done&&!renderer.pending)endRequested=true
   }
-  if(mode==='finish'&&pair){
+  if(mode==='finish'&&pair&&lost){
+   showTime+=Math.min(.12,dt)
+   while(played<score.length&&showTime>=score[played][0]){const [,k,gain]=score[played++];sound.play({k,gain});if(k==='cheer')people.react(k,.9)}
+   if(showTime>over&&sheet.classList.contains?.('sorrow'))sheet.classList.remove('sorrow')
+  }else if(mode==='finish'&&pair){
    showTime+=Math.min(.12,dt)
    // The public answers the change itself, once it can be seen.
    if(!applauded&&showTime>6.75){applauded=true;sound.play({k:'cheer',gain:.8});people.react('cheer',1)}
@@ -278,24 +302,43 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    const top=sidePanel?-.091:cam.aspect>.66?.135:.10
    if(!cam.view?.enabled)cam.setViewOffset(w,1000,sidePanel?w*.225:0,top*1000,w,1000)
   }else if(!finish&&cam.view?.enabled)cam.clearViewOffset()
-  showAhead(r.d,!ready&&!finish,ready||finish,game.course,game.front)
-  people.show(finish?LENGTH:r.d,!ready,finish)
-  people.live(Math.min(dt,.1),finish?.5:.12+.75*Math.max(0,noiseAt(r.d)-.45),finish||r.d>LENGTH-70)
+  const sad=finish&&lost,onward=!ready&&(!finish||sad&&showTime<cut),step=Math.min(dt,.1),stage=finish?LENGTH-(sad?showTime<cut?9:15:0):r.d
+  showAhead(sad?stage:r.d,!ready&&!finish,!onward,game.course,game.front)
+  people.show(finish?LENGTH:r.d,!ready,!onward)
+  // The public loses interest in those who stay behind.
+  people.live(step,sad?showTime<cut?.4:0:finish?.5:.12+.75*Math.max(0,noiseAt(r.d)-.45),finish?!sad||showTime<cut:r.d>LENGTH-70)
+  day.show(ready?0:stage,ready||finish?0:r.x*.85,!ready,sad&&showTime<cut?.5:portrait?.36:.27,sad&&pair?nightAt(showTime):0)
+  if(!onward)for(const m of day.far)m.visible=false
+  alive.show(stage,finish?LENGTH:game.front,finish?[]:game.course,step,!ready,onward)
+  if(mode==='run')bits.ambient(r.d,step)
   ring.position.set(r.x,.029,-r.d)
   if(ready){
    let dist=Math.max(sidePanel?6.2:8.6,(sidePanel?7.55:3.93)/cam.aspect/Math.tan(cam.fov*Math.PI/360))
    cam.position.set(-.5+Math.sin(clock*.31)*.42,1.78,-dist)
    cam.lookAt(0,.98,0)
   }else if(finish){
+   if(sad){
+    // The card grows once, at the end. Glide instead of jumping.
+    settled+=(space-settled)*Math.min(1,step*2.2)
+    lamentCamera(cam,pair?showTime:0,LENGTH,settled,sidePanel)
+    if(pair){
+     pair.setCoat((selected+(showTime<cut?winner.i:0))%6);lament(pair,subjects[winner.i],subjects[0],showTime,LENGTH);illuminate()
+     setText(title,lamentCaption(showTime,rank,finishLabel))
+    }
+   }else{
    cam.fov=35
    ceremonyCamera(cam,showTime,-LENGTH,space,sidePanel)
    pair?.frame(showTime,-LENGTH)
    illuminate()
    if(pair)setText(title,preview?captionAt(showTime):showTime<4.3?finishLabel+'をケンタウロスがお迎え':showTime<6.73?'ふたりを包む、金色の光':'ふたりは馬と人間に戻りました')
+   }
   }else{
    let back=portrait?7.22:5.7
    cam.position.set(r.x*.80,portrait?3.38:3.18,-r.d+back)
    cam.lookAt(r.x*.85,portrait?1.18:.74,-r.d-5.2)
+   // A blow is felt for a moment, on top of the usual camera.
+   if(jolt>.02&&!calm){cam.position.y+=.075*jolt*Math.sin(clock*47);cam.position.x+=.05*jolt*Math.sin(clock*39+1);cam.updateMatrixWorld()}
+   jolt=Math.max(0,jolt-step*3.4)
    if(game.time<=3.5||diagnostic){
    point.set(r.x,2.10+(r.jump>0?Math.max(0,.55*Math.sin((r.jump-.19)*4.5)):0),-r.d)
    cam.updateMatrixWorld();point.project(cam)
@@ -304,6 +347,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    const hide=cd||(!diagnostic&&game.time>3.5)
    if(playerTag.hidden!==hide)playerTag.hidden=hide
   }
+  bits.live(mode==='paused'?0:step,onward&&!finish?r.d-(portrait?7.22:5.7):-1e4)
   cam.updateMatrixWorld()
   clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
   frustum.setFromProjectionMatrix(clip)
@@ -312,6 +356,12 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    const a=subjects[j],s=game.list[j],group=a.group
    bounds.center.set(s.x,1.12,-s.d)
    bounds.radius=s.attack||s.jump>=0?1.94:1.51
+   if(sad){
+    // lament() has already posed the two bodies it needs.
+    const seen=pair?(j===winner.i||j===0)&&group.visible:j===0
+    group.visible=group.matrixWorldAutoUpdate=seen;if(!pair&&j===0){group.position.set(-1.12,.022,-(LENGTH-7.4));group.rotation.y=Math.PI-.16;a.motion('tired',(clock/3.1)%1)}
+    continue
+   }
    const visible=finish?j===winner.i&&showTime<change:frustum.intersectsSphere(bounds)
    if(group.visible!==visible){group.visible=visible;group.matrixWorldAutoUpdate=visible}
    if(!visible)continue
@@ -360,7 +410,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(!renderer.pending)draw(dt)
  }
  return {frame,resize,open,pause,
-  needsFrame:()=>mode==='run'||mode==='count'||mode==='ready'||(mode==='finish'&&pair&&showTime<11),
+  needsFrame:()=>mode==='run'||mode==='count'||mode==='ready'||(mode==='finish'&&(pair?showTime<(lost?over+2:11):lost)),
   refresh(){if(mode==='run')meter.refresh()},
   dispose(){mode='closed';sound.hush();request++;cardSize?.disconnect();clearGlow();pair?.hide();renderer.stopPool?.();scene.clear()},
   checkpoint(){if(mode==='run')note('run|'+Math.floor(game.me.d)+'|'+(renderer.soft?'cpu':'gl'))},contextLost(){meter.loss++;pause();note('lost')}}
