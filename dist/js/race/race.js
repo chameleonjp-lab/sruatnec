@@ -1,6 +1,7 @@
 import {takeoffTime} from './pace.js'
 import * as T from '../../vendor/three/three.module.min.js'
-import {restore,champion,ceremonyCamera,change,magic,captionAt,joy} from '../actors/celebrate.js'
+import {restore,champion,ceremonyCamera,buildCourt,duration,glowIn,glowOut,magic,captionAt,joy} from '../actors/celebrate.js'
+import {backstage} from './backstage.js'
 import {pilot,trial,Meter} from './diagnostic.js'
 import {CUE,offset,jumpTiles} from '../world/circuit.js'
 import {warmups} from '../actors/motion.js'
@@ -17,11 +18,50 @@ import {sparks} from '../world/sparks.js'
 import {patch} from '../world/carrots.js'
 import {frieze} from '../story/frieze.js'
 import {lament,lamentCamera,lamentCaption,gloom,score,nightAt,cut,over} from '../actors/lament.js'
-export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{},sound=silent,story=()=>{},mini=()=>{}){
+function field(renderer){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.13,135)
  const showAhead=arena(scene,renderer.soft)
- const people=stands(scene,renderer.soft),witness=watch()
+ const people=stands(scene,renderer.soft)
  const day=mood(scene,showAhead.lights,renderer.soft,$('#sky')),alive=life(scene,renderer.soft,showAhead.material),bits=sparks(scene,renderer.soft),crop=patch(scene,renderer.soft)
+ return {scene,cam,showAhead,people,day,alive,bits,crop}
+}
+// Start on the track while the runners are still downloading. The menu
+// faces backwards: hills, clouds and carrots are first drawn at the count.
+// Linking alone leaves some drivers doing their costly work at first draw.
+// Exercise those programs on the actual canvas, one batch per paint, under
+// the loading screen. No race, timers, opponents or sound are running yet.
+export async function prepareField(renderer,step,stopped){
+ const world=field(renderer),{scene,cam,day,crop}=world
+ const groups=[day.far,[day.deck],crop.meshes]
+ const view=renderer.getViewport(new T.Vector4())
+ const objects=groups.flat().map(m=>[m,m.visible,m.count,m.boundingSphere])
+ try{
+  for(const [m] of objects)m.visible=false
+  if(stopped())return world
+  if(renderer.compileAsync)await renderer.compileAsync(scene,cam)
+  else renderer.compile(scene,cam)
+  cam.position.z=8
+  for(const group of groups){
+   await step()
+   if(stopped())return world
+   for(const m of group){m.visible=true;if(m.isInstancedMesh)m.count=1}
+   renderer.setViewport(0,0,1,1)
+   renderer.render(scene,cam)
+   for(const m of group)m.visible=false
+  }
+  world.prepared=true
+ }finally{
+  for(const [m,visible,count,bounds] of objects){
+   m.visible=visible
+   if(m.isInstancedMesh){m.count=count;m.boundingSphere=bounds}
+  }
+  cam.position.z=0
+  if(!stopped())renderer.setViewport(view)
+ }
+ return world
+}
+export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()=>{},sound=silent,story=()=>{},mini=()=>{},world=field(renderer)){
+ const {scene,cam,showAhead,people,day,alive,bits,crop}=world,witness=watch()
  const calm=typeof window.matchMedia==='function'&&!!window.matchMedia('(prefers-reduced-motion: reduce)').matches
  let rush=0,trail=0,lost=false,rank=1,played=0,script=joy,jolt=0,settled=.64
  const subjects=Array.from({length:6},(_,i)=>actor(i,true))
@@ -37,8 +77,8 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  const effects=Array.from({length:6},()=>{const el=document.createElement('div');el.className='burst';el.hidden=true;el.innerHTML=icon('burst');hud.append(el);return el})
  const setText=(el,text)=>{if(el.textContent!==text)el.textContent=text}
  const meter=new Meter(renderer),veil=$('#reveal'),phases=new Float64Array(6)
- let diagnostic=false,pair,arrival,request=0,winner,results='',savedMetrics='',showTime=0
- let endRequested=false,preview=false
+ let diagnostic=false,pair,court,arrival,set,request=0,winner,results='',savedMetrics='',showTime=0
+ let endRequested=false,preview=false,endingAudio=false
  let effectsCtx,space=.65,title,finishLabel
  function updateSpace(){
   const height=sheet.clientHeight,top=sheet.firstElementChild?.offsetTop
@@ -50,7 +90,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(veil.width>1)veil.width=veil.height=1
  }
  function illuminate(){
-  if(lost?!pair:showTime<5.08||showTime>8.42){if(!veil.hidden)clearGlow();return}
+  if(lost?!pair:!court||showTime<glowIn||showTime>glowOut){if(!veil.hidden)clearGlow();return}
   veil.hidden=false
   const width=veil.clientWidth||402,height=veil.clientHeight||874
   const ratio=Math.min(globalThis.devicePixelRatio||1.5,2,Math.sqrt((lost?620000:1280000)/(width*height)))
@@ -59,7 +99,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   effectsCtx??=veil.getContext('2d')
   effectsCtx.clearRect(0,0,w,h)
   if(lost)gloom(effectsCtx,w,h,showTime,cam,LENGTH,[pair.centaur.b.Head,subjects[0].b.Head],renderer.soft?.18:0)
-  else magic(effectsCtx,w,h,showTime,cam,-LENGTH)
+  else magic(effectsCtx,w,h,showTime,cam,court.staff.tip)
  }
  function stageResult(){
   title=$('#sceneLine')
@@ -112,6 +152,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    return
   }
   renderer.warm?.(subjects[0].mesh);sound.music('song',.6)
+  wings.relax();prime()
   const figures=coats.map(([name],i)=>'<button type="button" data-coat="'+i+'" aria-label="'+name+'" aria-pressed="'+(i===selected)+'"></button>').join('')
   sheet.hidden=false;sheet.className='start'
   sheet.innerHTML='<header class="mast"><div class="crest"><img src="./assets/images/mark.svg" alt=""><span>RUATNEC</span></div><h1>スロウタンケ</h1><p>優勝して、馬と人間に戻ろう。</p></header>'+
@@ -151,15 +192,79 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   $('#hud').classList.toggle('test',diagnostic)
   playerTag.textContent=diagnostic?'自動走行':'YOU'
   playerTag.hidden=true
-  rehearse()
+  wings.relax();prime();rehearse()
  }
- // The scene after the race is fetched from the first count, bodies one by one,
- // so nobody waits for it. Without a GPU the memory goes to the race first.
- function rehearse(){
-  sound.prepare()
-  if(renderer.soft||pair||arrival)return
-  arrival=restore(scene,renderer,cam,()=>mode==='count'||mode==='run')
-  arrival.catch(()=>{arrival=null})
+ // Start fetching the endings at the count. Build them in the background,
+ // one short job at a time and only while nothing is happening to the player,
+ // so that nobody waits after the finish. Without a GPU the memory goes to the
+ // race first, and all of it happens afterwards.
+ const wings=backstage(()=>{
+  if(mode==='count'||mode==='ready')return !world.prepared
+  const r=game.me,next=game.course[r.obs]
+  return mode==='run'&&r.jump<0&&!r.attack&&!r.shove&&!r.hit&&!r.fail&&!(next&&next.d-r.d<5)
+ },160)
+ const invite=()=>{
+  if(arrival)return arrival
+  const task=arrival=restore(scene,renderer,true,wings.soon).then(p=>pair=p)
+  task.catch(()=>{if(arrival===task)arrival=null})
+  return task
+ }
+ const raise=()=>{
+  if(set)return set
+  const task=set=buildCourt(renderer,invite(),wings.soon).then(c=>{
+   if(mode==='closed'){c.dispose();throw Error('Closed')}
+   return court=c
+  })
+  task.catch(()=>{if(set===task)set=null})
+  return task
+ }
+ // Shaders of all that the course will ever show, one at a time from the start
+ // screen on. Otherwise the first sight of each thing would stop the race.
+ const primed=new Set()
+ function prime(){
+  if(world.prepared||!renderer.compileAsync)return
+  scene.traverse(o=>{
+   if(!o.material||Array.isArray(o.material))return
+   const key=o.material.uuid+(o.isSkinnedMesh?'s':o.isInstancedMesh?'i':'')
+   if(primed.has(key))return
+   primed.add(key);wings.soon(()=>renderer.compileAsync(o,cam,scene)).catch(()=>primed.delete(key))
+  })
+ }
+ // One triangle is enough to send a whole shape to the GPU.
+ const slim=root=>{
+  const held=new Map()
+  root.traverse(o=>{const g=o.geometry;if(g&&!held.has(g)){held.set(g,{...g.drawRange});g.setDrawRange(g.drawRange.start,3)}})
+  return ()=>held.forEach((q,g)=>g.setDrawRange(q.start,q.count))
+ }
+ let dressed=false
+ async function rehearse(){
+  if(renderer.soft||dressed)return
+  dressed=true
+  try{
+   await raise()
+   if(!renderer.compileAsync)return
+   const lens=new T.PerspectiveCamera()
+   ceremonyCamera(lens,0)
+   for(const a of pair.bodies){
+    await wings.soon(()=>renderer.compileAsync(a.group,cam,scene))
+    await wings.draw(()=>{
+     scene.add(a.group);a.group.position.copy(cam.position).y+=60;a.group.visible=true
+     const full=slim(a.group)
+     return ()=>{full();a.group.visible=false;scene.remove(a.group)}
+    })
+   }
+   for(const prop of court.props){
+    await wings.soon(()=>renderer.compileAsync(prop,lens,court.scene))
+    // One pixel in a corner, painted over by the frame that follows.
+    await wings.draw(()=>{
+     const view=renderer.getViewport(new T.Vector4())
+     const full=slim(prop)
+     court.only(prop);renderer.setScissorTest(true);renderer.setScissor(0,0,1,1);renderer.setViewport(0,0,1,1)
+     try{renderer.render(court.scene,lens)}
+     finally{renderer.setScissorTest(false);renderer.setViewport(view);court.all();full()}
+    })
+   }
+  }catch{dressed=false}
  }
  function pause(){
   if(mode!=='run'&&mode!=='count')return
@@ -170,18 +275,19 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  function prepareVictory(){
   const key=++request
   $('#againFilm').disabled=true
-  const ready=p=>{
-   if(mode==='closed')return
-   pair=p
+  wings.hurry()
+  const ready=()=>{
    if(key!==request||mode!=='finish')return
-   pair.setCoat((selected+winner.i)%6);showTime=0;played=0;script=lost?score(rank):joy;settled=space
+   const cast=lost?pair:court
+   cast.setCoat((selected+winner.i)%6);showTime=0;played=0;script=lost?score(rank):joy;settled=space
    $('#againFilm').textContent=preview||lost?'もう一度見る':'再会を再生'
    $('#againFilm').disabled=false;$('#againFilm').onclick=()=>{showTime=0;played=0;pair.hide();clearGlow();sound.hush();sound.music(null,0,.3);if(lost){sheet.classList.add('sorrow')}}
   }
-  if(pair){ready(pair);return}
-  arrival??=restore(scene,renderer)
-  arrival.then(ready).catch(()=>{
-   arrival=null
+  if(lost?pair:court){ready();return}
+  // A request abandoned via Back or Restart may finish, but never start a film.
+  if(!lost)setText(title,'表彰式の準備中…')
+  const task=lost?invite():raise()
+  task.then(ready).catch(()=>{
    if(key!==request||mode!=='finish')return
    setText(title,'モデルを読み込めませんでした');$('#againFilm').textContent='再読み込み';$('#againFilm').disabled=false;$('#againFilm').onclick=prepareVictory
   })
@@ -273,6 +379,9 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(mode==='run'){
    for(let k in hold)if((hold[k]-=dt)<=0){act(k);hold[k]=.285}
    game.advance(dt);message-=dt
+   // Keep the 15 ending sounds out of the start tap. Even the first section
+   // leaves over a minute to fetch and decode them before the finish.
+   if(!endingAudio&&game.time>=6){endingAudio=true;sound.prepare()}
    for(const c of witness.read(game,dt)){sound.play(c);people.react(c.k,c.gain);stir(c)}
    sound.crowd(noiseAt(game.me.d));if(game.me.d>LENGTH-90)sound.pace(1.07)
    if(message<=0&&caption.textContent){caption.textContent='';caption.className=''}
@@ -280,7 +389,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    updateHUD()
    if(game.done&&!renderer.pending)endRequested=true
   }
-  if(mode==='finish'&&pair){
+  if(mode==='finish'&&pair&&(lost||court)){
    showTime+=Math.min(.12,dt)
    while(played<script.length&&showTime>=script[played][0]){
     const [,k,gain]=script[played++]
@@ -310,6 +419,15 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
    const top=sidePanel?-.091:cam.aspect>.66?.135:.10
    if(!cam.view?.enabled)cam.setViewOffset(w,1000,sidePanel?w*.225:0,top*1000,w,1000)
   }else if(!finish&&cam.view?.enabled)cam.clearViewOffset()
+  if(finish&&!lost&&court){
+   ceremonyCamera(cam,showTime,space,sidePanel)
+   court.frame(showTime)
+   illuminate()
+   setText(title,captionAt(showTime))
+   for(const el of effects)el.hidden=true
+   renderer.render(court.scene,cam)
+   return
+  }
   const sad=finish&&lost,onward=!ready&&(!finish||sad&&showTime<cut),step=Math.min(dt,.1),stage=finish?LENGTH-(sad?showTime<cut?9:15:0):r.d
   showAhead(sad?stage:r.d,!ready&&!finish,!onward,game.course,game.front)
   people.show(finish?LENGTH:r.d,!ready,!onward)
@@ -342,11 +460,10 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
      setText(title,lamentCaption(showTime,rank,finishLabel))
     }
    }else{
-   cam.fov=35
-   ceremonyCamera(cam,showTime,-LENGTH,space,sidePanel)
-   pair?.frame(showTime,-LENGTH)
-   illuminate()
-   if(pair)setText(title,captionAt(showTime))
+    // A still of the winning runner while the court is loading.
+    ceremonyCamera(cam,0,space,sidePanel)
+    cam.position.z-=LENGTH
+    cam.updateMatrixWorld()
    }
   }else{
    let back=portrait?7.22:5.7
@@ -379,7 +496,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
     group.visible=group.matrixWorldAutoUpdate=seen;if(!pair&&j===0){group.position.set(-1.12,.022,-(LENGTH-7.4));group.rotation.y=Math.PI-.16;a.motion('tired',(clock/3.1)%1)}
     continue
    }
-   const visible=finish?j===winner.i&&showTime<change:frustum.intersectsSphere(bounds)
+   const visible=finish?j===winner.i:frustum.intersectsSphere(bounds)
    if(group.visible!==visible){group.visible=visible;group.matrixWorldAutoUpdate=visible}
    if(!visible)continue
    if(finish){champion(a,showTime,-LENGTH);continue}
@@ -420,7 +537,9 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   }
   // Your own runner, the line-up and the ceremony always keep the full shape.
   if(!ready&&!finish)lens=cam.projectionMatrix.elements[5]*(renderer.domElement?.height||0)/2
-  pack(ready||finish?null:grade);renderer.render(scene,cam);if(!renderer.soft)completed()
+  pack(ready||finish?null:grade,ready||finish?null:frustum)
+  const strike=wings.turn()
+  renderer.render(scene,cam);strike?.();if(!renderer.soft)completed()
  }
  function frame(dt){
   if(mode==='paused'||mode==='away'||mode==='closed')return
@@ -430,8 +549,8 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  }
  return {frame,resize,open,pause,
   get racing(){return mode==='run'||mode==='count'},
-  needsFrame:()=>mode==='run'||mode==='count'||mode==='ready'||(mode==='finish'&&(pair?showTime<(lost?over+2:11):lost)),
+  needsFrame:()=>mode==='run'||mode==='count'||mode==='ready'||(mode==='finish'&&(pair?showTime<(lost?over+2:duration):lost)),
   refresh(){if(mode==='run')meter.refresh()},
-  dispose(){mode='closed';sound.hush();request++;cardSize?.disconnect();clearGlow();pair?.hide();renderer.stopPool?.();scene.clear()},
-  checkpoint(){if(mode==='run')note('run|'+Math.floor(game.me.d)+'|'+(renderer.soft?'cpu':'gl'))},contextLost(){meter.loss++;pause();note('lost')}}
+  dispose(){mode='closed';sound.hush();request++;cardSize?.disconnect();clearGlow();pair?.hide();court?.dispose();renderer.stopPool?.();scene.clear()},
+  checkpoint(){if(mode==='run')note('run|'+Math.floor(game.me.d)+'|'+(renderer.soft?'cpu':'gl'))},contextLost(){world.prepared=false;primed.clear();dressed=false;meter.loss++;pause();note('lost')}}
 }

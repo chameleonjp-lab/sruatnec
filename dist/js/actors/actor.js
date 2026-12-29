@@ -2,7 +2,7 @@ import * as T from '../../vendor/three/three.module.min.js'
 import {GLTFLoader} from '../../vendor/three/GLTFLoader.js'
 import {coats} from '../ui.js'
 import {solveLeg} from './motion.js'
-const bodies=new Map(),loads=new Map()
+const bodies=new Map(),loads=new Map(),prefetched=new Map()
 const active=new AbortController()
 let raceIndex,farIndex=[]
 // Coarser triangle lists over the same vertices, made by tools/far.py:
@@ -16,7 +16,9 @@ export function coarseness(depth,scale,before=0){
  for(let i=0;i<far.length;i++)if(depth>0&&far[i][1]*scale/depth<(before>i?.53:.5))level=i+1
  return level
 }
-const binary=(url,length)=>fetch(url.href,{signal:active.signal}).then(res=>res.ok?res.arrayBuffer():null)
+// Keep the mesh and both index buffers on the same release as the rig.
+const revision=new URL(import.meta.url).search
+const binary=(url,length)=>fetch(url.href+revision,{signal:active.signal}).then(res=>res.ok?res.arrayBuffer():null)
  .then(buffer=>buffer&&buffer.byteLength===length&&!active.signal.aborted?buffer:null).catch(()=>null)
 export function loadDrawOrder(){
  // Optional precomputed permutation, validated against all 73,484 faces in
@@ -37,12 +39,24 @@ export function releaseActors(){
   original.geometry.dispose()
   original.material.map.dispose()
  }
- loads.clear();bodies.clear();raceIndex=null;farIndex=[]
+ loads.clear();bodies.clear();prefetched.clear();raceIndex=null;farIndex=[]
+}
+async function download(type,priority='auto'){
+ const res=await fetch(new URL('../../assets/models/'+type+'.glb',import.meta.url).href+revision,{signal:active.signal,priority})
+ if(!res.ok)throw Error(type+' model')
+ return res.arrayBuffer()
+}
+// The bytes only, behind everything else on the network. loadActor() takes them
+// from here. A failure is forgotten, so that the next call asks again.
+export async function fetchActor(name){
+ if(active.signal.aborted||loads.has(name))return
+ if(!prefetched.has(name))prefetched.set(name,download(name,'low'))
+ try{await prefetched.get(name)}catch(e){prefetched.delete(name);throw e}
 }
 async function decode(type){
- const res=await fetch(new URL('../../assets/models/'+type+'.glb',import.meta.url).href,{signal:active.signal})
- if(!res.ok)throw Error(type+' model')
- const bytes=await res.arrayBuffer()
+ const task=prefetched.get(type)
+ prefetched.delete(type)
+ const bytes=await (task||download(type))
  if(active.signal.aborted)throw Error('Closed')
  return new GLTFLoader().parseAsync(bytes,'')
 }
@@ -59,27 +73,80 @@ export function loadActor(type='Ruatnec',renderer){
  }).catch(e=>{loads.delete(type);throw e}))
  return loads.get(type)
 }
+// Keep the original full-size image and the driver's own mip chain. Large
+// image uploads are synchronous on some WebKit devices. Reserve storage once,
+// then copy rows on separate turns before an actor can enter either scene.
+// Three owns the original source, so a restored context can still reload it.
+export async function stageMap(renderer,map,soon,rows=256){
+ if(!renderer?.initTexture)return
+ const image=map.image,src=map.source,w=image?.width,h=image?.height
+ const full=()=>renderer.initTexture(map)
+ if(!renderer.copyTextureToTexture||!src?.dataReady||!image||!w||h<=rows||map.flipY||
+    map.isDataTexture||map.mipmaps.length||typeof createImageBitmap!=='function'||
+    w>renderer.capabilities.maxTextureSize||h>renderer.capabilities.maxTextureSize)
+  return soon(full)
+ const owner=renderer.properties
+ const valid=()=>!active.signal.aborted&&owner===renderer.properties&&!renderer.getContext().isContextLost()
+ const mip=map.generateMipmaps
+ const source=new T.Texture(),at=new T.Vector2()
+ try{
+  await soon(()=>{
+   if(!valid())return
+   src.dataReady=false
+   try{full()}finally{src.dataReady=true}
+  })
+  for(let y=0;y<h;y+=rows){
+   if(!valid())throw Error('Interrupted upload')
+   const n=Math.min(rows,h-y)
+   const part=await createImageBitmap(image,0,y,w,n,{premultiplyAlpha:'none',colorSpaceConversion:'none'})
+   try{
+    if(part.width!==w||part.height!==n)throw Error('Unexpected crop')
+    source.image=part
+    await soon(()=>{
+     if(!valid())throw Error('Interrupted copy')
+     map.generateMipmaps=mip&&y+n===h
+     try{renderer.copyTextureToTexture(source,map,null,at.set(0,y))}
+     finally{map.generateMipmaps=mip}
+    })
+   }finally{source.image=null;part.close?.()}
+  }
+ }catch{
+  // A browser without cropping support, or a new WebGL context, uses
+  // the ordinary path. Never expose a partially populated texture.
+  map.needsUpdate=true
+  if(valid())await soon(full)
+ }finally{source.dispose()}
+}
+export function prepareRunner(renderer){
+ const map=bodies.get('Ruatnec')?.original.material.map
+ if(map)renderer.initTexture(map)
+}
 function surface(skeleton,texture){
  let mat=new T.MeshStandardMaterial({map:texture,roughness:.79,metalness:0,side:T.DoubleSide})
  let tint={shift:{value:new T.Vector3()},hue:{value:0},sash:{value:new T.Vector3()},kind:{value:0}}
- mat.customProgramCacheKey=()=>'ruatnec-skin-'+skeleton.bones.length
+ // The bone texture shader is identical for all large rigs.
+ mat.customProgramCacheKey=()=>'ruatnec-skin-'+(skeleton.bones.length<=32?skeleton.bones.length:'texture')
  mat.userData.tone=tint
  mat.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,tint)
   // 25 matrices fit in the WebGL 2 vertex uniform budget. Use the same
   // blended transform for position and normal, including up to 4 influences.
   const count=skeleton.bones.length
-  shader.uniforms.posePalette={value:skeleton.boneMatrices.subarray(0,count*16)}
-  mat.userData.palette=shader.uniforms.posePalette
-  shader.vertexShader=shader.vertexShader
-   .replace('#include <skinning_pars_vertex>', 'uniform mat4 bindMatrix; uniform mat4 bindMatrixInverse; uniform highp mat4 posePalette['+count+'];')
-   .replace('#include <skinbase_vertex>',`mat4 basis=posePalette[int(skinIndex.x)]*skinWeight.x;
-    if(skinWeight.y>0.0) basis+=posePalette[int(skinIndex.y)]*skinWeight.y;
-    if(skinWeight.z>0.0) basis+=posePalette[int(skinIndex.z)]*skinWeight.z;
-    if(skinWeight.w>0.0) basis+=posePalette[int(skinIndex.w)]*skinWeight.w;
-    mat4 rigSpace=bindMatrixInverse*basis*bindMatrix;`)
-   .replace('#include <skinnormal_vertex>', 'objectNormal=mat3(rigSpace)*objectNormal;')
-   .replace('#include <skinning_vertex>', 'transformed=(rigSpace*vec4(transformed,1.)).xyz;')
+  // The large hand rigs use Three's bone texture instead of consuming
+  // four vertex uniform vectors per joint on mobile GPUs.
+  if(count<=32){
+   shader.uniforms.posePalette={value:skeleton.boneMatrices.subarray(0,count*16)}
+   mat.userData.palette=shader.uniforms.posePalette
+   shader.vertexShader=shader.vertexShader
+    .replace('#include <skinning_pars_vertex>', 'uniform mat4 bindMatrix; uniform mat4 bindMatrixInverse; uniform highp mat4 posePalette['+count+'];')
+    .replace('#include <skinbase_vertex>',`mat4 basis=posePalette[int(skinIndex.x)]*skinWeight.x;
+     if(skinWeight.y>0.0) basis+=posePalette[int(skinIndex.y)]*skinWeight.y;
+     if(skinWeight.z>0.0) basis+=posePalette[int(skinIndex.z)]*skinWeight.z;
+     if(skinWeight.w>0.0) basis+=posePalette[int(skinIndex.w)]*skinWeight.w;
+     mat4 rigSpace=bindMatrixInverse*basis*bindMatrix;`)
+    .replace('#include <skinnormal_vertex>', 'objectNormal=mat3(rigSpace)*objectNormal;')
+    .replace('#include <skinning_vertex>', 'transformed=(rigSpace*vec4(transformed,1.)).xyz;')
+  }
   shader.vertexShader='attribute float _region; varying float part;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npart=_region;')
   shader.fragmentShader='varying float part;uniform vec3 shift;uniform float hue;uniform vec3 sash;uniform float kind;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     vec3 dye=diffuseColor.rgb;
@@ -295,6 +362,31 @@ export function platform(){
  return group
 }
 
+// Each vertex is a convex combination of transforms of the same point.
+// Include it in every influencing joint's box. The enclosing AABB contains
+// the entire pose, plus extra room for floating point rounding at 800 m.
+function skinTester(geometry,n){
+ const {position,skinWeight:w,skinIndex:j}=geometry.attributes
+ const boxes=Array.from({length:n},()=>new T.Box3()),p=new T.Vector3()
+ for(let i=0;i<position.count;i++){
+  p.fromBufferAttribute(position,i)
+  let sum=0
+  for(let k=0;k<4;k++){
+   const f=w.getComponent(i,k),joint=j.getComponent(i,k)
+   if(f<0||!boxes[joint])return null
+   if(f>0)boxes[joint].expandByPoint(p)
+   sum+=f
+  }
+  if(!(Math.abs(sum-1)<1e-6))return null
+ }
+ const bounds=new T.Box3(),box=new T.Box3(),mat=new T.Matrix4()
+ return (view,src)=>{
+  bounds.makeEmpty()
+  for(let i=0;i<n;i++)if(!boxes[i].isEmpty())
+   bounds.union(box.copy(boxes[i]).applyMatrix4(mat.fromArray(src,16*i)))
+  return view.intersectsBox(bounds.expandByScalar(.03))
+ }
+}
 // Submit all visible skins of one level of detail in one draw when the vertex
 // stage can hold their 150 joint matrices. Each instance retains its own pose
 // and dye. sync(grade) draws subject j with triangle list grade(j); 0, or no
@@ -314,6 +406,19 @@ export function packRacers(scene,subjects,maxUniforms){
   return g
  }
  const shapes=[raceIndex&&raceIndex.count===full.index.count?listed(raceIndex):full,...farIndex.map(listed)]
+ // Specialize only for data actually present in this model. A new skin can
+ // still use a fourth influence or smoothly varying region codes.
+ const weights=full.attributes.skinWeight,regions=full.attributes._region
+ let fourth=false
+ for(let i=0;i<weights.count;i++)if(weights.getW(i)!==0){fourth=true;break}
+ const flatParts=shapes.every(g=>{
+  const ix=g.index.array
+  for(let i=0;i<ix.length;i+=3){
+   const a=regions.getX(ix[i])
+   if(a!==regions.getX(ix[i+1])||a!==regions.getX(ix[i+2]))return false
+  }
+  return true
+ })
  // Skeleton transforms are affine. Send three exact rows and omit the
  // invariant [0,0,0,1]. No half-float quantisation or influence limit.
  // The matrices contain world position already, including the runner's turn.
@@ -321,13 +426,18 @@ export function packRacers(scene,subjects,maxUniforms){
   const size=Math.min(capacity,total-start)
   const palette=new Float32Array(size*n*12),dye=new Float32Array(size*4),belt=new Float32Array(size*3)
   const mat=surface(sample.skeleton,sample.material.map),base=mat.onBeforeCompile
-  mat.customProgramCacheKey=()=>'ruatnec-packed-'+n+'-'+size
+  mat.customProgramCacheKey=()=>'ruatnec-packed-'+n+'-'+size+'-'+fourth+'-'+flatParts
   mat.onBeforeCompile=shader=>{
    base(shader)
    shader.uniforms.posePalette.value=palette
    shader.uniforms.coats={value:dye};shader.uniforms.belts={value:belt}
-   const vars='varying vec3 shift; varying float hue; varying vec3 sash;'
-   const load=['x','y','z','w'].map((c,k)=>{
+   // Colour is constant for a whole instance. Region is constant per
+   // triangle only when all the draw lists above agree.
+   const vars='flat varying vec3 shift; flat varying float hue; flat varying vec3 sash;'
+   if(flatParts)for(const stage of ['vertexShader','fragmentShader']){
+    shader[stage]=shader[stage].replace('varying float part;', 'flat varying float part;')
+   }
+   const load=(fourth?['x','y','z','w']:['x','y','z']).map((c,k)=>{
     const weight='skinWeight.'+c
     const address='int(skinIndex.'+c+')*3+baseRow'
     const add=k?'+=':'='
@@ -363,14 +473,18 @@ export function packRacers(scene,subjects,maxUniforms){
  }
  const tmp=new T.Vector3()
  const sources=subjects.map(a=>a.mesh.skeleton.boneMatrices.subarray(0,n*16))
- const used=levels.map(()=>0)
- return function sync(grade){
+ const used=levels.map(()=>0),seen=skinTester(full,n)
+ return function sync(grade,view){
   let count=0;used.fill(0)
   for(let j=0;j<total;j++){
    let a=subjects[j]
    if(!a.group.visible)continue
    a.group.updateMatrixWorld(true);a.mesh.skeleton.update()
-   const level=grade?Math.min(levels.length-1,grade(j)):0,slot=used[level]++
+   const level=grade?Math.min(levels.length-1,grade(j)):0
+   stamp(a.soft,count*3,1.14,.74);stamp(a.feet[0][0],count*3+1,.265,.41);stamp(a.feet[1][0],count*3+2,.265,.41)
+   count++
+   if(j>0&&view&&seen&&!seen(view,sources[j]))continue
+   const slot=used[level]++
    const {palette,dye,belt}=levels[level][Math.floor(slot/capacity)],local=slot%capacity,src=sources[j]
    for(let k=0,r=local*n*12;k<n*16;k+=16){
     for(let c=0;c<3;c++){
@@ -379,8 +493,6 @@ export function packRacers(scene,subjects,maxUniforms){
    }
    let t=a.mesh.material.userData.tone
    t.shift.value.toArray(dye,local*4);dye[local*4+3]=t.hue.value;t.sash.value.toArray(belt,local*3)
-   stamp(a.soft,count*3,1.14,.74);stamp(a.feet[0][0],count*3+1,.265,.41);stamp(a.feet[1][0],count*3+2,.265,.41)
-   count++
   }
   for(let l=0;l<levels.length;l++)for(let i=0;i<levels[l].length;i++){
    const b=levels[l][i].batch;b.count=Math.max(0,Math.min(capacity,used[l]-i*capacity))

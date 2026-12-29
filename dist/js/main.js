@@ -1,8 +1,8 @@
 import * as T from '../vendor/three/three.module.min.js'
-import {loadActor,loadDrawOrder,releaseActors} from './actors/actor.js'
+import {loadActor,loadDrawOrder,releaseActors,prepareRunner} from './actors/actor.js'
 import {makeClock} from './render/clock.js'
 import {makeEase} from './render/ease.js'
-import {createRace} from './race/race.js'
+import {createRace,prepareField} from './race/race.js'
 import {choice} from './navigation.js'
 import {$,applyIcons,icon} from './ui.js'
 import {createSound} from './audio/sound.js'
@@ -10,7 +10,8 @@ import {createTale} from './story/tale.js'
 import {createMini} from './mini/play.js'
 import {guardBack,guardTouch} from './touch.js'
 applyIcons()
-const ease=makeEase()
+// Keep the full starting resolution throughout the race and both endings.
+const ease=makeEase({steps:[1]})
 const sound=createSound({changed:()=>paintSound()}),toggle=$('#sound')
 function paintSound(){
  toggle.innerHTML=icon(sound.muted?'mute':'sound')
@@ -69,6 +70,9 @@ function aspect(){
 }
 function update(dt,now){
  if(document.hidden||disposed||lost||covered())return
+ // The browser tells of a lost context a little later than it happens. Drawing
+ // in between would only throw. The event below stops or restores the game.
+ if(renderer.getContext?.().isContextLost())return
  race.frame(dt)
  if(!renderer.soft&&ease.tick(now,race.racing))aspect()
  if(now-heartbeat>2000){heartbeat=now;race.checkpoint()}
@@ -119,12 +123,21 @@ async function build(){
   }
   document.documentElement.classList.toggle('cpu',!!renderer.soft)
   renderer.shadowMap.enabled=false
-  // Only the runners are needed now. The other three actors are fetched one at
-  // a time once a race has begun.
-  await Promise.all([loadActor('Ruatnec',renderer),gl?loadDrawOrder():renderer.ready])
+  // Overlap work that does not depend on the runner model with its transfer.
+  const stopped=()=>disposed||lost||gl?.isContextLost()
+  const paint=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+  // The runner must be ready right away. Give its one upload a separate
+  // turn while the course programs are being linked.
+  const models=loadActor('Ruatnec',renderer).then(async()=>{
+   if(gl&&!stopped()){await paint();if(!stopped())prepareRunner(renderer)}
+  })
+  const [,,world]=await Promise.all([models,gl?loadDrawOrder():renderer.ready,
+   gl?prepareField(renderer,paint,stopped):undefined])
   if(disposed)return
-  race=createRace(renderer,goBack,note,interrupted,remember,sound,()=>tale.open(),()=>mini.open())
+  race=createRace(renderer,goBack,note,interrupted,remember,sound,()=>tale.open(),()=>mini.open(),world)
   aspect();race.open(selected)
+  // Do the first full menu draw before accepting a start tap.
+  if(gl&&!stopped()){race.frame(0);await paint();if(disposed)return}
   observer=new ResizeObserver(queue);observer.observe(stage)
   clock=makeClock(renderer,update,()=>!document.hidden&&!lost&&!covered()&&race.needsFrame(),()=>race.refresh())
   if(!tale.seen&&!interrupted&&!location.hash)tale.open(true)

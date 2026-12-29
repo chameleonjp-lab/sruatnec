@@ -10,6 +10,7 @@ const color9=flags[9],ivory=0xf4e2bb,gold=0xddaa4e,teal=0x176057,stone=0xc7b897
 // Three sets of fixed-size buffers. A moving part never forces a rebuild of
 // either the static obstacles or the ground. No allocation scales with length.
 export function batch(scene,mat,sizes){
+ mat.userData.shadowSpan2??=0
  const pen=new T.Object3D(),c=new T.Color(),meshes={},dark={},air=mat.userData.air,shapes=air?worn():plain
  for(const [k,n] of Object.entries(sizes)){
   const m=new T.InstancedMesh(air?shapes[k].clone():shapes[k],mat,n)
@@ -25,23 +26,50 @@ export function batch(scene,mat,sizes){
  }
  const entries=Object.values(meshes)
  let close=1e9
- const draw=key=>(color,x,y,d,w,h,depth,rz=0,rx=0,ry=0)=>{
-  // Large round things near the eye get the finer shape.
-  const m=key==='bush'&&meshes.crown&&d<close&&max(w,h)>.7&&meshes.crown.count<meshes.crown.instanceMatrix.count?meshes.crown:meshes[key]
-  if(m.count>=m.instanceMatrix.count)throw Error('Arena buffer '+key)
-  pen.position.set(x,y,-d);pen.rotation.set(rx,ry,rz,'YXZ');pen.scale.set(w,h,depth);pen.updateMatrix()
-  c.setHex(color)
-  if(air){
-   const kind=matter(key,color),s=dark[key];c.r+=2*kind
-   if(s&&s.count<s.instanceMatrix.count&&casts(kind)&&y+h*.5>.2&&max(w,h,depth)>.09&&y<12&&abs(x)<11&&(y<3||min(w,h,depth)>.3))s.setMatrixAt(s.count++,pen.matrix)
+ // Colours depend on the shape, but never on a particular frame or instance.
+ const draw=key=>{
+  const palette=new Map()
+  return (color,x,y,d,w,h,depth,rz=0,rx=0,ry=0)=>{
+   // Large round things near the eye get the finer shape.
+   const m=key==='bush'&&meshes.crown&&d<close&&max(w,h)>.7&&meshes.crown.count<meshes.crown.instanceMatrix.count?meshes.crown:meshes[key]
+   if(m.count>=m.instanceMatrix.count)throw Error('Arena buffer '+key)
+   if(Object.is(rx,0)&&Object.is(ry,0)&&Object.is(rz,0)&&w>0&&h>0&&depth>0)pen.matrix.makeScale(w,h,depth).setPosition(x,y,-d)
+   else{
+    pen.position.set(x,y,-d);pen.rotation.set(rx,ry,rz,'YXZ');pen.scale.set(w,h,depth);pen.updateMatrix()
+   }
+   let paint=palette.get(color)
+   if(!paint){
+    const kind=air?matter(key,color):0,tint=new T.Color().setHex(color)
+    tint.r+=2*kind
+    paint={kind,tint};palette.set(color,paint)
+   }
+   if(air){
+    const kind=paint.kind,s=dark[key]
+    if(s&&s.count<s.instanceMatrix.count&&casts(kind)&&y+h*.5>.2&&max(w,h,depth)>.09&&y<12&&abs(x)<11&&(y<3||min(w,h,depth)>.3)){
+     s.setMatrixAt(s.count++,pen.matrix)
+     mat.userData.shadowSpan2=max(mat.userData.shadowSpan2,w*w+h*h+depth*depth)
+    }
+   }
+   m.setMatrixAt(m.count,pen.matrix);m.setColorAt(m.count++,paint.tint)
   }
-  m.setMatrixAt(m.count,pen.matrix);m.setColorAt(m.count++,c)
  }
  const tools={}
  for(const k of ['box','col','bush','ring','cloth','tuft','flame'])if(meshes[k])tools[k]=draw(k)
  return {...tools,entries,dark,
   reset(until=1e9){close=until;for(const m of entries)m.count=0;for(const k in dark)dark[k].count=0},
-  trim(view){for(const m of entries)if(m.userData.sourceCount)filterProps(m,view)},
+  trim(view,staticShadows=false){
+   for(const m of entries)if(m.userData.sourceCount)filterProps(m,view)
+   // A solid shadow writes stencil even where it has faded out. Keep
+   // enough room beyond the fade for any crossing triangle of ANY batch
+   // to interpolate a nonzero opacity. Each outline fits a 1.2 unit box.
+   // Projecting it along the sun stretches by at most 1.32, and the wind
+   // adds at most 0.1 times its height above ground (centres below 12 m).
+   const reach=air&&62+2+1.7*Math.sqrt(mat.userData.shadowSpan2)
+   if(staticShadows)for(const k in dark){
+    const m=dark[k]
+    if(m.userData.sourceCount)filterProps(m,view,true,reach)
+   }
+  },
   flush(){
    for(const m of entries){
     m.userData.sourceCount=m.count;m.visible=m.count>0
@@ -50,7 +78,7 @@ export function batch(scene,mat,sizes){
      a.clearUpdateRanges();a.addUpdateRange(0,m.count*a.itemSize);a.needsUpdate=true
     }
    }
-   for(const k in dark){const m=dark[k];m.visible=m.count>0;if(!m.count)continue;const a=m.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(0,m.count*16);a.needsUpdate=true}
+   for(const k in dark){const m=dark[k];m.userData.sourceCount=m.count;m.visible=m.count>0;if(!m.count)continue;const a=m.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(0,m.count*16);a.needsUpdate=true}
   }}
 }
 const ground=[0xbb8056,0xb6834c,0x9c754e,0xcc9d69,0xbb8e6b,0xb48054,0xb16d4f,0xaa714d,0xc49972,0xb47950]
@@ -66,7 +94,7 @@ function verge(P,d,s,zone){
   if(flower&&i%3===0)P.bush(flower,x+.1,y+h*.86,z,.13,.11,.13)
  }
 }
-function trail(P,lo,hi,soft,reverse){
+function stretch(P,lo,hi,soft){
  const {box,col,bush}=P
  for(let d=lo;d<hi;d+=2){
   const zone=max(0,min(9,floor(d/SECTION))),color=flags[zone]
@@ -109,6 +137,9 @@ function trail(P,lo,hi,soft,reverse){
    gateway(P,d,zone)
   }
  }
+}
+function ends(P,lo,hi,reverse){
+ const {box,col}=P
  if(lo<0&&hi>0)box(ivory,0,.012,.5,7.42,.014,.092)
  if(hi>CLOSE){
   // The track ends in front of the public.
@@ -137,7 +168,8 @@ export function arena(scene,soft){
  const sun=new T.DirectionalLight(0xffedd0,2.14);sun.position.set(-4,8,3);scene.add(sun)
  const rim=new T.DirectionalLight(0xd7eee8,1.3);rim.position.set(1,3,-5);scene.add(rim)
  const mat=worked(soft)
- const field=batch(scene,mat,{box:5400,col:760,bush:1500,...(soft?{}:{crown:700,cloth:60,tuft:1500})})
+ const sizes={box:5400,col:760,bush:1500,...(soft?{}:{crown:700,cloth:60,tuft:1500})}
+ const field=batch(scene,mat,sizes)
  const fixed=batch(scene,mat,{box:1280,col:460,bush:420,ring:132})
  // Wheels turn by themselves in life.js, except without a GPU.
  fixed.turning=!soft
@@ -146,12 +178,50 @@ export function arena(scene,soft){
  if(!soft)for(const m of field.entries)m.renderOrder=2
  active.turning=!soft
  let lastIndex,wasReverse,lastLo,lastHi,lastMoving,lastRows,activeT
+ // Assemble the next 16 m window a few metres per frame. These buffers
+ // stay off the scene. Do not replace the live view until the exact same
+ // distance as before. Reverse views and jumps through the course still
+ // build the requested stretch immediately.
+ let spare,work,nextIndex,fromD,until,style
+ function transfer(){
+  for(let i=0;i<work.length;i++){
+   const [src,dst]=work[i],n=dst.count=src.count
+   if(n){
+    dst.instanceMatrix.array.set(src.instanceMatrix.array.subarray(0,n*16))
+    if(dst.instanceColor)dst.instanceColor.array.set(src.instanceColor.array.subarray(0,n*3))
+   }
+  }
+ }
+ if(!soft){
+  // Use a separate extent so future cast shadows cannot alter this frame.
+  style={userData:{air:mat.userData.air}}
+  spare=batch(new T.Group(),style,sizes)
+  const all=b=>b.entries.concat(Object.values(b.dark)),target=all(field)
+  work=all(spare).map((m,i)=>[m,target[i]])
+ }
+ function prepare(idx){
+  if(nextIndex!==idx){
+   nextIndex=idx;fromD=(idx-1)*16;until=min(LENGTH+32,(idx+7)*16)
+   spare.reset(idx*16+46)
+  }
+  if(fromD>=until)return
+  const to=min(fromD+6,until)
+  stretch(spare,fromD,to,false)
+  fromD=to
+ }
  function showAhead(distance,visible=true,reverse=false,rows=course,front=distance){
   const idx=floor(distance/16)
   if(idx!==lastIndex||reverse!==wasReverse){
    const lo=max(-16,(idx-(reverse?7:1))*16),hi=min(LENGTH+32,(idx+(reverse?2:7))*16)
-   field.reset(idx*16+46);trail(field,lo,hi,soft,reverse);field.flush();lastIndex=idx;wasReverse=reverse
-  }
+   field.reset(idx*16+46)
+   if(!reverse&&idx===nextIndex){
+    if(fromD<hi)stretch(spare,fromD,hi,false)
+    transfer()
+    mat.userData.shadowSpan2=max(mat.userData.shadowSpan2,style.userData.shadowSpan2)
+   }else stretch(field,lo,hi,soft)
+   ends(field,lo,hi,reverse)
+   field.flush();lastIndex=idx;wasReverse=reverse;nextIndex=undefined
+  }else if(!soft&&!reverse&&visible&&idx>=0&&distance<LENGTH&&distance>idx*16)prepare(idx+1)
   let from=max(0,floor(distance/SECTION)*sections[0].rows.length-2),to,moving=-1
   while(from<rows.length&&distance>rows[from].end+.12)from++
   to=from
@@ -180,7 +250,7 @@ export function arena(scene,soft){
    active.flush()
   }
  }
- if(!soft)showAhead.trim=view=>{field.trim(view);fixed.trim(view);active.trim(view)}
+ if(!soft)showAhead.trim=view=>{field.trim(view,true);fixed.trim(view,true);active.trim(view)}
  const air=mat.userData.air
  if(air)showAhead.sky=now=>{
   const late=max(0,min(1,(now.zone-4.5)/4))

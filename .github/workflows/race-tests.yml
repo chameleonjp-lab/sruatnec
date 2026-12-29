@@ -1,0 +1,54 @@
+name: Race checks
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: race-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  race:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: npm install --no-audit --no-fund --ignore-scripts
+      - name: Record release manifest
+        run: cd dist && find . -type f -print0 | sort -z | xargs -0 sha256sum && du -sh .
+      - run: npm test
+  safari:
+    runs-on: macos-26-intel
+    # The game is tested in about 13 minutes. A busy machine then needs long to
+    # tidy up, and a time-out there would hide the result of the test.
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version && xcrun simctl list runtimes
+      - run: node tests/iphone-safari.mjs
+      - name: Close the simulator
+        if: always()
+        timeout-minutes: 5
+        continue-on-error: true
+        run: xcrun simctl shutdown all; killall Simulator com.apple.CoreSimulator.CoreSimulatorService || true
+  webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: npm install --no-audit --no-fund --ignore-scripts --no-save playwright@1.56.1
+      - run: npx --no-install playwright install --with-deps webkit
+      - run: xvfb-run -a node tests/iphone-safari.mjs --webkit
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ac441bf6f1aafee9bae39c660710b6bfb2df7199
+          persist-credentials: false
+          path: reference
+      - name: Compare the previous release with the same drawing resolution on the same runner
+        run: xvfb-run -a node tests/iphone-safari.mjs --webkit --baseline

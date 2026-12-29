@@ -69,6 +69,11 @@ for(const rows of [256,512,1024]){
    assert.equal(m.geometry.attributes.position,position)
    const level=[220452,...far.map(f=>f[0])].indexOf(m.geometry.index.count);assert(level>=0)
    const sh={...T.ShaderLib.standard,uniforms:{}};m.material.onBeforeCompile(sh)
+   for(const stage of [sh.vertexShader,sh.fragmentShader]){
+    assert(stage.includes('flat varying vec3 shift;'))
+    assert(stage.includes('flat varying float part;'))
+   }
+   assert(!sh.vertexShader.includes('skinWeight.w'))
    for(let k=0;k<m.count;k++)got.push([level,Array.from(sh.uniforms.posePalette.value.subarray(k*300,k*300+300)),sh.uniforms.coats.value[k*4+3]])
   }
   assert.equal(got.length,want.length)
@@ -79,3 +84,44 @@ for(const rows of [256,512,1024]){
  }
 }
 console.log('Coarser runners: lists, poses, screen sizes and packing checked')
+
+// A future skin with four influences or mixed regions must retain both.
+const extra=actor(0,true),g=extra.mesh.geometry=geometry.clone()
+g.attributes.skinWeight.setW(0,.125)
+g.attributes._region.setX(g.index.getX(0),88)
+const check=new T.Scene()
+packRacers(check,[extra],512)
+const mesh=check.children.find(m=>m.geometry.attributes.skinIndex)
+const program={...T.ShaderLib.standard,uniforms:{}}
+mesh.material.onBeforeCompile(program)
+assert(program.vertexShader.includes('skinWeight.w'))
+assert(!program.vertexShader.includes('flat varying float part;'))
+assert(!program.fragmentShader.includes('flat varying float part;'))
+
+{
+ const scene=new T.Scene(),subjects=[actor(0,true),actor(1,true)],sync=packRacers(scene,subjects,512)
+ const camera=new T.PerspectiveCamera(62,402/874,.13,135),view=new T.Frustum(),vp=new T.Matrix4(),vertex=new T.Vector3()
+ let tested=0,removed=0
+ for(const d of [0,799]){
+  camera.position.set(0,3.38,-d+7.22);camera.lookAt(0,1.18,-d-5.2);camera.updateMatrixWorld()
+  view.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  for(const [name,time] of [['run',.1],['jump',.5],['headbutt',.45],['trip',.6]])for(const x of [-3.1,-2.5,0,2.5,3.1]){
+   const a=subjects[1];a.drive(name,time,time,x<0);a.group.position.set(x,0,-d);a.group.rotation.y=Math.PI+.14
+   subjects[0].group.position.set(0,0,-d);sync(()=>0,view)
+   let active=0
+   for(const obj of scene.children)if(obj.geometry.attributes.skinIndex)active+=obj.count;else assert.equal(obj.count,6)
+   assert(active===1||active===2)
+   if(active===1){
+    removed++;let possible=63
+    for(let i=0;i<position.count;i++){
+     a.mesh.getVertexPosition(i,vertex).applyMatrix4(a.mesh.matrixWorld)
+     for(let k=0;k<6;k++)if(possible&(1<<k))if(view.planes[k].distanceToPoint(vertex)>=0)possible&=~(1<<k)
+    }
+    assert(possible,'on-screen runner removed')
+   }
+   tested++
+  }
+ }
+ assert(removed>0&&removed<tested)
+ console.log({tested,removed})
+}
