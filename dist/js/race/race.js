@@ -1,3 +1,4 @@
+import {createSwipe} from './swipe.js'
 import {takeoffTime} from './pace.js'
 import * as T from '../../vendor/three/three.module.min.js'
 import {restore,receive,champion,ceremonyCamera,buildCourt,duration,glowIn,glowOut,magic,captionAt,joy} from '../actors/celebrate.js'
@@ -7,6 +8,7 @@ import {t,nth} from '../words.js'
 import {CUE,offset,jumpTiles} from '../world/circuit.js'
 import {warmups} from '../actors/motion.js'
 import {actor,coarseness,packRacers} from '../actors/actor.js'
+import {desk} from '../render/ease.js'
 import {arena} from '../world/arena.js'
 import {Meet,LENGTH,course,canStrike,strikePose,leapTime} from './meet.js'
 import {$,icon} from '../ui.js'
@@ -66,7 +68,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
  const calm=typeof window.matchMedia==='function'&&!!window.matchMedia('(prefers-reduced-motion: reduce)').matches
  let rush=0,trail=0,lost=false,rank=1,played=0,script=joy,jolt=0,settled=.64
  const subjects=Array.from({length:6},(_,i)=>actor(i,true))
- const pack=packRacers(scene,subjects,renderer.capabilities?.maxVertexUniforms||0)
+ const pack=packRacers(scene,subjects,renderer.capabilities?.maxVertexUniforms||0,desk&&!renderer.soft?showAhead.material?.userData.air:null)
  let playerTag=document.createElement('div');playerTag.id='you';playerTag.textContent=t('you');$('#hud').append(playerTag)
  const ring=new T.Mesh(new T.RingGeometry(.44,.51,40),new T.MeshBasicMaterial({color:0xffde82,side:T.DoubleSide}))
  ring.rotation.x=-Math.PI/2;scene.add(ring)
@@ -93,7 +95,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   if(lost?!pair:!court||showTime<glowIn||showTime>glowOut){if(!veil.hidden)clearGlow();return}
   veil.hidden=false
   const width=veil.clientWidth||402,height=veil.clientHeight||874
-  const ratio=Math.min(globalThis.devicePixelRatio||1.5,2,Math.sqrt((lost?620000:1280000)/(width*height)))
+  const ratio=Math.min(globalThis.devicePixelRatio||1.5,2,Math.sqrt((lost?620000:1280000)*(desk?2.4:1)/(width*height)))
   const w=Math.round(width*ratio),h=Math.round(height*ratio)
   if(veil.width!==w||veil.height!==h){veil.width=w;veil.height=h}
   effectsCtx??=veil.getContext('2d')
@@ -124,7 +126,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
  function resume(){hud.hidden=false;sheet.hidden=true;mode=previous;sound.music('race',.5,.5);if(mode==='run')meter.start();renderer.idle?.()}
  function halt(){
   sheet.hidden=false;sheet.classList.toggle('start',false)
-  sheet.innerHTML='<div class="panel halt"><h2>'+t('pause')+'</h2><button id="begin" class="primary">'+icon('flag')+t('resume')+'</button><button class="sub" id="again">'+t('restart')+'</button>'+(sound.muted?'':'<button class="sub" id="revive">'+t('soundFix')+'</button>')+'<button id="back" class="sub">'+t('menu')+'</button></div>'
+  sheet.innerHTML='<div class="panel halt"><h2>'+t('pause')+'</h2><button id="begin" class="primary" data-key="Enter">'+icon('flag')+t('resume')+'</button><button class="sub" id="again">'+t('restart')+'</button>'+(sound.muted?'':'<button class="sub" id="revive">'+t('soundFix')+'</button>')+'<button id="back" class="sub">'+t('menu')+'</button></div>'
   $('#begin').onclick=resume;$('#back').onclick=home;$('#again').onclick=()=>startRace(diagnostic)
   if(!sound.muted)$('#revive').onclick=()=>sound.refresh().then(heard=>{if(heard&&mode==='paused')sound.play({k:'nicker'})})
  }
@@ -302,7 +304,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   finishLabel=t('rider',mark)
   sheet.hidden=false;sheet.className=lost?'result sorrow':'result'
   const time=t('time',Math.floor(clocked/60),(clocked%60).toFixed(2).padStart(5,'0'))
-  sheet.innerHTML='<div class="panel">'+(lost?'':'<div class="eyebrow">'+time+(pb?'<b>'+t('best')+'</b>':'')+'</div>')+'<h2>'+(rank===1?t('win'):t('ranked',nth(rank),rank))+'</h2><div id="sceneLine" class="honour"></div><div class="endingButtons"><button class="primary" id="begin">'+t('again')+'</button><button class="sub" id="againFilm">'+t('wait')+'</button><button class="sub" id="back">'+t('menu')+'</button></div></div>'
+  sheet.innerHTML='<div class="panel">'+(lost?'':'<div class="eyebrow">'+time+(pb?'<b>'+t('best')+'</b>':'')+'</div>')+'<h2>'+(rank===1?t('win'):t('ranked',nth(rank),rank))+'</h2><div id="sceneLine" class="honour"></div><div class="endingButtons"><button class="primary" id="begin" data-key="Enter">'+t('again')+'</button><button class="sub" id="againFilm">'+t('wait')+'</button><button class="sub" id="back" data-key="Esc">'+t('menu')+'</button></div></div>'
   $('#begin').onclick=()=>startRace(false);$('#back').onclick=home
   stageResult()
  }
@@ -319,10 +321,13 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   b.onpointercancel=b.onpointerup=b.onlostpointercapture=()=>delete hold[key]
   b.onclick=e=>{if(e.detail===0)act(key)}
  }
- let keys={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',Space:'leap',ArrowUp:'leap',KeyJ:'butt',KeyX:'shove'}
+ // The same steering by strokes over the picture; the buttons stay.
+ createSwipe($('#rCanvas'),act)
+ let keys={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',Space:'leap',ArrowUp:'leap',KeyC:'butt',KeyJ:'butt',KeyX:'shove'}
  window.addEventListener('keydown',e=>{
-  if(mode==='away'||mode==='ready'||$('#guide').open)return
+  if(mode==='away'||mode==='ready'||$('#guide').open||e.ctrlKey||e.metaKey||e.altKey)return
   if(e.code==='Escape'){if(mode==='paused')$('#begin').click();else if(mode==='finish')home();else pause();return}
+  if(e.code==='Enter'&&!e.repeat&&(mode==='paused'||mode==='finish')&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();$('#begin')?.click();return}
   if(mode==='run'&&keys[e.code]){e.preventDefault();if(!e.repeat){let k=keys[e.code];act(k);if(k==='left'||k==='right')hold[k]=.32}}
  })
  window.addEventListener('keyup',e=>delete hold[keys[e.code]])

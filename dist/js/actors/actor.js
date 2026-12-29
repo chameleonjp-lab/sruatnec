@@ -1,3 +1,4 @@
+import {desk} from '../render/ease.js'
 import * as T from '../../vendor/three/three.module.min.js'
 import {GLTFLoader} from '../../vendor/three/GLTFLoader.js'
 import {coats} from '../ui.js'
@@ -82,7 +83,7 @@ export function loadActor(type='Ruatnec',renderer,heard){
   src.traverse(o=>{if(o.isSkinnedMesh)original=o})
   if(!original||!original.material.map)throw Error(type+' geometry')
   if(active.signal.aborted){original.material.map.image?.close?.();throw Error('Closed')}
-  original.material.map.anisotropy=4
+  original.material.map.anisotropy=desk?16:4
   renderer?.prepareMap?.(original)
   bodies.set(type,{src,original,clips:g.animations})
  }).catch(e=>{loads.delete(type);throw e}))
@@ -402,11 +403,38 @@ function skinTester(geometry,n){
   return view.intersectsBox(bounds.expandByScalar(.03))
  }
 }
+// The shape of a runner, pressed flat along the light. Same stencil as the props,
+// so shadows that cross do not add up. The coarsest list of faces is enough.
+function castRacers(scene,geometry,total,capacity,n,fourth,air){
+ const parts=[]
+ for(let start=0;start<total;start+=capacity){
+  const size=Math.min(capacity,total-start),palette=new Float32Array(size*n*12)
+  const load=(fourth?['x','y','z','w']:['x','y','z']).map((c,k)=>'j=int(skinIndex.'+c+')*3+row;w=skinWeight.'+c+';rx'+(k?'+':'')+'=posePalette[j]*w;ry'+(k?'+':'')+'=posePalette[j+1]*w;rz'+(k?'+':'')+'=posePalette[j+2]*w;').join('\n')
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-6,
+   stencilWrite:true,stencilRef:1,stencilFunc:T.NotEqualStencilFunc,stencilZPass:T.ReplaceStencilOp,
+   uniforms:{slope:air.slope,depth:air.depth,posePalette:{value:palette}},
+   vertexShader:'attribute vec4 skinIndex;attribute vec4 skinWeight;uniform highp vec4 posePalette['+(n*size*3)+'];uniform vec2 slope;varying float vDim;\nvoid main(){int row=gl_InstanceID*'+(3*n)+',j;float w;vec4 rx,ry,rz,q=vec4(position,1.);\n'+load+'\nvec4 p=vec4(dot(rx,q),dot(ry,q),dot(rz,q),1.);float h=max(p.y,0.);p.x+=h*slope.x;p.z+=h*slope.y;p.y=.021;vec4 v=viewMatrix*p;vDim=1.-smoothstep(26.,62.,-v.z);gl_Position=projectionMatrix*v;}',
+   fragmentShader:'uniform float depth;varying float vDim;void main(){float a=depth*vDim;if(a<.012)discard;gl_FragColor=vec4(.055,.035,.10,a);}'})
+  const batch=new T.InstancedMesh(geometry,m,size);batch.frustumCulled=false;batch.renderOrder=-2;batch.count=0;batch.visible=false;scene.add(batch)
+  parts.push({batch,palette})
+ }
+ let used=0
+ return {
+  reset(){used=0},
+  add(src){
+   const {palette}=parts[Math.floor(used/capacity)];let r=(used++%capacity)*n*12
+   for(let k=0;k<n*16;k+=16)for(let c=0;c<3;c++){palette[r++]=src[k+c];palette[r++]=src[k+4+c];palette[r++]=src[k+8+c];palette[r++]=src[k+12+c]}
+  },
+  flush(){parts.forEach(({batch},i)=>{batch.count=Math.max(0,Math.min(batch.instanceMatrix.count,used-i*capacity));batch.visible=batch.count>0})}
+ }
+}
 // Submit all visible skins of one level of detail in one draw when the vertex
 // stage can hold their 150 joint matrices. Each instance retains its own pose
 // and dye. sync(grade) draws subject j with triangle list grade(j); 0, or no
 // function at all, is the full shape.
-export function packRacers(scene,subjects,maxUniforms){
+// `air` (a computer only): the bodies throw their own outline on the ground, along
+// the same light as the course, instead of a round spot.
+export function packRacers(scene,subjects,maxUniforms,air){
  const total=subjects.length,n=subjects[0].mesh.skeleton.bones.length
  const capacity=Math.min(total,Math.floor((maxUniforms-64)/(3*n+2)))
  if(!maxUniforms||capacity<1){
@@ -472,6 +500,7 @@ export function packRacers(scene,subjects,maxUniforms){
   batch.frustumCulled=false;scene.add(batch)
   batches.push({batch,palette,dye,belt})
  }return batches})
+ const throws=air?castRacers(scene,shapes.at(-1),total,capacity,n,fourth,air):null
  const quad=new T.PlaneGeometry(1,1),alpha=new T.InstancedBufferAttribute(new Float32Array(total*3),1)
  quad.setAttribute('strength',alpha)
  const m=new T.MeshBasicMaterial({map:subjects[0].soft.material.map,transparent:true,depthWrite:false})
@@ -482,22 +511,23 @@ export function packRacers(scene,subjects,maxUniforms){
  const shadows=new T.InstancedMesh(quad,m,total*3)
  shadows.frustumCulled=false;shadows.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(shadows)
  const plane=new T.Matrix4()
- function stamp(o,i,x,z){
+ function stamp(o,i,x,z,k=1){
   plane.copy(o.matrixWorld).scale(tmp.set(x,z,1))
-  shadows.setMatrixAt(i,plane);alpha.setX(i,o.material.opacity)
+  shadows.setMatrixAt(i,plane);alpha.setX(i,o.material.opacity*k)
  }
  const tmp=new T.Vector3()
  const sources=subjects.map(a=>a.mesh.skeleton.boneMatrices.subarray(0,n*16))
  const used=levels.map(()=>0),seen=skinTester(full,n)
  return function sync(grade,view){
-  let count=0;used.fill(0)
+  let count=0;used.fill(0);throws?.reset()
   for(let j=0;j<total;j++){
    let a=subjects[j]
    if(!a.group.visible)continue
    a.group.updateMatrixWorld(true);a.mesh.skeleton.update()
    const level=grade?Math.min(levels.length-1,grade(j)):0
-   stamp(a.soft,count*3,1.14,.74);stamp(a.feet[0][0],count*3+1,.265,.41);stamp(a.feet[1][0],count*3+2,.265,.41)
+   stamp(a.soft,count*3,1.14,.74,throws?.42:1);stamp(a.feet[0][0],count*3+1,.265,.41);stamp(a.feet[1][0],count*3+2,.265,.41)
    count++
+   throws?.add(sources[j])
    if(j>0&&view&&seen&&!seen(view,sources[j]))continue
    const slot=used[level]++
    const {palette,dye,belt}=levels[level][Math.floor(slot/capacity)],local=slot%capacity,src=sources[j]
@@ -513,7 +543,7 @@ export function packRacers(scene,subjects,maxUniforms){
    const b=levels[l][i].batch;b.count=Math.max(0,Math.min(capacity,used[l]-i*capacity))
    b.visible=b.count>0
   }
-  shadows.count=count*3;shadows.visible=count>0
+  throws?.flush();shadows.count=count*3;shadows.visible=count>0
   alpha.needsUpdate=shadows.instanceMatrix.needsUpdate=true
  }
 }

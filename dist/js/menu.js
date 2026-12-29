@@ -32,9 +32,23 @@ export function paintMenu(sheet,selected){
   '<div class="frieze"><canvas id="coatBand" aria-hidden="true"></canvas><div id="pickCoat" role="group" aria-label="'+t('pickCoat')+'">'+figures+'</div></div>'+
   '<div class="chosen"><small>'+t('yourCoat')+'</small><strong id="coatName" aria-live="polite">'+t('coat'+selected)+'</strong></div>'+
   (veteran?'':'<p>'+t('hint')+'</p>')+
-  '<div class="starts"><button id="begin" class="primary" data-start style="--done:'+(share*100).toFixed(1)+'%"'+off+'>'+inside()+'</button><button id="mini-game" class="second">'+icon('leap')+t('mini')+'</button></div>'+
+  '<div class="starts"><button id="begin" class="primary" data-key="Enter" data-start style="--done:'+(share*100).toFixed(1)+'%"'+off+'>'+inside()+'</button><button id="mini-game" class="second">'+icon('leap')+t('mini')+'</button></div>'+
   '<div class="links">'+(veteran?'<button class="sub" id="testRun"'+off+'>'+t('auto')+'</button>':'')+'<button id="how" class="sub" aria-haspopup="dialog">'+t('how')+'</button><button id="story" class="sub">'+t('story')+'</button></div>'+
   '<a id="more" class="button" href="'+LAB+'?lang='+language()+'">'+t('more')+'</a></section>'
+}
+// On a computer the arrows walk along the band and Enter starts the race, from
+// wherever the focus is. Another key that has the focus keeps its own Enter.
+export function menuKey(e){
+ const at=document.activeElement,coat=!!at?.dataset?.coat
+ if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
+  const list=[...document.querySelectorAll('[data-coat]')],i=list.findIndex(b=>b.getAttribute('aria-pressed')==='true')
+  if(i<0)return false
+  const next=list[(i+(e.code==='ArrowLeft'?-1:1)+list.length)%list.length]
+  next.click();if(coat)next.focus()
+  return true
+ }
+ if((e.code==='Enter'||e.code==='NumpadEnter')&&!e.repeat&&(coat||!/^(BUTTON|A)$/.test(at?.tagName))){const key=$('#begin');if(key&&!key.disabled){key.click();return true}}
+ return false
 }
 // `pick` may refuse a coat by returning false.
 export function bindMenu(sheet,{pick,start,story,mini}){

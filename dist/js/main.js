@@ -1,10 +1,10 @@
 import * as T from '../vendor/three/three.module.min.js'
 import {loadActor,loadDrawOrder,releaseActors,prepareRunner,runnerBytes} from './actors/actor.js'
 import {makeClock} from './render/clock.js'
-import {makeEase} from './render/ease.js'
+import {makeEase,desk,deskEase,sharpness} from './render/ease.js'
 import {createRace,prepareField} from './race/race.js'
 import {choice} from './navigation.js'
-import {animateMenu,bindMenu,paintMenu,prepared} from './menu.js'
+import {animateMenu,bindMenu,paintMenu,prepared,menuKey} from './menu.js'
 import {$,applyIcons,icon} from './ui.js'
 import {createSound} from './audio/sound.js'
 import {createTale} from './story/tale.js'
@@ -14,8 +14,9 @@ import {language,languages,speak,t,translate,wanted} from './words.js'
 import {createCounter} from './starts.js'
 const countStart=createCounter()
 applyIcons()
-// Keep the full starting resolution throughout the race and both endings.
-const ease=makeEase({steps:[1]})
+// A phone keeps its full starting resolution throughout the race and both
+// endings. A computer starts much finer, so it may step back when it is late.
+const ease=makeEase(desk?deskEase:{steps:[1]})
 const sound=createSound({changed:()=>paintSound()}),toggle=$('#sound')
 function paintSound(){
  toggle.innerHTML=icon(sound.muted?'mute':'sound')
@@ -56,6 +57,10 @@ for(const type of ['click','keydown','pointerup','touchend'])window.addEventList
 guardTouch(document,window)
 const keepPlace=guardBack(window,()=>{if(mini.active)mini.pause();else if(race?.racing)race.pause()})
 for(const type of ['click','keydown'])window.addEventListener(type,keepPlace)
+window.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||covered()||!loading.hidden||sheet.hidden||sheet.className!=='start'||document.querySelector('dialog[open]'))return
+ if(menuKey(e))e.preventDefault()
+})
 // The story covers the starting screen. The race draws nothing meanwhile, but
 // it goes on getting ready.
 const tale=createTale({sound,closed(){sound.forget('tale');sound.music('song',.6);clock?.schedule();confess();$('#begin')?.focus?.({preventScroll:true,focusVisible:false})}})
@@ -79,7 +84,7 @@ function goBack(coat){
 function aspect(){
  if(!renderer||lost||!race)return
  const w=Math.max(stage.clientWidth,2),h=Math.max(stage.clientHeight,2)
- const ratio=Math.min(devicePixelRatio,1.45,Math.sqrt(1800000/(w*h)))*(renderer.soft?1:ease.scale)
+ const ratio=sharpness(w,h,devicePixelRatio,desk&&!renderer.soft)*(renderer.soft?1:ease.scale)
  const key=[w,h,ratio].join(',')
  if(renderer.viewportKey===key)return
  renderer.viewportKey=key

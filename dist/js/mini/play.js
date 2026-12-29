@@ -1,3 +1,4 @@
+import {desk} from '../render/ease.js'
 import {makeRun,STEP,GOAL} from './run.js'
 import {paint,placeAt} from './picture.js'
 import {silent} from '../audio/sound.js'
@@ -51,7 +52,7 @@ export function createMini({host=document.querySelector('#track'),sound=silent,c
  }
  function ready(){
   fresh();show('ready');sound.music('song',.5)
-  card.innerHTML='<h2>'+word('jumpName').replace('{n}',' <br>')+'</h2><p class="how"><b>'+word('press')+'</b>'+word('longer',GOAL)+'<br>'+word('once')+'</p><p class="tap"><span>'+word('tap')+'</span></p>'
+  card.innerHTML='<h2>'+word('jumpName').replace('{n}',' <br>')+'</h2><p class="how"><b data-key="Space">'+word('press')+'</b>'+word('longer',GOAL)+'<br>'+word('once')+'</p><p class="tap"><span>'+word('tap')+'</span></p>'
   root.focus({preventScroll:true})
  }
  function start(){
@@ -117,7 +118,7 @@ export function createMini({host=document.querySelector('#track'),sound=silent,c
   }
  }
  function draw(){
-  const w=root.clientWidth||2,h=root.clientHeight||2,r=Math.min(devicePixelRatio||1,ratio,Math.sqrt(2200000/(w*h))),W=Math.round(w*r),H=Math.round(h*r)
+  const w=root.clientWidth||2,h=root.clientHeight||2,r=Math.min(devicePixelRatio||1,ratio,Math.sqrt((desk?5000000:2200000)/(w*h))),W=Math.round(w*r),H=Math.round(h*r)
   if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
   g.setTransform(W/w,0,0,H/h,0,0)
   const safe=parseFloat(getComputedStyle(root).paddingTop)||0,on=run.over||state==='pause'?0:rest
