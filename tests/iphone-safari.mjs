@@ -185,11 +185,22 @@ server.listen(0,'127.0.0.1',async()=>{
   console.log('Machine calm for',Date.now()-calm,'ms after',Date.now()-from,'ms')
   opening=setTimeout(late,360000)
   console.log('Launching Safari')
-  openTask=execFile('xcrun',['simctl','openurl',udid,url],{timeout:360000},err=>{
-   if(stopped)return
-   if(err&&!opened){console.error('Could not launch Safari',err.message);finish(1)}
-   else console.log('Launcher returned, document requested:',opened)
-  })
+  // The command can time out before Safari has asked for the page. Nothing of
+  // the game has run by then, so open it again. A page that did open once and
+  // fails is never given a second chance.
+  const launch=tries=>{
+   openTask=execFile('xcrun',['simctl','openurl',udid,url],{timeout:360000},async err=>{
+    if(stopped)return
+    console.log('Launcher returned, document requested:',opened,err?err.message.slice(0,200):'')
+    if(!err||opened)return
+    // The request may still be on its way.
+    for(let i=0;i<40&&!opened&&!stopped;i++)await new Promise(r=>setTimeout(r,500))
+    if(opened||stopped)return
+    if(tries>1)return launch(tries-1)
+    console.error('Could not launch Safari',err.message);finish(1)
+   })
+  }
+  launch(3)
   return
  }
  const page=await browser.newPage({viewport:{width:402,height:874},deviceScaleFactor:3,isMobile:true,hasTouch:true})
