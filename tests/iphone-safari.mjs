@@ -110,7 +110,7 @@ function driver(){
   log('pass','800 m, pause, all 50 obstacles, ending, replay and return')
  },250)
 }
-let timeout,opening,opened=false,openTask
+let timeout,opening,opened=false,openTask,runnerRequests=0
 const server=createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname
  if(req.method==='POST'&&pathname==='/report'){
@@ -119,6 +119,15 @@ const server=createServer((req,res)=>{
   req.on('end',()=>{
    res.end('ok')
    const data=JSON.parse(msg)
+   // Each job serves a fresh origin. An as=fetch preload for the same
+   // URL made WebKit download the 5.6 MB runner a second time.
+   if(data.kind==='pass'&&!baseline){
+    console.log('Runner downloads',runnerRequests)
+    if(runnerRequests!==1){
+     data.kind='fail';data.detail='Unexpected runner downloads: '+runnerRequests
+     msg=JSON.stringify(data)
+    }
+   }
    console.log(baseline?'Reference':webkit?'WebKit':'Safari',JSON.stringify(data))
    // An annotation stays readable even when the log of a broken machine is lost.
    if(data.kind==='fail')console.log('::error::'+msg.slice(0,900))
@@ -131,6 +140,7 @@ const server=createServer((req,res)=>{
  if(!path.startsWith(root+sep)){res.writeHead(404);res.end();return}
  try{
   let body=readFileSync(path)
+  if(req.method==='GET'&&pathname.endsWith('/assets/models/Ruatnec.glb'))runnerRequests++
   if(baseline&&path.endsWith('/js/main.js')){
    // Compare at the same initial resolution, without the old automatic reduction.
    const source=body.toString()
