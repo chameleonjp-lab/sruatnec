@@ -29,13 +29,8 @@ g.globalCompositeOperation='destination-over';g.drawImage(sky,0,0,W,H);g.globalC
 const mist=g.createLinearGradient(502,0,1190,0)
 mist.addColorStop(0,'#03242400');mist.addColorStop(.38,'#0a2422db');mist.addColorStop(1,'#081c1bfa')
 g.fillStyle=mist;g.fillRect(0,0,W,H)
-g.textAlign='center';g.fillStyle='#efce8f';g.font='bold 37px serif';g.fillText('R U A T N E C',906,204)
-g.font='bold 76px "'+FONT+'"';g.fillStyle='#fff6de';g.fillText('スロウタンケ',906,311)
-g.fillStyle='#dbbd82';g.fillRect(690,347,432,2)
-g.font='bold 32px "'+FONT+'"';g.fillStyle='#f3dfb6';g.fillText('神殿の障害物レース',906,414)
-// The Japanese font has no figures and the other one nothing Japanese: piece by piece.
-g.fillStyle='#c4dbd5';g.textAlign='left'
-const pieces=[['800 m','sans-serif'],['　／　障害 ',FONT],['50','sans-serif'],[' 種',FONT]].map(([text,font])=>[text,'bold 26px "'+font+'"'])
-const wide=([text,font])=>{g.font=font;return g.measureText(text).width};let x=906-pieces.reduce((sum,p)=>sum+wide(p),0)/2
-for(const p of pieces){const w=wide(p);g.fillText(p[0],x,478);x+=w}
+// Only the two names: at the size of a message nothing smaller can be read.
+g.textAlign='center';g.fillStyle='#efce8f';g.font='bold 41px serif';g.fillText('R U A T N E C',906,262)
+g.font='bold 80px "'+FONT+'"';g.fillStyle='#fff6de';g.fillText('スロウタンケ',906,376)
+g.fillStyle='#dbbd82';g.fillRect(674,414,464,2)
 writeFileSync('dist/assets/images/share.jpg',c.toBuffer('image/jpeg',93))

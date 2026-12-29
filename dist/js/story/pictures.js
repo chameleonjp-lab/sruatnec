@@ -532,8 +532,9 @@ export function paint(g,w,h,i,t,{from=-1,slide=1,safe=0,calm=false,make}={}){
  const x=L.flat?L.x:0,ww=L.flat?L.pw:w
  if(L.flat){meander(g,x,L.y-b*1.05,ww,b*.85,CLAY);meander(g,x,L.y+L.ph+b*.2,ww,b*.85,CLAY)}
  else{tongues(g,0,L.y-b*2.65,w,b*1.2);meander(g,0,L.y-b*1.2,w,b*.95,CLAY);meander(g,0,L.y+L.ph+b*.25,w,b*.95,CLAY);rays(g,0,L.y+L.ph+b*1.45,w,b*1.05)}
- // Round and glossy.
- const s=g.createLinearGradient(0,0,w,0);s.addColorStop(0,'#000000a8');s.addColorStop(.13,'#00000014');s.addColorStop(.2,'#fff2d61c');s.addColorStop(.27,'#fff2d600');s.addColorStop(.8,'#00000008');s.addColorStop(1,'#000000b4');g.fillStyle=s;g.fillRect(0,0,w,h)
+ // Round: darker towards both sides. No streak of gloss: on a flat screen it
+ // reads as a stray line.
+ const s=g.createLinearGradient(0,0,w,0);s.addColorStop(0,'#000000a8');s.addColorStop(.13,'#00000014');s.addColorStop(.27,'#00000000');s.addColorStop(.8,'#00000008');s.addColorStop(1,'#000000b4');g.fillStyle=s;g.fillRect(0,0,w,h)
  return L
 }
 // The amphora itself, seen whole. zoom 0 to 1 flies into the picture.
