@@ -1,5 +1,5 @@
 import {MathUtils,Quaternion,Euler,Vector3} from '../../vendor/three/three.module.min.js'
-import {champion} from './celebrate.js'
+import {champion,FAINT} from './celebrate.js'
 import {seat} from '../world/scenery.js'
 import {t as words} from '../words.js'
 import {gaitSeconds,travel,endTravel,walkSeconds} from './steps.js'
@@ -171,20 +171,20 @@ const p=new Vector3()
 // Darkness, the light of the staff and the tears, over the finished picture.
 export function gloom(ctx,w,h,t,cam,length,bodies,flat=0,staff){
  const project=(x,y,z)=>{p.set(x,y,z).project(cam);return [(1+p.x)*w/2,(1-p.y)*h/2]}
- const orb=(x,y,r,a,inner,outer)=>{if(a<=.003)return;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,inner);g.addColorStop(1,outer);ctx.globalAlpha=min(1,a);ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
+ const orb=(x,y,r,a,inner,outer)=>{if(a<=FAINT)return;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,inner);g.addColorStop(1,outer);ctx.globalAlpha=min(1,a);ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
  ctx.save()
  const black=max(hump(t,cut-.45,cut-.05,cut+.05,cut+.7),1-up(t,-.01,.5))
  if(t<cut){
   const z=-(length-1.1),[x,y]=project(-.05,1.15,z),unit=abs(project(-.05,2.15,z)[1]-y),[sx,sy]=staff?project(staff.x,staff.y,staff.z):project(seat.tip[0],seat.tip[1],-seat.tip[2])
   // The staff sends the light down to one runner only.
   const beam=hump(t,WIN-1.25,WIN-.45,WIN+.3,WIN+1.4),shine=hump(t,WIN-.6,WIN-.1,WIN+.12,WIN+1.1)
-  if(beam>0){
+  if(.34*beam>FAINT){
    // A narrow ray: the King, the Wizard and the public stay in sight.
    const g=ctx.createLinearGradient(sx,sy,x,y);g.addColorStop(0,'#a9eee0');g.addColorStop(.45,'#f0c878');g.addColorStop(1,'#e8a94800')
    ctx.globalAlpha=.34*beam;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(sx-unit*.03,sy);ctx.lineTo(sx+unit*.03,sy);ctx.lineTo(x+unit*.8,y+unit*.8);ctx.lineTo(x-unit*.8,y+unit*.8);ctx.fill()
    orb(sx,sy,unit*.34,.8*beam,'#c9fff2','#5fd9c400')
   }
-  if(shine>0){
+  if(shine>FAINT){
    // A golden veil no larger than the bodies hides their exchange. Never
    // white: over a dark picture that reads as a flash of a lamp.
    const r=unit*1.3
@@ -205,16 +205,14 @@ export function gloom(ctx,w,h,t,cam,length,bodies,flat=0,staff){
    ctx.globalAlpha=.9*dust;ctx.fill()
   }
   // The near half of the picture stays in the shade.
-  const g=ctx.createLinearGradient(0,h*.3,0,h);g.addColorStop(0,'#0a142a00');g.addColorStop(1,'#0a142ad9');ctx.globalAlpha=up(t,.2,1.4)*.85;ctx.fillStyle=g;ctx.fillRect(0,0,w,h)
+  const shade=up(t,.2,1.4)*.85
+  if(shade>FAINT){const g=ctx.createLinearGradient(0,h*.3,0,h);g.addColorStop(0,'#0a142a00');g.addColorStop(1,'#0a142ad9');ctx.globalAlpha=shade;ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
  }else{
   const z=-(length-15),down=up(t,fall,fall+1.6),[x,y]=project(-.12,1.2-.42*down,z+.1),unit=abs(project(-.12,2.2-.42*down,z+.1)[1]-y)
   const night=.55+.25*up(t,touch,fall+.6)+flat
   const r=max(w,h)*1.05,hole=unit*1.05/r,g=ctx.createRadialGradient(x,y,0,x,y,r)
   g.addColorStop(0,'#0b163000');g.addColorStop(min(.5,hole),'#0b16301f');g.addColorStop(min(.8,hole*2.1),'#0a1430b8');g.addColorStop(1,'#050a1cf5')
   ctx.globalAlpha=night;ctx.fillStyle=g;ctx.fillRect(0,0,w,h)
-  // A cold shaft of light remains on the two.
-  const shaft=up(t,touch,fall+1.2)*.13,s=ctx.createLinearGradient(0,0,0,y+unit*.95)
-  s.addColorStop(0,'#c9dafa');s.addColorStop(.6,'#b9cdf59a');s.addColorStop(1,'#b9cdf500');ctx.globalAlpha=shaft;ctx.fillStyle=s;ctx.beginPath();ctx.moveTo(x-unit*.7,0);ctx.lineTo(x+unit*.7,0);ctx.lineTo(x+unit*1.7,y+unit*.95);ctx.lineTo(x-unit*1.7,y+unit*.95);ctx.fill()
   // Tears of the man and of the horse.
   if(t>fall+1.3&&bodies)for(const [k,b] of bodies.entries()){
    b.updateWorldMatrix(true,false)

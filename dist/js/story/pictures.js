@@ -147,7 +147,7 @@ function public_(g,y,half,{joy=0,gaze=0,t=0,row=0,s=.6,step=.4,skip=[9,9]}){
 const fling=(t,n=0)=>max(0,sin(t*6.2+n*1.3))**1.5
 const breath=(t,n=0)=>sin(t*2.6+n)
 function burst(g,x,y,r,a){
- if(a<=.003)return
+ if(a<=.01)return
  g.save();g.globalAlpha=min(1,a);const q=g.createRadialGradient(x,-y,0,x,-y,r);q.addColorStop(0,'#fffef2');q.addColorStop(.45,'#fff1bd');q.addColorStop(.8,GOLD+'aa');q.addColorStop(1,GOLD+'00');g.fillStyle=q;g.fillRect(x-r,-y-r,2*r,2*r);g.restore()
 }
 function shine(g,x,y,r,t,a){

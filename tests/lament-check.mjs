@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {T,actor,loadActor,createCanvas} from './headless.mjs'
 import {lament,lamentCamera,lamentCaption,gloom,score,nightAt,cut,fall,over} from '../dist/js/actors/lament.js'
 import {seat} from '../dist/js/world/scenery.js'
-import {restore,receive} from '../dist/js/actors/celebrate.js'
+import {restore,receive,magic,FAINT,glowIn,glowOut} from '../dist/js/actors/celebrate.js'
 const LENGTH=800,scene=new T.Scene(),pair=await restore(scene),winner=actor(3,true),loser=actor(0,true)
 for(const a of [winner,loser])scene.add(a.group)
 const cam=new T.PerspectiveCamera(35,390/844,.13,106),canvas=createCanvas(195,422),ctx=canvas.getContext('2d')
@@ -48,6 +48,21 @@ for(let t=0;t<over+1;t+=.05){
  cam.aspect=390/844
  console.log('whitest',brightest.toFixed(0),'of 255, covered',(100*widest).toFixed(1)+'%')
  assert(brightest<130,'a white flash '+brightest);assert(widest<.12,'the light covers the scene')}
+// An iPhone showed a gradient of almost no alpha as a solid white shape. Every
+// single frame is looked at: such a fill lives for a few of them only. After
+// the cut no light shape is painted at all, only darkness and the tears.
+{let paints=0,light=0;const kinds=new WeakSet(),pale=new WeakSet()
+ const watched=new Proxy(ctx,{get(o,k){
+  if(/^create(Linear|Radial)Gradient$/.test(k))return (...a)=>{const g=o[k](...a),add=g.addColorStop.bind(g);kinds.add(g);g.addColorStop=(q,c)=>{if(Math.max(...[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)))>90)pale.add(g);add(q,c)};return g}
+  if(k==='fill'||k==='fillRect')return (...a)=>{if(kinds.has(fill)){paints++;assert(alpha>=FAINT,'a gradient of alpha '+alpha+' at '+now);if(late&&pale.has(fill))light++}o[k](...a)}
+  const v=o[k];return typeof v==='function'?v.bind(o):v},
+  set(o,k,v){if(k==='fillStyle')fill=v;if(k==='globalAlpha')alpha=v;o[k]=v;return true}})
+ let fill=null,alpha=1,now=0,late=false
+ for(let t=0;t<over;t+=1/240){now=t;late=t>=cut;lamentCamera(cam,t,LENGTH,.8,false);gloom(watched,195,422,t,cam,LENGTH,null)}
+ assert.equal(light,0,'a light shape over the two')
+ late=false;cam.clearViewOffset();cam.position.set(-1,2,7);cam.lookAt(0,1.2,0);cam.updateMatrixWorld()
+ for(let t=glowIn;t<glowOut;t+=1/240){now=t;magic(watched,195,422,t,cam,new T.Vector3(1.4,2.2,.3))}
+ assert(paints>5000,'nothing was watched '+paints);console.log('gradients',paints,'none fainter than',FAINT)}
 for(const t of [cut]){ctx.clearRect(0,0,195,422);lamentCamera(cam,t,LENGTH,.8,false);gloom(ctx,195,422,t,cam,LENGTH,null);assert(cover()>=250,'uncovered change at '+t+' '+cover())}
 console.log(Object.fromEntries(Object.entries(low).map(([k,a])=>[k,a.map(x=>+x.toFixed(3))])),'largest step',jump.toFixed(3))
 assert.deepEqual([...sets.keys()].sort(),['loser,centaur','loser,human,horse','winner,loser,centaur'].sort())

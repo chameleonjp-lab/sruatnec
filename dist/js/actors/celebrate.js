@@ -228,6 +228,9 @@ export function ceremonyCamera(cam,t,space=1,side=false){
  cam.updateMatrixWorld()
 }
 const point=new T.Vector3()
+// On an iPhone a gradient painted with next to no alpha came out as a solid
+// white shape for a moment. So no gradient fainter than this is painted.
+export const FAINT=.01
 export function magic(ctx,w,h,t,cam,tip){
  if(t<glowIn||t>glowOut)return
  // All emitters and ribbon paths are in metres. Project them through the
@@ -245,7 +248,7 @@ export function magic(ctx,w,h,t,cam,tip){
  const shine=up(t,hit-.1,hit+.23)*fade
  ctx.save();ctx.globalCompositeOperation='source-over';ctx.lineCap='round';ctx.lineJoin='round'
  function halo(x,y,r,k,cool=false){
-  if(k<=.001||r<.1)return
+  if(k<=FAINT||r<.1)return
   const g=ctx.createRadialGradient(x,y,0,x,y,r)
   g.addColorStop(0,'#fffff8')
   g.addColorStop(.19,cool?'#b4fff5d9':'#fffacedd')
@@ -311,9 +314,12 @@ export function magic(ctx,w,h,t,cam,tip){
    const [u,v]=project(.234+(body-.234)*reach,1.676-.61*reach,z)
    const radius=unit*(.14+reach*.92+.56*spread)
    halo(u,v,radius,soften*.915)
-   const beam=ctx.createLinearGradient(u-radius*.5,v,u+radius*.5,v)
-   beam.addColorStop(0,'#ffdf7000');beam.addColorStop(.5,'#fffacaed');beam.addColorStop(1,'#ffdf7000')
-   ctx.globalAlpha=soften*spread*.86;ctx.fillStyle=beam;ctx.fillRect(u-radius*.5,0,radius,h)
+   const ray=soften*spread*.86
+   if(ray>FAINT){
+    const beam=ctx.createLinearGradient(u-radius*.5,v,u+radius*.5,v)
+    beam.addColorStop(0,'#ffdf7000');beam.addColorStop(.5,'#fffacaed');beam.addColorStop(1,'#ffdf7000')
+    ctx.globalAlpha=ray;ctx.fillStyle=beam;ctx.fillRect(u-radius*.5,0,radius,h)
+   }
    for(let j=0;j<3;j++){
     ctx.beginPath()
     for(let i=0;i<=78;i++){
@@ -325,7 +331,7 @@ export function magic(ctx,w,h,t,cam,tip){
     stroke(unit*(j?.009:.017),j===1?'#ffdc6a':'#fffef0',soften*reach)
    }
   }
-  if(flash>0){
+  if(flash>FAINT){
    const cover=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(w,h)*.77)
    cover.addColorStop(0,'#fffffa');cover.addColorStop(.42,'#fff3c4');cover.addColorStop(1,'#ffc779')
    ctx.globalAlpha=flash;ctx.fillStyle=cover;ctx.fillRect(0,0,w,h)
