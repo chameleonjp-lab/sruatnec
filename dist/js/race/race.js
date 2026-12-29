@@ -1,4 +1,4 @@
-import {createSwipe} from './swipe.js'
+import {createSwipe,createHold} from './swipe.js'
 import {takeoffTime} from './pace.js'
 import * as T from '../../vendor/three/three.module.min.js'
 import {restore,receive,champion,ceremonyCamera,buildCourt,duration,glowIn,glowOut,magic,captionAt,joy} from '../actors/celebrate.js'
@@ -72,7 +72,8 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
  let playerTag=document.createElement('div');playerTag.id='you';playerTag.textContent=t('you');$('#hud').append(playerTag)
  const ring=new T.Mesh(new T.RingGeometry(.44,.51,40),new T.MeshBasicMaterial({color:0xffde82,side:T.DoubleSide}))
  ring.rotation.x=-Math.PI/2;scene.add(ring)
- let game,mode='away',previous='ready',message=0,countdown=0,clock=0,selected=0,hold={}
+ let game,mode='away',previous='ready',message=0,countdown=0,clock=0,selected=0
+ const hold=createHold(key=>act(key))
  const hud=$('#hud'),sheet=$('#racePanel'),caption=$('#banner'),attack=$('#butt'),bump=$('#shove'),leap=$('#leap'),point=new T.Vector3()
  const place=$('#place'),length=$('#length'),progress=$('#progress')
   const total=course.length,metres=LENGTH+' m'
@@ -122,7 +123,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   if(cam.view?.enabled)cam.clearViewOffset()
   cam.fov=cam.aspect<.85?62:51;cam.updateProjectionMatrix()
  }
- const home=()=>{if(mode==='ready')return;mode='away';sound.hush();renderer.cancel?.();clearEnd();sheet.hidden=hud.hidden=true;hold={};leave(selected)}
+ const home=()=>{if(mode==='ready')return;mode='away';sound.hush();renderer.cancel?.();clearEnd();sheet.hidden=hud.hidden=true;hold.clear();leave(selected)}
  function resume(){hud.hidden=false;sheet.hidden=true;mode=previous;sound.music('race',.5,.5);if(mode==='run')meter.start();renderer.idle?.()}
  function halt(){
   sheet.hidden=false;sheet.classList.toggle('start',false)
@@ -134,7 +135,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   renderer.cancel?.();endRequested=false;clearEnd();meter.reset()
   game=new Meet(diagnostic?trial(shows++):Math.random);if(diagnostic)game.pilot=pilot
   if(!quietly)sound.hush();witness.reset(game);bits.clear();jolt=0
-  message=0;hold={};caption.textContent='';ring.visible=true
+  message=0;hold.clear();caption.textContent='';ring.visible=true
   subjects.forEach((a,i)=>{a.coat((selected+i)%6);a.group.visible=a.group.matrixWorldAutoUpdate=true})
   updateHUD()
  }
@@ -265,7 +266,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
  }
  function pause(){
   if(mode!=='run'&&mode!=='count')return
-  previous=mode;mode='paused';meter.stop();sound.hush();sound.music('race',0,.3);renderer.cancel?.();hold={};hud.hidden=true
+  previous=mode;mode='paused';meter.stop();sound.hush();sound.music('race',0,.3);renderer.cancel?.();hold.clear();hud.hidden=true
   halt()
  }
  $('#pauseRace').onclick=pause
@@ -291,7 +292,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
  }
  function finish(){
   meter.segment(LENGTH);meter.stop();sheet.dataset.report=JSON.stringify({...meter.report(),cleared:game.me.clears,of:total,auto:diagnostic})
-  mode='finish';showTime=0;hud.hidden=true;hold={}
+  mode='finish';showTime=0;hud.hidden=true;hold.clear()
   renderer.cancel?.();renderer.stopPool?.();ring.visible=false
   const me=game.me,winnerId=game.finishers[0].i
   rank=game.rank();lost=rank>1
@@ -317,21 +318,24 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
  }
  for(let key of ['left','right','butt','shove','leap']){
   let b=$('#'+key)
-  b.onpointerdown=e=>{e.preventDefault();if(mode!=='run')return;b.setPointerCapture(e.pointerId);act(key);if(key==='left'||key==='right')hold[key]=.32}
-  b.onpointercancel=b.onpointerup=b.onlostpointercapture=()=>delete hold[key]
+  b.onpointerdown=e=>{e.preventDefault();if(mode!=='run')return;try{b.setPointerCapture(e.pointerId)}catch{}act(key);if(key==='left'||key==='right')hold.press(key,e.pointerId,b)}
+  b.onpointercancel=b.onpointerup=b.onlostpointercapture=e=>hold.release(e.pointerId)
   b.onclick=e=>{if(e.detail===0)act(key)}
  }
- // The same steering by strokes over the picture; the buttons stay.
- createSwipe($('#rCanvas'),act)
+ for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>hold.release(e.pointerId),true)
+ for(const type of ['touchstart','touchend','touchcancel'])window.addEventListener(type,e=>hold.touches(e.touches),{capture:true,passive:true})
+ // The same steering by strokes over the picture; the buttons stay. While a
+ // finger holds a steering button, another one does not steer against it.
+ createSwipe($('#rCanvas'),key=>{if(!(hold.on&&(key==='left'||key==='right')))act(key)})
  let keys={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',Space:'leap',ArrowUp:'leap',KeyC:'butt',KeyJ:'butt',KeyX:'shove'}
  window.addEventListener('keydown',e=>{
   if(mode==='away'||mode==='ready'||$('#guide').open||e.ctrlKey||e.metaKey||e.altKey)return
   if(e.code==='Escape'){if(mode==='paused')$('#begin').click();else if(mode==='finish')home();else pause();return}
   if(e.code==='Enter'&&!e.repeat&&(mode==='paused'||mode==='finish')&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();$('#begin')?.click();return}
-  if(mode==='run'&&keys[e.code]){e.preventDefault();if(!e.repeat){let k=keys[e.code];act(k);if(k==='left'||k==='right')hold[k]=.32}}
+  if(mode==='run'&&keys[e.code]){e.preventDefault();if(!e.repeat){let k=keys[e.code];act(k);if(k==='left'||k==='right')hold.press(k,e.code)}}
  })
- window.addEventListener('keyup',e=>delete hold[keys[e.code]])
- window.addEventListener('blur',()=>{hold={};pause()})
+ window.addEventListener('keyup',e=>hold.release(e.code))
+ window.addEventListener('blur',()=>{hold.clear();pause()})
  function updateHUD(){
   let r=game.me
   setText(place,nth(game.rank()))
@@ -376,7 +380,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
    }
   }
   if(mode==='run'){
-   for(let k in hold)if((hold[k]-=dt)<=0){act(k);hold[k]=.285}
+   hold.tick(dt)
    game.advance(dt);message-=dt
    // Keep the 15 ending sounds out of the start tap. Even the first section
    // leaves over a minute to fetch and decode them before the finish.
