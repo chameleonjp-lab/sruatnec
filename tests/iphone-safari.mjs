@@ -67,7 +67,7 @@ function driver(){
   if(!$('#lost').hidden){clearInterval(timer);return fail('WebGL context lost')}
   if(!started){
    if(performance.now()-startTime>90000){clearInterval(timer);return fail('Start timeout: '+$('#loading').textContent)}
-   if(!$('#testRun')||!$('#loading').hidden)return
+   if(!$('#testRun')||$('#testRun').disabled||!$('#loading').hidden)return
    const canvas=$('#canvas')
    canvas.addEventListener('webglcontextlost',()=>fail('WebGL context lost'))
    log('start',[canvas.width,canvas.height,document.documentElement.className])

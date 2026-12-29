@@ -177,17 +177,32 @@ export function gloom(ctx,w,h,t,cam,length,bodies,flat=0,staff){
  if(t<cut){
   const z=-(length-1.1),[x,y]=project(-.05,1.15,z),unit=abs(project(-.05,2.15,z)[1]-y),[sx,sy]=staff?project(staff.x,staff.y,staff.z):project(seat.tip[0],seat.tip[1],-seat.tip[2])
   // The staff sends the light down to one runner only.
-  const beam=hump(t,WIN-1.25,WIN-.45,WIN+.5,WIN+1.9),shine=hump(t,WIN-.7,WIN-.12,WIN+.18,WIN+1.7)
+  const beam=hump(t,WIN-1.25,WIN-.45,WIN+.3,WIN+1.4),shine=hump(t,WIN-.6,WIN-.1,WIN+.12,WIN+1.1)
   if(beam>0){
-   const g=ctx.createLinearGradient(sx,sy,x,y);g.addColorStop(0,'#c8fff4');g.addColorStop(.4,'#fff0b4');g.addColorStop(1,'#ffd36a00')
-   g.addColorStop(.8,'#ffe4a0');ctx.globalAlpha=.5*beam;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(sx-unit*.05,sy);ctx.lineTo(sx+unit*.05,sy);ctx.lineTo(x+unit*1.25,y+unit*.95);ctx.lineTo(x-unit*1.25,y+unit*.95);ctx.fill()
-   orb(sx,sy,unit*.6,beam,'#f4fffb','#8ff5e200')
+   // A narrow ray: the King, the Wizard and the public stay in sight.
+   const g=ctx.createLinearGradient(sx,sy,x,y);g.addColorStop(0,'#a9eee0');g.addColorStop(.45,'#f0c878');g.addColorStop(1,'#e8a94800')
+   ctx.globalAlpha=.34*beam;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(sx-unit*.03,sy);ctx.lineTo(sx+unit*.03,sy);ctx.lineTo(x+unit*.8,y+unit*.8);ctx.lineTo(x-unit*.8,y+unit*.8);ctx.fill()
+   orb(sx,sy,unit*.34,.8*beam,'#c9fff2','#5fd9c400')
   }
   if(shine>0){
-   // Solid in the middle while the bodies are exchanged.
-   const r=unit*3.3,g=ctx.createRadialGradient(x,y,0,x,y,r)
-   g.addColorStop(0,'#fffff4');g.addColorStop(.46,'#fff6cf');g.addColorStop(.7,'#ffd77a88');g.addColorStop(1,'#ffc04a00')
-   ctx.globalAlpha=shine;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r)
+   // A golden veil no larger than the bodies hides their exchange. Never
+   // white: over a dark picture that reads as a flash of a lamp.
+   const r=unit*1.3
+   ctx.save();ctx.translate(x,y+unit*.12);ctx.scale(1.5,1)
+   const g=ctx.createRadialGradient(0,0,0,0,0,r)
+   g.addColorStop(0,'#e9b55e');g.addColorStop(.6,'#d9983f');g.addColorStop(.8,'#c9812c8c');g.addColorStop(1,'#b96a1c00')
+   ctx.globalAlpha=shine;ctx.fillStyle=g;ctx.fillRect(-r,-r,2*r,2*r);ctx.restore()
+  }
+  // Sparks rise round the winner and outlast the veil.
+  const dust=hump(t,WIN-.9,WIN-.2,WIN+.8,WIN+2.6)
+  if(dust>0){
+   ctx.fillStyle='#ffdf94';ctx.beginPath()
+   for(let i=0;i<64;i++){
+    const f=(i*.618+t*(.28+.12*(i%3)))%1,a=i*2.4+t*1.5,k=unit*(1.25-.45*f),d=unit*(.012+.022*(i%4)/3)*sin(f*PI)
+    const X=x+cos(a)*k*1.2,Y=y+unit*(1.05-2.1*f)+sin(a)*unit*.12
+    ctx.moveTo(X,Y-1.6*d);ctx.lineTo(X+d,Y);ctx.lineTo(X,Y+1.6*d);ctx.lineTo(X-d,Y)
+   }
+   ctx.globalAlpha=.9*dust;ctx.fill()
   }
   // The near half of the picture stays in the shade.
   const g=ctx.createLinearGradient(0,h*.3,0,h);g.addColorStop(0,'#0a142a00');g.addColorStop(1,'#0a142ad9');ctx.globalAlpha=up(t,.2,1.4)*.85;ctx.fillStyle=g;ctx.fillRect(0,0,w,h)

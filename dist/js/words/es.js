@@ -13,6 +13,7 @@ export default {
  yourCoat:"Tu pelaje",
  hint:"Salta las vallas. Esquiva los muros con ×.",
  start:"Correr",
+ preparing:"Preparando {0} %",
  mini:"Minijuego",
  auto:"Ver una carrera",
  how:"Cómo jugar",

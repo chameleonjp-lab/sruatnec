@@ -13,6 +13,7 @@ export default {
  yourCoat:"내 털색",
  hint:"울타리는 점프, × 표시 벽은 좌우로 피하세요.",
  start:"경주 시작",
+ preparing:"경주 준비 중 {0}%",
  mini:"미니 게임",
  auto:"경주 구경",
  how:"하는 법",

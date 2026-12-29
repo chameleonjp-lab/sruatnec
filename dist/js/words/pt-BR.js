@@ -13,6 +13,7 @@ export default {
  yourCoat:"Sua pelagem",
  hint:"Pule as cercas. Desvie dos muros com ×.",
  start:"Correr",
+ preparing:"Preparando {0}%",
  mini:"Minijogo",
  auto:"Ver uma corrida",
  how:"Como jogar",

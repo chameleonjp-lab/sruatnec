@@ -13,6 +13,7 @@ export default {
  yourCoat:"Màu lông của bạn",
  hint:"Nhảy qua hàng rào. Tránh tường có dấu ×.",
  start:"Vào đua",
+ preparing:"Đang chuẩn bị {0}%",
  mini:"Mini game",
  auto:"Xem đua",
  how:"Cách chơi",
