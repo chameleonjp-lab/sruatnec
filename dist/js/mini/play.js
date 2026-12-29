@@ -8,7 +8,7 @@ import {t as word} from '../words.js'
 // brought to the goal. The easier course before this one had another key.
 const KEY='ruatnec.mini2',CROP='ruatnec.mini2.carrots',CARD=1.15,FEAST=1.9
 const words=d=>word('w'+(d<60?1:d<300?2:d<800?3:d<1500?4:d<GOAL?5:6))
-export function createMini({host=document.querySelector('#track'),sound=silent,closed=()=>{},random=Math.random}={}){
+export function createMini({host=document.querySelector('#track'),sound=silent,closed=()=>{},countStart=()=>{},random=Math.random}={}){
  let root,canvas,g,play,far,record,note,card,halt,active=false,state='off',raf=0,before=0,rest=0,ratio=2,slow=0,gone=0
  let run,t=0,step=0,squash=0,air=0,stand=1,joy=0,shake=0,pop=0,fell=null,dust=[],said=0,mark=0,place='',best=0,crop=0,home=0,finger=null,shown='',late=[]
  const stored=(key,most)=>{try{const v=Number(localStorage.getItem(key));return v>0?Math.min(most,Math.floor(v)):0}catch{return 0}},keep=(key,v)=>{try{localStorage.setItem(key,String(v))}catch{}}
@@ -55,7 +55,9 @@ export function createMini({host=document.querySelector('#track'),sound=silent,c
   root.focus({preventScroll:true})
  }
  function start(){
+  if(state!=='ready'&&state!=='over')return
   show('run');card.textContent='';root.focus?.({preventScroll:true});joy=1
+  countStart()
   sound.music('race',.42,.4);sound.pace(1);sound.play({k:'cheer',gain:.4});sound.play({k:'nicker',gain:.6});say(word('soon',GOAL),2)
  }
  function pause(){

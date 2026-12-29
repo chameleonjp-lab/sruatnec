@@ -61,7 +61,7 @@ export async function prepareField(renderer,step,stopped){
  }
  return world
 }
-export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=>{},mini=()=>{},world=field(renderer)){
+export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=>{},mini=()=>{},world=field(renderer),countStart=()=>{}){
  const {scene,cam,showAhead,people,day,alive,bits,crop}=world,witness=watch()
  const calm=typeof window.matchMedia==='function'&&!!window.matchMedia('(prefers-reduced-motion: reduce)').matches
  let rush=0,trail=0,lost=false,rank=1,played=0,script=joy,jolt=0,settled=.64
@@ -365,7 +365,10 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   if(mode==='count'){
    countdown-=dt
    setText(caption,String(Math.ceil(countdown)))
-   if(countdown<=0){dt=-countdown;mode='run';meter.start();caption.textContent='GO!';message=.62;$('#gameButtons').style.opacity='1'}
+   if(countdown<=0){
+    dt=-countdown;mode='run';meter.start();caption.textContent='GO!';message=.62;$('#gameButtons').style.opacity='1'
+    if(!diagnostic)countStart()
+   }
   }
   if(mode==='run'){
    for(let k in hold)if((hold[k]-=dt)<=0){act(k);hold[k]=.285}

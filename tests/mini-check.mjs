@@ -91,10 +91,12 @@ const panel=el(),speaker=el({id:'sound'}),host={children:[panel,speaker],append(
 const {createMini}=await import('../dist/js/mini/play.js'),{createSound}=await import('../dist/js/audio/sound.js')
 assert(createSound({make(){throw Error()},get:()=>Promise.resolve(null)}).prepare('mini') instanceof Promise)
 const heard=[];let closed=0;const sound={prepare:k=>heard.push('prepare '+k),play:c=>{assert(c.gain===undefined||c.gain>0);heard.push(c.k)},hush:()=>heard.push('hush'),music:(k,v)=>heard.push('music '+k),pace(){}}
-const mini=createMini({host,sound,closed:()=>closed++,random:dice(5)});assert.equal(mini.best,0)
+let starts=0
+const mini=createMini({host,sound,countStart:()=>starts++,closed:()=>closed++,random:dice(5)});assert.equal(mini.best,0)
 const run=(s,each)=>{for(let i=0;i<s*50;i++){if(!tick)return;now+=20;const f=tick;tick=null;f(now);if(each?.())return}},touch=(id=1,type='touch',button=0)=>bits['#miniPlay'].heard.pointerdown({pointerId:id,pointerType:type,button}),up=(id=1)=>root.heard.pointerup({pointerId:id}),key=(k,repeat=false)=>on.keydown({key:k,repeat,preventDefault(){}})
 mini.pause();assert(!mini.active);mini.open();mini.open();assert(mini.active&&mini.state==='ready'&&!root.hidden&&panel.inert&&!speaker.inert)
 run(2);assert.equal(mini.run.d,0,'nothing moves before the first tap');assert(bits['#miniCard'].innerHTML.includes('押すとジャンプ'))
+assert.equal(starts,0)
 touch(1,'mouse',2);assert.equal(mini.state,'ready');touch();up();assert.equal(mini.state,'run');assert.equal(mini.run.time,0);run(1);assert(mini.run.d>1);assert(heard.includes('step')&&heard.includes('cheer'))
 // The jump starts with the finger, not with the click, and quick taps count.
 touch();run(.04);assert(mini.run.air&&heard.includes('snort'));up(9);up();while(mini.run.air)run(.02);assert(heard.includes('land'));touch(2);run(.04);assert(mini.run.air);up(2)
@@ -102,7 +104,9 @@ touch();run(.04);assert(mini.run.air&&heard.includes('snort'));up(9);up();while(
 for(const stop of [()=>bits['#miniHalt'].onclick(),()=>key('Escape'),()=>mini.pause()]){stop();assert.equal(mini.state,'pause');const d=mini.run.d;run(1);touch();assert.equal(mini.run.d,d);again.onclick();assert.equal(mini.state,'run');run(.1);assert(mini.run.d>d)}
 // Down he goes. The card comes a moment later, taps before it do nothing.
 run(30,()=>mini.run.over);assert(mini.run.over);const first=Math.floor(mini.run.d);touch();up();mini.pause();run(.5);assert.equal(mini.state,'run');run(1);assert.equal(mini.state,'over');assert(heard.includes('laugh'));assert.equal(store['ruatnec.mini2'],String(first));assert(bits['#miniCard'].innerHTML.includes(first+'<small>'))
+assert.equal(starts,1,'jumps and resumes do not count')
 document.activeElement=again;key(' ',true);assert.equal(mini.state,'over','a key held down does not start again');again.onclick();assert.equal(mini.state,'run');assert(mini.run.d<.1)
+assert.equal(starts,2,'retry counts once')
 // Played by the hand of the first part, through the keys.
 {const hand=makeHand({get things(){return mini.run.things},get d(){return mini.run.d},get air(){return mini.run.air},get speed(){return mini.run.speed},get over(){return mini.run.over},get done(){return mini.run.done},press(){key(' ')},release(){on.keyup({key:' '})}});run(60,()=>{hand(.02);return mini.run.d>260||mini.run.over})}
 assert(mini.run.d>260,'lost at '+mini.run.d);assert(heard.includes('crunch')&&bits['#miniFar'].textContent.endsWith(' m'))

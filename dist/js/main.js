@@ -11,6 +11,8 @@ import {createTale} from './story/tale.js'
 import {createMini} from './mini/play.js'
 import {guardBack,guardTouch} from './touch.js'
 import {language,languages,speak,t,translate,wanted} from './words.js'
+import {createCounter} from './starts.js'
+const countStart=createCounter()
 applyIcons()
 // Keep the full starting resolution throughout the race and both endings.
 const ease=makeEase({steps:[1]})
@@ -58,7 +60,7 @@ for(const type of ['click','keydown'])window.addEventListener(type,keepPlace)
 // it goes on getting ready.
 const tale=createTale({sound,closed(){sound.forget('tale');sound.music('song',.6);clock?.schedule();confess();$('#begin')?.focus?.({preventScroll:true,focusVisible:false})}})
 // So does the small game on the same vase.
-const mini=createMini({sound,closed(){sound.forget('mini');sound.pace(1);sound.music('song',.6,.6);clock?.schedule();confess();$('#mini-game')?.focus?.({preventScroll:true,focusVisible:false})}})
+const mini=createMini({sound,countStart,closed(){sound.forget('mini');sound.pace(1);sound.music('song',.6,.6);clock?.schedule();confess();$('#mini-game')?.focus?.({preventScroll:true,focusVisible:false})}})
 const covered=()=>tale.active||mini.active
 const canvas=$('#canvas'),stage=$('#rCanvas'),loading=$('#loading'),sheet=$('#racePanel')
 let renderer,race,clock,ready=false,started=false,disposed=false,lost=false,broken=false,observer,resizeFrame=0
@@ -206,7 +208,7 @@ async function build(){
   gain('field',1)
   await Promise.all([runner,order])
   if(disposed)return
-  race=createRace(renderer,goBack,remember,sound,()=>tale.open(),()=>mini.open(),world)
+  race=createRace(renderer,goBack,remember,sound,()=>tale.open(),()=>mini.open(),world,countStart)
   aspect();race.open(selected,false,true);gain('race',.5)
   // Do the first full menu draw before accepting a start tap.
   if(gl&&!stopped()){race.frame(0);await paint();if(disposed)return}
