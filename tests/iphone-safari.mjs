@@ -34,10 +34,21 @@ function driver(){
  // Somebody who has raced before may let the race run by itself.
  localStorage.setItem('ruatnec.played','1');localStorage.setItem('ruatnec.lang','ja')
  const $=sel=>document.querySelector(sel)
- const log=(kind,detail)=>fetch('/report',{method:'POST',body:JSON.stringify({kind,detail})})
+ // A report that cannot be sent says nothing about the game, so it is sent again
+ // and never counts as a failure of the game. If 'pass' itself is never heard,
+ // the run still ends as timed out.
+ let unsent=0
+ const log=async(kind,detail)=>{
+  const body=JSON.stringify({kind,detail})
+  for(let i=0;i<8;i++){
+   try{const res=await fetch('/report',{method:'POST',body});if(res.ok){if(unsent&&kind!=='unsent'){const n=unsent;unsent=0;log('unsent',n)}return}}catch{}
+   unsent++
+   await new Promise(done=>setTimeout(done,500))
+  }
+ }
  const fail=msg=>log('fail',String(msg))
  addEventListener('error',e=>{if(e.message)fail(e.message+' '+e.filename+':'+e.lineno)})
- addEventListener('unhandledrejection',e=>fail(e.reason))
+ addEventListener('unhandledrejection',e=>fail(e.reason+' '+(e.reason?.stack||'').slice(0,500)))
  log('opening',[navigator.userAgent,innerWidth,innerHeight,devicePixelRatio])
  // Long stops, told apart: the page alone (a frame is late, the worker is not),
  // or the whole machine (the worker, or even the server, is late as well).
