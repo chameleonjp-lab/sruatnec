@@ -214,7 +214,7 @@ export function paint(g,w,h,s,{safe=0,make}={}){
  if(L.flat){meander(g,x,L.y-b*1.05,ww,b*.85,CLAY);meander(g,x,L.y+L.ph+b*.2,ww,b*.85,CLAY);rays(g,x,L.y+L.ph+b*1.3,ww,b)}
  else{tongues(g,0,L.y-b*2.65,w,b*1.2);meander(g,0,L.y-b*1.2,w,b*.95,CLAY);meander(g,0,L.y+L.ph+b*.25,w,b*.95,CLAY);rays(g,0,L.y+L.ph+b*1.45,w,b*1.4)}
  // The gloss of the vase. The right side stays clear: there comes the next one.
- const q=g.createLinearGradient(0,0,w,0);q.addColorStop(0,'#00000088');q.addColorStop(.12,'#00000010');q.addColorStop(.2,'#fff2d614');q.addColorStop(.28,'#fff2d600');q.addColorStop(.93,'#00000000');q.addColorStop(1,'#00000055');g.fillStyle=q;g.fillRect(0,0,w,h)
+ const q=g.createLinearGradient(0,0,w,0);q.addColorStop(0,'#00000088');q.addColorStop(.12,'#00000010');q.addColorStop(.28,'#00000000');q.addColorStop(.93,'#00000000');q.addColorStop(1,'#00000055');g.fillStyle=q;g.fillRect(0,0,w,h)
  const full=harvest(g,L,s)
  return {...L,row:full.y,ground,scale:k,left:l}
 }
