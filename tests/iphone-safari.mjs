@@ -61,12 +61,14 @@ function driver(){
   requestAnimationFrame(watch)
  }
  requestAnimationFrame(watch)
- let started=false,paused=false,replayed=false,lastReplay=false,sector=0,last='',distance=0
+ let told='',started=false,paused=false,replayed=false,lastReplay=false,sector=0,last='',distance=0
  const startTime=performance.now(),startTimeWall=Date.now()
  const timer=setInterval(()=>{
   if(!$('#lost').hidden){clearInterval(timer);return fail('WebGL context lost')}
   if(!started){
-   if(performance.now()-startTime>90000){clearInterval(timer);return fail('Start timeout: '+$('#loading').textContent)}
+   const share=$('#loading').hidden&&$('#begin')?.textContent||''
+   if(share!==told){told=share;log('preparing',[Date.now()-startTimeWall,share])}
+   if(performance.now()-startTime>90000){clearInterval(timer);return fail('Start timeout: '+($('#loading').hidden?$('#begin')?.textContent:$('#loading').textContent))}
    if(!$('#testRun')||$('#testRun').disabled||!$('#loading').hidden)return
    const canvas=$('#canvas')
    canvas.addEventListener('webglcontextlost',()=>fail('WebGL context lost'))

@@ -136,23 +136,34 @@ function stand(){
 function front(){
  stand();loading.hidden=true;sound.music('song',.6)
  if(!tale.seen&&!location.hash)tale.open(true)
- let before=performance.now()
+ let before=performance.now(),late=0
  const beat=now=>{
   if(ready||broken||disposed)return
   requestAnimationFrame(beat)
-  const dt=Math.min(.1,Math.max(0,(now-before)/1000));before=now
-  if(!covered())animateMenu(selected,dt)
+  // Every picture of the band is paid for by the race that is being prepared.
+  // A device that is late already gets four a second instead of all.
+  const spent=now-before
+  if(spent>60)late=8
+  if(late&&spent<250)return
+  if(late)late--
+  before=now
+  if(!covered())animateMenu(selected,Math.min(.25,Math.max(0,spent/1000)))
  }
  requestAnimationFrame(beat)
 }
 // The least that a race needs, by its share of the usual waiting time. The
 // download of the runner is counted in bytes, the rest in finished steps.
 const shares={runner:.62,order:.04,shape:.08,field:.18,race:.08},got={}
+let told=0
 function gain(part,x){
  got[part]=Math.max(got[part]||0,Math.min(1,x))
  let sum=0
  for(const k in got)sum+=shares[k]*got[k]
- prepared(Math.min(.99,sum))
+ // Every new figure repaints the panel. Five a second are enough to read while
+ // the bytes come in.
+ const now=performance.now()
+ if(part==='runner'&&x<1&&now-told<200)return
+ told=now;prepared(Math.min(.99,sum))
 }
 // A failure waits for the end of the story or the small game.
 function confess(){
@@ -163,7 +174,7 @@ function confess(){
 }
 async function build(){
  try{
-  prepared(null);stage.classList.add('coming')
+  prepared(null)
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,stencil:true,powerPreference:'high-performance'})
   if(gl)renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true})
   else{
@@ -193,15 +204,15 @@ async function build(){
   const step=()=>{gain('field',++steps/5);return paint()}
   const world=gl&&!stopped()?await prepareField(renderer,step,stopped):undefined
   gain('field',1)
-  await Promise.all([runner,order]);await paint()
+  await Promise.all([runner,order])
   if(disposed)return
   race=createRace(renderer,goBack,remember,sound,()=>tale.open(),()=>mini.open(),world)
   aspect();race.open(selected,false,true);gain('race',.5)
   // Do the first full menu draw before accepting a start tap.
-  if(gl&&!stopped()){await paint();if(disposed)return;if(!stopped())race.frame(0);await paint();if(disposed)return}
+  if(gl&&!stopped()){race.frame(0);await paint();if(disposed)return}
   observer=new ResizeObserver(queue);observer.observe(stage)
   clock=makeClock(renderer,update,()=>!document.hidden&&!lost&&!covered()&&race.needsFrame(),()=>race.refresh())
-  ready=true;prepared(1);stage.classList.remove('coming')
+  ready=true;prepared(1)
   remember(selected);if(!sound.muted)sound.preload()
   resume()
  }catch(error){
