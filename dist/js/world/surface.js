@@ -1,4 +1,5 @@
 import * as T from '../../vendor/three/three.module.min.js'
+import {desk} from '../render/ease.js'
 // Hand-worked surfaces for the course on WebGL: stone, wood, leaves, rock, water
 // and cloth, moved by one wind. One small tiling image is computed here, so no
 // file is added. The CPU renderer ignores all of this.
@@ -7,7 +8,8 @@ const {floor,min,max,sqrt,sin,cos,PI}=Math
 // The lit copy has the tooth seen from the upper left in its red channel instead,
 // so one look is enough where two would be needed.
 const made=new Map()
-export function grain(size=128,lit=false){
+const TILE=desk?256:128
+export function grain(size=TILE,lit=false){
  const key=size+(lit?'l':'');if(made.has(key))return made.get(key)
  const lattice=n=>{const a=[];let s=n*7919+11;for(let i=0;i<n*n;i++){s=(Math.imul(s,1664525)+1013904223)>>>0;a.push(s/4294967296)}return a}
  const smooth=n=>{const a=lattice(n);return (x,y)=>{
@@ -25,7 +27,7 @@ export function grain(size=128,lit=false){
   data[k+2]=255*max(0,min(1,(1.05-q[0]*1.25)*(.55+.45*q[2])));data[k+3]=255*min(1,(q[1]-q[0])*3.2)
  }
  if(lit){const h=data.slice();for(let y=0;y<size;y++)for(let x=0;x<size;x++){const k=4*(y*size+x),q=4*(((y+size-1)%size)*size+(x+1)%size)+1;data[k]=max(0,min(255,128+(h[k+1]-h[q])*3))}}
- const t=new T.DataTexture(data,size,size);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=1;t.needsUpdate=true
+ const t=new T.DataTexture(data,size,size);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=desk?8:1;t.needsUpdate=true
  made.set(key,t);return t
 }
 // ---- what a thing is made of ----
@@ -111,7 +113,7 @@ function tongue(){
 }
 export const plain={box:new T.BoxGeometry(),col:new T.CylinderGeometry(.50,.50,1,12),bush:new T.IcosahedronGeometry(.60,0),ring:new T.TorusGeometry(.43,.068,6,18)}
 let fine
-export const worn=()=>fine??={box:mark(new T.BoxGeometry(),0),col:mark(indexed(new T.CylinderGeometry(.5,.5,1,14)),1),bush:mark(round(0,0),2),crown:mark(round(1,.13),2),ring:mark(new T.TorusGeometry(.43,.068,6,18),3),cloth:mark(sheet(),4),tuft:mark(blades(),5),flame:mark(tongue(),6)}
+export const worn=()=>fine??={box:mark(new T.BoxGeometry(),0),col:mark(indexed(new T.CylinderGeometry(.5,.5,1,14)),1),bush:mark(desk?round(1,.07):round(0,0),2),crown:mark(desk?round(3,.16):round(1,.13),2),ring:mark(new T.TorusGeometry(.43,.068,6,18),3),cloth:mark(sheet(),4),tuft:mark(blades(),5),flame:mark(tongue(),6)}
 // ---- wind, clouds and the direction of the shadows ----
 export function weather(){
  const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?.3:1
@@ -120,8 +122,9 @@ export function weather(){
 export function worked(soft){
  const m=new T.MeshLambertMaterial()
  if(soft)return m
- const air=m.userData.air=weather();air.grainMap={value:grain()};air.litMap={value:grain(128,true)}
- m.customProgramCacheKey=()=>'course-worked-3'
+ const air=m.userData.air=weather();air.grainMap={value:grain()};air.litMap={value:grain(TILE,true)}
+ if(desk)m.defines={FINE:''}
+ m.customProgramCacheKey=()=>'course-worked-4'
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,air)
   s.vertexShader=`attribute float form;uniform float clock,wind;uniform sampler2D grainMap;varying float vVeil;
@@ -163,6 +166,10 @@ varying vec3 vSpot;varying vec4 vFace;flat varying vec2 vMatter;varying float vP
  {
   float up=dot(normalize(vNormal),(viewMatrix*vec4(0.,1.,0.,0.)).xyz),side=step(up,.5),tone=1.;
   vec3 c=diffuseColor.rgb;
+#ifdef FINE
+  // A second, much smaller grain for what is near. A phone has no room for it.
+  float near=1.-smoothstep(7.,30.,vViewPosition.z);
+#endif
   if(kind==1){
    bool track=abs(vSpot.x)<4.02;
    vec2 at=vSpot.xz*(track?vec2(.52,.17):vec2(.43));
@@ -205,7 +212,12 @@ varying vec3 vSpot;varying vec4 vFace;flat varying vec2 vMatter;varying float vP
   }else if(kind==4){
    if(form==5.){tone=mix(.55,1.28,vPart);c=mix(c,c*vec3(1.22,1.14,.72),vPart*.6);}
    else{
+#ifdef FINE
+    // Mirrored on the left, where the slant would otherwise smear along the crown.
+    vec2 at=vec2((vSpot.x<0.?-vSpot.x:vSpot.x)+vSpot.z*.62,vSpot.y*.92+vSpot.z*.31);
+#else
     vec2 at=vec2(vSpot.x+vSpot.z*.62,vSpot.y*.92+vSpot.z*.31);
+#endif
     vec4 a=pick(at*.17),b=pick(at*.46),e=pick(at*.21+.4);
     float leafy=mix(b.b,a.b,.42);
     tone=mix(.50,1.36,smoothstep(.08,.82,leafy))*mix(.70,1.16,smoothstep(-.75,.75,up))*(1.+(e.r-.5)*.5);
@@ -235,6 +247,19 @@ varying vec3 vSpot;varying vec4 vFace;flat varying vec2 vMatter;varying float vP
    vec3 n=normalize(vNormal),e=normalize(vViewPosition),l=normalize((viewMatrix*vec4(-.42,.84,.34,0.)).xyz);
    float s=pow(max(dot(n,normalize(e+l)),0.),18.);tone=.90+.25*pick(vFace.xy*.8+vSpot.z*.1).g;c+=vec3(1.,.86,.52)*s*.75;
   }else if(kind==0)tone=1.+(pick(vFace.xy*.36+vSpot.z*.05).g-.5)*.20;
+#ifdef FINE
+  if(near>0.){
+   if(kind==4&&form!=5.){
+    // Single leaves, each with a lit upper side and a dark gap below it.
+    vec2 at=vec2((vSpot.x<0.?-vSpot.x:vSpot.x)+vSpot.z*.62,vSpot.y*.92+vSpot.z*.31);vec4 f=pick(at*.92+.17),h=pick(at*.92+vec2(.182,.158));
+    tone*=1.+near*((f.b-.36)*1.25+clamp((f.b-h.b)*1.1,-.3,.3));
+   }else if(kind==1||kind==6){
+    vec4 f=feel(vSpot.xz*(kind==1?vec2(1.9,1.45):vec2(2.3)));tone*=1.+near*(clamp((f.r-.5)*.62,-.2,.2)+(f.g-.5)*.16);
+   }else if(kind==2||kind==8){vec4 f=feel(vFace.xy*1.7+vSpot.z*.11);tone*=1.+near*(clamp((f.r-.5)*.5,-.16,.16)+(f.g-.5)*.14);}
+   else if(kind==3){bool along=vFace.z>=vFace.w&&form!=1.;vec2 at=along?vFace.xy:vFace.yx;tone*=1.+near*(pick(vec2(at.x*.31,at.y*3.9)+vSpot.zx*.013).g-.5)*.42;}
+   else if(kind==7)tone*=1.+near*(.10*sin(vFace.x*vFace.z*150.)*sin(vFace.y*vFace.w*150.))*(1.-smoothstep(.2,.9,fwidth(vFace.y*vFace.w)*150.));
+  }
+#endif
   if(form==6.)c=mix(c*1.15+vec3(.25,.16,.02)*(1.-vPart),c*vec3(1.,.42,.22),smoothstep(.35,1.,vPart));
   if(form==0.&&kind!=1&&kind!=6&&kind!=5){
    // The edges of worked things are worn bright.

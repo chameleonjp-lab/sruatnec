@@ -17,8 +17,10 @@ time+=900;b=el();const one=at(1,150,300,b),two=at(2,250,300,b);assert(!fire('tou
 fire('touchend',b,[two],[one]);assert.equal(b.clicks,1);fire('touchend',b,[one],[]);assert.equal(b.clicks,1)
 time+=900;b=el();fire('touchstart',b,[at(1,10,9,b)]);fire('touchcancel',b,[at(1,10,9,b)],[]);assert.equal(b.clicks,0)
 // Steering answers pointer events, so a click here would act twice.
-for(const place of ['#gameButtons','#miniPlay'])for(let i=0;i<3;i++){time+=90;b=el(place);assert.equal(tap(b,20,700)[0],true);assert.equal(b.clicks,0)}
+for(const place of ['#gameButtons','#miniPlay','#rCanvas'])for(let i=0;i<3;i++){time+=90;b=el(place);assert.equal(tap(b,20,700)[0],true);assert.equal(b.clicks,0)}
 for(const type of ['gesturestart','gesturechange','gestureend','dblclick']){let n=0;on[type]({preventDefault(){n++}});assert.equal(n,1)}
+// A stroke over the race belongs to the race alone, from its first point on.
+time+=900;b=el('#rCanvas');assert(fire('touchstart',b,[at(1,150,400,b)]));assert(fire('touchmove',b,[at(1,240,400,b)]));fire('touchend',b,[at(1,240,400,b)],[]);assert.equal(b.clicks,0)
 // Scrolling the panels with one finger stays possible.
 time+=900;b=el();fire('touchstart',b,[at(1,200,500,b)]);assert(!fire('touchmove',b,[at(1,200,400,b)]))
 const entries=[null];let i=0,pop,stays=0

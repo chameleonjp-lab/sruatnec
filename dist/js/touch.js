@@ -7,16 +7,19 @@ export const EDGE=26,AGAIN=350,STILL=14
 export function guardTouch(page,view,now=()=>performance.now()){
  const held=new Map(),options={capture:true,passive:false};let last=-Infinity
  const stop=e=>{if(e.cancelable!==false)e.preventDefault()}
+ // The driving buttons and the strokes over the race work on pointer events and
+ // never need the browser. Browsers inside apps, that of X for one, would take a
+ // stroke to the right as "back to the timeline": they get nothing of it.
+ const steering=e=>e.target.closest?.('#gameButtons,#miniPlay,#rCanvas')
  function start(e){
-  // The driving buttons work on pointer events and never need the browser.
-  const drive=e.target.closest?.('#gameButtons,#miniPlay')
+  const drive=steering(e)
   let side=false;for(const t of e.changedTouches)side||=t.clientX<EDGE||t.clientX>view.innerWidth-EDGE
   if(!drive&&!side&&e.touches.length<2&&now()-last>AGAIN)return
   stop(e)
   if(!drive)for(const t of e.changedTouches)held.set(t.identifier,[t.clientX,t.clientY,t.target])
  }
  function move(e){
-  if(e.touches.length>1)stop(e)
+  if(e.touches.length>1||steering(e))stop(e)
   for(const t of e.changedTouches){const h=held.get(t.identifier);if(h&&Math.hypot(t.clientX-h[0],t.clientY-h[1])>STILL)held.delete(t.identifier)}
  }
  function end(e){

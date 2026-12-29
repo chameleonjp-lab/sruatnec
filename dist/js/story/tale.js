@@ -1,6 +1,7 @@
 import {pictures,line,score,beds,VOICE,paint,vase,layout} from './pictures.js'
 import {silent} from '../audio/sound.js'
 import {t as words} from '../words.js'
+import {desk} from '../render/ease.js'
 // The opening story on its own layer. It reads nothing from the race and leaves
 // nothing behind. A tap turns the vase, the skip key is there at all times.
 const KEY='ruatnec.tale',TURN=.6,FLIGHT=1.15
@@ -16,7 +17,7 @@ export function createTale({host=document.querySelector('#track'),sound=silent,c
  function build(){
   root=document.createElement('section');root.id='tale';root.hidden=true;root.tabIndex=-1
   root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('data-label','story');root.setAttribute('aria-label',words('story'))
-  root.innerHTML='<canvas aria-hidden="true"></canvas><header class="taleName"><h1 data-t="name">'+words('name')+'</h1><p data-t="sub">'+words('sub')+'</p></header><p id="taleLine" aria-live="polite"><b></b><span></span></p><div id="taleKeys"><div id="taleDots" aria-hidden="true">'+'<i></i>'.repeat(pictures.length)+'<span data-t="next">'+words('next')+'</span></div><button id="taleGo" class="primary" data-t="begin">'+words('begin')+'</button><button id="taleSkip" class="sub" data-t="skip">'+words('skip')+'</button></div>'
+  root.innerHTML='<canvas aria-hidden="true"></canvas><header class="taleName"><h1 data-t="name">'+words('name')+'</h1><p data-t="sub">'+words('sub')+'</p></header><p id="taleLine" aria-live="polite"><b></b><span></span></p><div id="taleKeys"><div id="taleDots" aria-hidden="true">'+'<i></i>'.repeat(pictures.length)+'<span data-t="next">'+words('next')+'</span></div><button id="taleGo" class="primary" data-key="Enter"><span data-t="begin">'+words('begin')+'</span></button><button id="taleSkip" class="sub" data-key="Esc"><span data-t="skip">'+words('skip')+'</span></button></div>'
   host.append(root)
   const get=s=>root.querySelector(s);canvas=get('canvas');g=canvas.getContext('2d',{alpha:false});said=get('#taleLine');dots=[...root.querySelectorAll('#taleDots i')];go=get('#taleGo');skip=get('#taleSkip')
   go.onclick=e=>{e.stopPropagation();begin()};skip.onclick=e=>{e.stopPropagation();close()}
@@ -29,7 +30,7 @@ export function createTale({host=document.querySelector('#track'),sound=silent,c
   else if(e.key==='Tab'&&scene>=0){e.preventDefault();skip.focus()}
  }
  function size(){
-  const w=root.clientWidth||2,h=root.clientHeight||2,r=Math.min(devicePixelRatio||1,ratio,Math.sqrt(2200000/(w*h))),W=Math.round(w*r),H=Math.round(h*r)
+  const w=root.clientWidth||2,h=root.clientHeight||2,r=Math.min(devicePixelRatio||1,ratio,Math.sqrt((desk?5000000:2200000)/(w*h))),W=Math.round(w*r),H=Math.round(h*r)
   if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
   g.setTransform(W/w,0,0,H/h,0,0);return [w,h]
  }

@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="馬の頭と人間の脚をもつスロウタンケが神殿のコースを走る様子">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./assets/images/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/race.css?v=20261230e">
+<link rel="stylesheet" href="./css/race.css?v=20261230f">
 <link rel="preload" as="image" href="./assets/images/olympia.png">
 </head>
 <body>
@@ -28,11 +28,11 @@
  <div id="hud" hidden>
   <div class="stats"><div id="place"></div><div id="length"></div></div>
   <div class="dashline"><div id="progress"></div></div>
-  <button id="pauseRace" class="glass" data-ico="pause" data-label="pause"></button>
+  <button id="pauseRace" class="glass" data-key="Esc" data-ico="pause" data-label="pause"></button>
   <div id="banner" role="status"></div>
   <div id="gameButtons">
    <div id="move"><button id="left" data-ico="left" data-label="left"></button><button id="right" data-ico="right" data-label="right"></button></div>
-   <div id="attack"><div id="fight"><button id="shove"><span data-t="shove"></span></button><button id="butt" data-ico="burst"><span data-t="butt"></span></button></div><button id="leap" data-ico="leap"><span data-t="leap"></span></button></div>
+   <div id="attack"><div id="fight"><button id="shove" data-key="X"><span data-t="shove"></span></button><button id="butt" data-ico="burst" data-key="C"><span data-t="butt"></span></button></div><button id="leap" data-ico="leap" data-key="↑"><span data-t="leap"></span></button></div>
   </div>
  </div>
  <button id="sound" class="glass" aria-pressed="true"></button>
@@ -50,6 +50,7 @@
    <dt data-t="gCarrot"></dt><dd data-t="gCarrotText"></dd>
    <dt data-t="gFight"></dt><dd data-t="gFightText"></dd>
   </dl>
+  <p class="strokes" data-t="gSwipe"></p>
   <p class="keys" data-t="gKeys"></p>
   <button class="primary" autofocus data-t="menu"></button>
  </form>
@@ -60,75 +61,76 @@
 <script type="importmap">
 {
  "imports": {
-  "./js/actors/actor.js": "./js/actors/actor.js?v=20261230e",
-  "./js/actors/celebrate.js": "./js/actors/celebrate.js?v=20261230e",
-  "./js/actors/atelier.js": "./js/actors/atelier.js?v=20261230e",
-  "./js/actors/staff.js": "./js/actors/staff.js?v=20261230e",
-  "./js/actors/palace.js": "./js/actors/palace.js?v=20261230e",
-  "./js/actors/lament.js": "./js/actors/lament.js?v=20261230e",
-  "./js/actors/motion.js": "./js/actors/motion.js?v=20261230e",
-  "./js/actors/steps.js": "./js/actors/steps.js?v=20261230e",
-  "./js/audio/sound.js": "./js/audio/sound.js?v=20261230e",
-  "./js/starts.js": "./js/starts.js?v=20261230e",
-  "./js/main.js": "./js/main.js?v=20261230e",
-  "./js/menu.js": "./js/menu.js?v=20261230e",
-  "./js/mini/picture.js": "./js/mini/picture.js?v=20261230e",
-  "./js/mini/play.js": "./js/mini/play.js?v=20261230e",
-  "./js/mini/run.js": "./js/mini/run.js?v=20261230e",
-  "./js/navigation.js": "./js/navigation.js?v=20261230e",
-  "./js/race/backstage.js": "./js/race/backstage.js?v=20261230e",
-  "./js/race/carrots.js": "./js/race/carrots.js?v=20261230e",
-  "./js/race/clearance.js": "./js/race/clearance.js?v=20261230e",
-  "./js/race/crossing.js": "./js/race/crossing.js?v=20261230e",
-  "./js/race/diagnostic.js": "./js/race/diagnostic.js?v=20261230e",
-  "./js/race/forehead.js": "./js/race/forehead.js?v=20261230e",
-  "./js/race/meet.js": "./js/race/meet.js?v=20261230e",
-  "./js/race/pace.js": "./js/race/pace.js?v=20261230e",
-  "./js/race/race.js": "./js/race/race.js?v=20261230e",
-  "./js/race/reactions.js": "./js/race/reactions.js?v=20261230e",
-  "./js/race/strategy.js": "./js/race/strategy.js?v=20261230e",
-  "./js/render/clock.js": "./js/render/clock.js?v=20261230e",
-  "./js/render/ease.js": "./js/render/ease.js?v=20261230e",
-  "./js/render/fast.js": "./js/render/fast.js?v=20261230e",
-  "./js/render/kernels.js": "./js/render/kernels.js?v=20261230e",
-  "./js/render/software.js": "./js/render/software.js?v=20261230e",
-  "./js/story/figures.js": "./js/story/figures.js?v=20261230e",
-  "./js/story/frieze.js": "./js/story/frieze.js?v=20261230e",
-  "./js/story/pictures.js": "./js/story/pictures.js?v=20261230e",
-  "./js/story/puppet.js": "./js/story/puppet.js?v=20261230e",
-  "./js/story/tale.js": "./js/story/tale.js?v=20261230e",
-  "./js/touch.js": "./js/touch.js?v=20261230e",
-  "./js/ui.js": "./js/ui.js?v=20261230e",
-  "./js/words.js": "./js/words.js?v=20261230e",
-  "./js/words/ja.js": "./js/words/ja.js?v=20261230e",
-  "./js/words/en.js": "./js/words/en.js?v=20261230e",
-  "./js/words/es.js": "./js/words/es.js?v=20261230e",
-  "./js/words/pt-BR.js": "./js/words/pt-BR.js?v=20261230e",
-  "./js/words/zh-Hans.js": "./js/words/zh-Hans.js?v=20261230e",
-  "./js/words/fr.js": "./js/words/fr.js?v=20261230e",
-  "./js/words/de.js": "./js/words/de.js?v=20261230e",
-  "./js/words/ko.js": "./js/words/ko.js?v=20261230e",
-  "./js/words/ru.js": "./js/words/ru.js?v=20261230e",
-  "./js/words/it.js": "./js/words/it.js?v=20261230e",
-  "./js/words/zh-Hant.js": "./js/words/zh-Hant.js?v=20261230e",
-  "./js/words/id.js": "./js/words/id.js?v=20261230e",
-  "./js/words/tr.js": "./js/words/tr.js?v=20261230e",
-  "./js/words/vi.js": "./js/words/vi.js?v=20261230e",
-  "./js/words/th.js": "./js/words/th.js?v=20261230e",
-  "./js/world/arena.js": "./js/world/arena.js?v=20261230e",
-  "./js/world/carrots.js": "./js/world/carrots.js?v=20261230e",
-  "./js/world/circuit.js": "./js/world/circuit.js?v=20261230e",
-  "./js/world/clip.js": "./js/world/clip.js?v=20261230e",
-  "./js/world/life.js": "./js/world/life.js?v=20261230e",
-  "./js/world/mood.js": "./js/world/mood.js?v=20261230e",
-  "./js/world/obstacles.js": "./js/world/obstacles.js?v=20261230e",
-  "./js/world/scenery.js": "./js/world/scenery.js?v=20261230e",
-  "./js/world/sky.js": "./js/world/sky.js?v=20261230e",
-  "./js/world/sparks.js": "./js/world/sparks.js?v=20261230e",
-  "./js/world/stands.js": "./js/world/stands.js?v=20261230e",
-  "./js/world/surface.js": "./js/world/surface.js?v=20261230e"
+  "./js/actors/actor.js": "./js/actors/actor.js?v=20261230f",
+  "./js/actors/celebrate.js": "./js/actors/celebrate.js?v=20261230f",
+  "./js/actors/atelier.js": "./js/actors/atelier.js?v=20261230f",
+  "./js/actors/staff.js": "./js/actors/staff.js?v=20261230f",
+  "./js/actors/palace.js": "./js/actors/palace.js?v=20261230f",
+  "./js/actors/lament.js": "./js/actors/lament.js?v=20261230f",
+  "./js/actors/motion.js": "./js/actors/motion.js?v=20261230f",
+  "./js/actors/steps.js": "./js/actors/steps.js?v=20261230f",
+  "./js/audio/sound.js": "./js/audio/sound.js?v=20261230f",
+  "./js/starts.js": "./js/starts.js?v=20261230f",
+  "./js/main.js": "./js/main.js?v=20261230f",
+  "./js/menu.js": "./js/menu.js?v=20261230f",
+  "./js/mini/picture.js": "./js/mini/picture.js?v=20261230f",
+  "./js/mini/play.js": "./js/mini/play.js?v=20261230f",
+  "./js/mini/run.js": "./js/mini/run.js?v=20261230f",
+  "./js/navigation.js": "./js/navigation.js?v=20261230f",
+  "./js/race/backstage.js": "./js/race/backstage.js?v=20261230f",
+  "./js/race/carrots.js": "./js/race/carrots.js?v=20261230f",
+  "./js/race/clearance.js": "./js/race/clearance.js?v=20261230f",
+  "./js/race/crossing.js": "./js/race/crossing.js?v=20261230f",
+  "./js/race/diagnostic.js": "./js/race/diagnostic.js?v=20261230f",
+  "./js/race/forehead.js": "./js/race/forehead.js?v=20261230f",
+  "./js/race/meet.js": "./js/race/meet.js?v=20261230f",
+  "./js/race/pace.js": "./js/race/pace.js?v=20261230f",
+  "./js/race/race.js": "./js/race/race.js?v=20261230f",
+  "./js/race/reactions.js": "./js/race/reactions.js?v=20261230f",
+  "./js/race/strategy.js": "./js/race/strategy.js?v=20261230f",
+  "./js/race/swipe.js": "./js/race/swipe.js?v=20261230f",
+  "./js/render/clock.js": "./js/render/clock.js?v=20261230f",
+  "./js/render/ease.js": "./js/render/ease.js?v=20261230f",
+  "./js/render/fast.js": "./js/render/fast.js?v=20261230f",
+  "./js/render/kernels.js": "./js/render/kernels.js?v=20261230f",
+  "./js/render/software.js": "./js/render/software.js?v=20261230f",
+  "./js/story/figures.js": "./js/story/figures.js?v=20261230f",
+  "./js/story/frieze.js": "./js/story/frieze.js?v=20261230f",
+  "./js/story/pictures.js": "./js/story/pictures.js?v=20261230f",
+  "./js/story/puppet.js": "./js/story/puppet.js?v=20261230f",
+  "./js/story/tale.js": "./js/story/tale.js?v=20261230f",
+  "./js/touch.js": "./js/touch.js?v=20261230f",
+  "./js/ui.js": "./js/ui.js?v=20261230f",
+  "./js/words.js": "./js/words.js?v=20261230f",
+  "./js/words/ja.js": "./js/words/ja.js?v=20261230f",
+  "./js/words/en.js": "./js/words/en.js?v=20261230f",
+  "./js/words/es.js": "./js/words/es.js?v=20261230f",
+  "./js/words/pt-BR.js": "./js/words/pt-BR.js?v=20261230f",
+  "./js/words/zh-Hans.js": "./js/words/zh-Hans.js?v=20261230f",
+  "./js/words/fr.js": "./js/words/fr.js?v=20261230f",
+  "./js/words/de.js": "./js/words/de.js?v=20261230f",
+  "./js/words/ko.js": "./js/words/ko.js?v=20261230f",
+  "./js/words/ru.js": "./js/words/ru.js?v=20261230f",
+  "./js/words/it.js": "./js/words/it.js?v=20261230f",
+  "./js/words/zh-Hant.js": "./js/words/zh-Hant.js?v=20261230f",
+  "./js/words/id.js": "./js/words/id.js?v=20261230f",
+  "./js/words/tr.js": "./js/words/tr.js?v=20261230f",
+  "./js/words/vi.js": "./js/words/vi.js?v=20261230f",
+  "./js/words/th.js": "./js/words/th.js?v=20261230f",
+  "./js/world/arena.js": "./js/world/arena.js?v=20261230f",
+  "./js/world/carrots.js": "./js/world/carrots.js?v=20261230f",
+  "./js/world/circuit.js": "./js/world/circuit.js?v=20261230f",
+  "./js/world/clip.js": "./js/world/clip.js?v=20261230f",
+  "./js/world/life.js": "./js/world/life.js?v=20261230f",
+  "./js/world/mood.js": "./js/world/mood.js?v=20261230f",
+  "./js/world/obstacles.js": "./js/world/obstacles.js?v=20261230f",
+  "./js/world/scenery.js": "./js/world/scenery.js?v=20261230f",
+  "./js/world/sky.js": "./js/world/sky.js?v=20261230f",
+  "./js/world/sparks.js": "./js/world/sparks.js?v=20261230f",
+  "./js/world/stands.js": "./js/world/stands.js?v=20261230f",
+  "./js/world/surface.js": "./js/world/surface.js?v=20261230f"
  }
 }
 </script>
-<script type="module" src="./js/main.js?v=20261230e"></script>
+<script type="module" src="./js/main.js?v=20261230f"></script>
 <div id="lost" hidden role="alert"><p data-t="stopped"></p><button class="primary" onclick="location.reload()" data-t="reload"></button></div></body></html>

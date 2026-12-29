@@ -215,6 +215,7 @@ dialog,.panel{background:linear-gradient(145deg,#2a1b16,#17100e);color:var(--fg)
 #guide p{margin:12px 0}
 #guide .primary{width:100%}
 #guide .keys{color:#d9bd93;font-size:.86rem}
+#guide .strokes{color:#d9bd93;font-size:.86rem}
 @media(pointer:coarse){#guide .keys{display:none}}
 
 /* One sound switch for every screen. During a race it hangs below the pause key. */
@@ -351,3 +352,82 @@ dialog,.panel{background:linear-gradient(145deg,#2a1b16,#17100e);color:var(--fg)
 #racePanel.start .starts [data-start]:disabled{opacity:1;color:#f7e3b8!important;border-color:#8a5a2c!important;background:linear-gradient(90deg,#a4602c var(--done,0%),#3a2016 var(--done,0%));box-shadow:inset 0 0 0 2px #1b1210,0 0 0 1.5px #8a5a2c;font-variant-numeric:tabular-nums;font-size:.92rem;letter-spacing:.03em}
 @media(max-width:359px){#racePanel.start .starts [data-start]:disabled{font-size:.8rem;letter-spacing:0}}
 @media(min-aspect-ratio:6/5) and (max-height:350px){#racePanel.start .starts [data-start]:disabled{flex-grow:1.6;font-size:.66rem;letter-spacing:0}}
+/* A browser inside an app may leave a very low window: the name goes below the buttons. */
+@media(max-height:470px) and (max-width:559px){.mast{top:calc(max(12px,env(safe-area-inset-top)) + 46px)}.mast h1{font-size:28px;margin:0 auto}.mast p{display:none}}
+
+/* ---- A computer: a mouse and a keyboard. Its own screens, not a large phone. ----
+   Every key that does something is written on what it does. */
+@media(hover:hover) and (pointer:fine){
+ #guide .strokes{display:none}
+ [data-key]::after{content:attr(data-key);flex:none;display:inline-grid;place-items:center;min-width:27px;height:27px;padding:0 7px;border-radius:6px;border:1px solid #efd7ae;border-bottom-width:3px;background:#1b1210;color:#ffe9bb;font:700 13px/1 system-ui,sans-serif;letter-spacing:0;text-indent:0;text-shadow:none;pointer-events:none}
+ button:not(:disabled):hover,a.button:hover{filter:brightness(1.14)}
+ /* Race: one low bar of keys in the middle, the road stays free. */
+ #track #hud #gameButtons{left:50%;right:auto;bottom:max(14px,1.8vh);transform:translateX(-50%);align-items:center;gap:0;padding:7px 9px;border-radius:12px;background:#1b1210d9;border:1px solid #cd7440aa;box-shadow:0 6px 22px #0005}
+ #hud #move,#hud #attack,#hud #fight{display:flex;flex-direction:row;align-items:center;gap:6px}
+ #hud #move{padding-right:12px;margin-right:12px;border-right:1px solid #cd744077}
+ #track #hud #gameButtons button{flex-direction:row;width:auto;height:44px;min-height:0;padding:0 12px;gap:9px;border-radius:8px;border:1px solid transparent;background:transparent;box-shadow:none;color:#ffe9bb;font-size:.95rem;font-weight:700}
+ #track #hud #move button{width:44px;padding:0;justify-content:center;border:1px solid #efd7ae;border-bottom-width:3px;background:#1b1210}
+ #track #hud #move button svg{width:20px;height:20px}
+ #track #hud #attack button svg{display:none}
+ #track #hud #attack button span{order:2;font-size:1em;white-space:nowrap}
+ #track #hud #shove.ready,#track #hud #butt.ready{background:#9e3427;border-color:#ffe1ae}
+ #track #hud #leap.go{background:#f6c75a;color:#1b1210;border-color:#fff6d9;box-shadow:0 0 0 4px #ffe9a866,0 0 26px #fff1aacc}
+ #hud #leap:disabled{opacity:.6}
+ #track #hud .stats{top:18px;left:20px;height:auto;min-height:64px;gap:18px;padding:0 22px;font-size:1.12rem;border-radius:12px;border:1px solid #cd7440aa}
+ #track #hud #place{font-size:2.1rem}
+ #track #hud .dashline{top:34px;left:50%;width:min(44vw,760px);height:10px;display:block}
+ #track #hud #pauseRace{top:18px;right:20px;width:auto;height:46px;padding:0 10px 0 12px;gap:9px}
+ #track #hud:not([hidden])~#sound{top:74px;right:20px}
+ #track #hud #banner{top:max(17%,112px)}
+ /* Panels grow with the window. */
+ #racePanel.start .primary[data-key],.panel .primary[data-key]{gap:12px}
+ .panel.halt{width:460px;padding:28px 34px 30px}
+ .panel.halt button{height:50px;font-size:1rem}
+ #racePanel.result .endingButtons button{gap:10px}
+ #guide{width:min(92vw,820px);padding:30px 38px}
+ #guide h2{font:700 1.7rem var(--serif)}
+ #guide dl{display:grid;grid-template-columns:auto 1fr;gap:12px 26px;margin:18px 0}
+ #guide dt,#guide dd{margin:0;font-size:1.02rem}
+ #guide .keys{font-size:1.06rem;color:#ffe9bb;text-align:center;padding:14px;border-block:1px solid #cd744077}
+ #taleKeys button{display:inline-flex;align-items:center;justify-content:center;gap:12px}
+ #tale.playing #taleGo{display:none}
+ #tale.playing #taleSkip{padding:0 16px}
+ #mini .how b[data-key]::after{margin-left:10px;vertical-align:middle}
+ #languages{width:min(92vw,680px);padding:24px}
+}
+@media(hover:hover) and (pointer:fine) and (min-aspect-ratio:6/5) and (min-width:960px) and (min-height:560px){
+ #racePanel.start{padding-right:max(4vw,40px)}
+ #racePanel.start .gridMenu{width:clamp(430px,37vw,600px);padding:32px 0 27px}
+ #racePanel.start .frieze{height:clamp(120px,21dvh,200px)}
+ #racePanel.start .chosen{margin-top:15px}
+ #racePanel.start .chosen small{font-size:.92rem}
+ #racePanel.start .chosen strong{font-size:1.5rem}
+ #racePanel.start .chosen::before{content:"\2190";margin-right:auto}
+ #racePanel.start .chosen::after{content:"\2192";margin-left:auto}
+ #racePanel.start .chosen::before,#racePanel.start .chosen::after{align-self:center;display:grid;place-items:center;width:30px;height:28px;border-radius:6px;border:1px solid #efd7ae;border-bottom-width:3px;color:#ffe9bb;font:700 14px/1 system-ui,sans-serif}
+ #racePanel.start .gridMenu>:not(.frieze){margin-inline:28px}
+ #racePanel.start .gridMenu p{font-size:1rem;margin-block:10px 6px}
+ #racePanel.start .starts{flex-direction:column;margin-top:12px}
+ #racePanel.start .starts button{flex:none;width:100%}
+ #racePanel.start .gridMenu .primary{height:62px;font-size:1.3rem}
+ #racePanel.start .second{height:50px;font-size:1.02rem}
+ #racePanel.start .links button{font-size:.94rem;height:50px}
+ #racePanel.start #more{font-size:.94rem;height:46px}
+ #track #racePanel.result .panel{width:min(92vw,640px);max-width:none;padding:20px 30px 22px}
+ #racePanel .mast h1{font-size:clamp(48px,min(5.8vw,11dvh),104px)}
+ #racePanel .mast p{font-size:clamp(16px,2.6dvh,22px)}
+}
+@media(hover:hover) and (pointer:fine) and (max-width:620px){
+ #track #hud .stats{min-height:46px;padding:0 13px;font-size:.9rem;gap:10px}
+ #track #hud #place{font-size:1.4rem}
+ #track #hud .dashline{top:74px;width:calc(100% - 100px);left:calc(50% - 30px)}
+ #track #hud #gameButtons{max-width:calc(100vw - 12px);padding:5px}
+ #track #hud #gameButtons button{padding:0 6px;gap:5px;font-size:.78rem}
+ #hud #move{padding-right:6px;margin-right:6px}
+ #track #hud #move button{width:34px}
+}
+@media(hover:hover) and (pointer:fine) and (max-width:1040px) and (min-width:621px){
+ #track #hud .dashline{left:262px;right:128px;width:auto;transform:none}
+}
+/* No room for the sign beside a long word: the arrows and Enter work all the same. */
+@media(hover:hover) and (pointer:fine) and (max-width:959px),(hover:hover) and (pointer:fine) and (max-height:559px){#racePanel.start #begin::after{display:none}}
