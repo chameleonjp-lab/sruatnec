@@ -22,13 +22,14 @@ const shapes={
 const solids={play:'M6 4q0-2 2-1l13 8q1 1 0 2L8 21q-2 1-2-1Z',pause:'M5 4h5v16H5zm9 0h5v16h-5z',prev:'M4 5h2v14H4zM19 5 8 12l11 7Z',next:'M18 5h2v14h-2zM5 5l11 7-11 7Z'}
 export const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path '+(solids[k]?'fill="currentColor" stroke="none"':'')+' d="'+(solids[k]||shapes[k])+'"/></svg>'
 export function applyIcons(el=document){for(let b of el.querySelectorAll('[data-ico]')){b.insertAdjacentHTML('afterbegin',icon(b.dataset.ico));if(b.ariaLabel)b.title=b.ariaLabel}}
+// Main and leg colours, then the shift of the texture. The names are in words/.
 export const coats=[
- ['栗毛','#b36138','#5c2516',[1,1,1],0,[.42,.045,.032]],
- ['黒鹿毛','#66432f','#291811',[.36,.19,.125],.52,[.065,.21,.53]],
- ['芦毛','#ede9dc','#888d8a',[2.6,2.65,2.6],.92,[.075,.32,.28]],
- ['青毛','#424957','#191d27',[.14,.17,.215],.88,[.34,.1,.48]],
- ['月毛','#e9bc77','#a7723d',[2.45,1.59,.68],.62,[.76,.31,.055]],
- ['白毛','#fffef6','#d6cfb7',[3.55,3.39,3.08],.97,[.11,.18,.22]]
+ ['#b36138','#5c2516',[1,1,1],0,[.42,.045,.032]],
+ ['#66432f','#291811',[.36,.19,.125],.52,[.065,.21,.53]],
+ ['#ede9dc','#888d8a',[2.6,2.65,2.6],.92,[.075,.32,.28]],
+ ['#424957','#191d27',[.14,.17,.215],.88,[.34,.1,.48]],
+ ['#e9bc77','#a7723d',[2.45,1.59,.68],.62,[.76,.31,.055]],
+ ['#fffef6','#d6cfb7',[3.55,3.39,3.08],.97,[.11,.18,.22]]
 ]
 // Miniature silhouettes of each stride, in hip-local coordinates.
 const mini=[

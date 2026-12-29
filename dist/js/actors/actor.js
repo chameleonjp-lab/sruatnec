@@ -189,7 +189,7 @@ export function actor(index=0,race=false,type='Ruatnec'){
  const matrices=m.skeleton.boneMatrices.subarray(0,m.skeleton.bones.length*16)
  m.onBeforeRender=()=>{const u=m.material.userData.palette;if(u)u.value=matrices}
  const u=m.material.userData.tone,byName=Object.fromEntries(m.skeleton.bones.map(b=>[b.name,b]))
- function coat(n){let c=coats[n];u.shift.value.fromArray(c[3]);u.hue.value=c[4];u.sash.value.fromArray(c[5])}
+ function coat(n){let c=coats[n];u.shift.value.fromArray(c[2]);u.hue.value=c[3];u.sash.value.fromArray(c[4])}
  coat(index)
  const anim={},bones=m.skeleton.bones
  const rotation=bones.map(v=>v.quaternion),root=byName.Root.position

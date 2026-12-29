@@ -9,16 +9,40 @@ import {createSound} from './audio/sound.js'
 import {createTale} from './story/tale.js'
 import {createMini} from './mini/play.js'
 import {guardBack,guardTouch} from './touch.js'
+import {language,languages,speak,t,translate,wanted} from './words.js'
 applyIcons()
 // Keep the full starting resolution throughout the race and both endings.
 const ease=makeEase({steps:[1]})
 const sound=createSound({changed:()=>paintSound()}),toggle=$('#sound')
 function paintSound(){
  toggle.innerHTML=icon(sound.muted?'mute':'sound')
- toggle.setAttribute('aria-pressed',String(!sound.muted));toggle.title=sound.lost?'音を戻す':sound.muted?'音を出す':'音を消す'
+ toggle.setAttribute('aria-pressed',String(!sound.muted));toggle.title=t(sound.lost?'soundBack':sound.muted?'soundOn':'soundOff')
+ toggle.setAttribute('aria-label',toggle.title);toggle.dataset.lost=t('soundBack')
  toggle.classList.toggle('lost',sound.lost)
 }
 paintSound()
+// The words come first. Without them the page still opens, in the last resort
+// in Japanese, which is part of the program.
+function reword(){translate();paintSound()}
+const spoken=speak(wanted()).catch(()=>speak('ja')).then(reword)
+// One key opens the list; a choice repaints whatever is on the screen.
+const tongues=$('#languages')
+$('#language').onclick=()=>{
+ tongues.querySelector('div').innerHTML=languages.map(([id,name])=>'<button lang="'+id+'" data-id="'+id+'" aria-pressed="'+(id===language())+'"'+(id===language()?' autofocus':'')+'>'+name+'</button>').join('')
+ tongues.showModal()
+}
+tongues.onclick=async e=>{
+ const id=e.target.closest?.('button')?.dataset.id
+ if(id)try{
+  if(await speak(id,true)){
+   // An address that names a language must not undo the choice on a reload.
+   const url=new URL(location.href)
+   if(url.searchParams.has('lang')){url.searchParams.set('lang',id);history.replaceState(history.state,'',url)}
+   reword();if(ready)race.open(selected)
+  }
+ }catch{return}
+ tongues.close()
+}
 // A key that has gone silent by itself brings the sound back with one tap.
 toggle.onclick=()=>{if(sound.lost)sound.refresh();else sound.setMuted(!sound.muted);paintSound()}
 setInterval(()=>{if(!document.hidden)sound.check()},1000)
@@ -35,25 +59,16 @@ const tale=createTale({sound,closed(){sound.forget('tale');sound.music('song',.6
 const mini=createMini({sound,closed(){sound.forget('mini');sound.pace(1);sound.music('song',.6,.6);clock?.schedule();$('#mini-game')?.focus?.({preventScroll:true,focusVisible:false})}})
 const covered=()=>tale.active||mini.active
 const canvas=$('#canvas'),stage=$('#rCanvas'),loading=$('#loading')
-let renderer,race,clock,ready=false,started=false,disposed=false,lost=false,observer,resizeFrame=0,heartbeat=-Infinity
-let selected=0,interrupted='',saved
-try{
- saved=localStorage.getItem('ruatnec.coat')
- const mark=sessionStorage.getItem('ruatnec.stage')||''
- const m=/^run\|([0-9]{1,4})\|(cpu|gl)$/.exec(mark)
- if(m)interrupted='前回は '+Number(m[1])+' m 付近で記録が途切れました（'+(m[2]==='gl'?'WebGL 2':'補助描画')+'）。'
-}catch{}
+let renderer,race,clock,ready=false,started=false,disposed=false,lost=false,observer,resizeFrame=0
+let selected=0,saved
+try{saved=localStorage.getItem('ruatnec.coat')}catch{}
 selected=choice(location.hash,saved)
-function note(value){
- try{sessionStorage.setItem('ruatnec.stage',value)}catch{}
-}
 function remember(coat){
  selected=coat
  try{localStorage.setItem('ruatnec.coat',String(coat))}catch{}
 }
 function goBack(coat){
  remember(coat)
- note('ready')
  race.open(coat)
  clock.schedule()
 }
@@ -75,7 +90,6 @@ function update(dt,now){
  if(renderer.getContext?.().isContextLost())return
  race.frame(dt)
  if(!renderer.soft&&ease.tick(now,race.racing))aspect()
- if(now-heartbeat>2000){heartbeat=now;race.checkpoint()}
 }
 function queue(){
  if(disposed||document.hidden||resizeFrame||!ready)return
@@ -101,7 +115,7 @@ window.addEventListener('pagehide',e=>{
  if(resizeFrame)cancelAnimationFrame(resizeFrame)
  tale.dispose();mini.dispose();race?.dispose();sound.dispose();releaseActors();renderer?.dispose()
  if(renderer&&!renderer.soft&&!lost)renderer.forceContextLoss?.()
- canvas.width=canvas.height=1;note('closed')
+ canvas.width=canvas.height=1
 })
 canvas.addEventListener('webglcontextlost',event=>{
  event.preventDefault();if(disposed)return
@@ -113,7 +127,6 @@ canvas.addEventListener('webglcontextrestored',()=>{
 })
 async function build(){
  try{
-  note('loading')
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,stencil:true,powerPreference:'high-performance'})
   if(gl)renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true})
   else{
@@ -132,22 +145,22 @@ async function build(){
    if(gl&&!stopped()){await paint();if(!stopped())prepareRunner(renderer)}
   })
   const [,,world]=await Promise.all([models,gl?loadDrawOrder():renderer.ready,
-   gl?prepareField(renderer,paint,stopped):undefined])
+   gl?prepareField(renderer,paint,stopped):undefined,spoken])
   if(disposed)return
-  race=createRace(renderer,goBack,note,interrupted,remember,sound,()=>tale.open(),()=>mini.open(),world)
+  race=createRace(renderer,goBack,remember,sound,()=>tale.open(),()=>mini.open(),world)
   aspect();race.open(selected)
   // Do the first full menu draw before accepting a start tap.
   if(gl&&!stopped()){race.frame(0);await paint();if(disposed)return}
   observer=new ResizeObserver(queue);observer.observe(stage)
   clock=makeClock(renderer,update,()=>!document.hidden&&!lost&&!covered()&&race.needsFrame(),()=>race.refresh())
-  if(!tale.seen&&!interrupted&&!location.hash)tale.open(true)
+  if(!tale.seen&&!location.hash)tale.open(true)
   ready=true;loading.hidden=true
-  remember(selected);note('ready');if(!sound.muted)sound.preload()
+  remember(selected);if(!sound.muted)sound.preload()
   resume()
  }catch(error){
   if(disposed)return
-  console.error(error);note('error')
-  loading.innerHTML='<p>レースを読み込めませんでした。</p><button class="primary">再読み込み</button>'
+  console.error(error)
+  loading.innerHTML='<p>'+t('failed')+'</p><button class="primary">'+t('reload')+'</button>'
   loading.querySelector('button').onclick=()=>location.reload()
  }
 }

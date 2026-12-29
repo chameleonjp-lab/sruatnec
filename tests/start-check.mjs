@@ -4,6 +4,7 @@ import {createCanvas} from './headless.mjs'
 import {createRace} from '../dist/js/race/race.js'
 import {choice} from '../dist/js/navigation.js'
 import {coats} from '../dist/js/ui.js'
+import {t} from '../dist/js/words.js'
 for(const value of ['','x','#coat--1','#coat-6','#film-17','#coat-1?x=5','#coat-0&x','#coat-a'])assert.deepEqual(choice(value,'2'),2)
 for(let n=0;n<6;n++){
  assert.deepEqual(choice('#film-'+n,'0'),0)
@@ -25,7 +26,7 @@ const renderer={render(scene,camera){
  scene.traverseVisible(o=>{if(o.isSkinnedMesh)runners.push(o)})
  if(!panel.hidden&&panel.className==='start'){
   assert.equal(runners.length,6)
-  assert.deepEqual(runners[0].material.userData.tone.shift.value.toArray(),coats[selected][3])
+  assert.deepEqual(runners[0].material.userData.tone.shift.value.toArray(),coats[selected][2])
   for(let m of runners){
    let root=m.skeleton.bones[0].position.clone()
    for(let y of [.01,1,2.1]){
@@ -38,7 +39,7 @@ const renderer={render(scene,camera){
   samples++
  }
 }}
-const race=createRace(renderer,coat=>away.push(coat),()=>{},'',n=>selected=n)
+const race=createRace(renderer,coat=>away.push(coat),n=>selected=n)
 const sizes=[[320,568],[390,844],[402,874],[430,932],[874,402],[568,320],[768,1024],[1280,720],[1440,900]]
 for([W,H] of sizes){
  race.resize(W/H)
@@ -46,7 +47,7 @@ for([W,H] of sizes){
  for(let i=0;i<6;i++){
   options[i].onclick()
   assert.equal(options.filter(x=>x['aria-pressed']==='true').length,1)
-  assert.equal(get('#coatName').textContent,coats[i][0])
+  assert.equal(get('#coatName').textContent,t('coat'+i))
   for(let j=0;j<4;j++)race.frame(.15)
  }
  get('#how').onclick()

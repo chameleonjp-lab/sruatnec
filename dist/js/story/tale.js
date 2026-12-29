@@ -1,5 +1,6 @@
 import {pictures,line,score,beds,VOICE,paint,vase,layout} from './pictures.js'
 import {silent} from '../audio/sound.js'
+import {t as words} from '../words.js'
 // The opening story on its own layer. It reads nothing from the race and leaves
 // nothing behind. A tap turns the vase, the skip key is there at all times.
 const KEY='ruatnec.tale',TURN=.6,FLIGHT=1.15
@@ -14,8 +15,8 @@ export function createTale({host=document.querySelector('#track'),sound=silent,c
  function remember(){seen=true;try{localStorage.setItem(KEY,'1')}catch{}}
  function build(){
   root=document.createElement('section');root.id='tale';root.hidden=true;root.tabIndex=-1
-  root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','スロウタンケの物語')
-  root.innerHTML='<canvas aria-hidden="true"></canvas><header class="taleName"><small>RUATNEC</small><h1>スロウタンケ</h1><p>人と馬、余った半分どうしの物語</p></header><p id="taleLine" aria-live="polite"><b></b><span></span></p><div id="taleKeys"><div id="taleDots" aria-hidden="true">'+'<i></i>'.repeat(pictures.length)+'<span>押すと次へ</span></div><button id="taleGo" class="primary">はじめる</button><button id="taleSkip" class="sub">とばす</button></div>'
+  root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('data-label','story');root.setAttribute('aria-label',words('story'))
+  root.innerHTML='<canvas aria-hidden="true"></canvas><header class="taleName"><h1 data-t="name">'+words('name')+'</h1><p data-t="sub">'+words('sub')+'</p></header><p id="taleLine" aria-live="polite"><b></b><span></span></p><div id="taleKeys"><div id="taleDots" aria-hidden="true">'+'<i></i>'.repeat(pictures.length)+'<span data-t="next">'+words('next')+'</span></div><button id="taleGo" class="primary" data-t="begin">'+words('begin')+'</button><button id="taleSkip" class="sub" data-t="skip">'+words('skip')+'</button></div>'
   host.append(root)
   const get=s=>root.querySelector(s);canvas=get('canvas');g=canvas.getContext('2d',{alpha:false});said=get('#taleLine');dots=[...root.querySelectorAll('#taleDots i')];go=get('#taleGo');skip=get('#taleSkip')
   go.onclick=e=>{e.stopPropagation();begin()};skip.onclick=e=>{e.stopPropagation();close()}
@@ -35,7 +36,7 @@ export function createTale({host=document.querySelector('#track'),sound=silent,c
  function say(i){
   const [,who,text]=line(i,t),key=i+who+text
   if(key===shown)return
-  shown=key;said.firstElementChild.textContent=who;said.lastElementChild.textContent=who?'「'+text.replace(/。$/,'')+'」':text
+  shown=key;said.firstElementChild.textContent=who&&words(who);said.lastElementChild.textContent=who?words('quote',words(text)):words(text)
  }
  function show(i){
   sound.hush();from=joined.has(i)?-1:scene;slide=from<0?1:0;scene=i;t=0
@@ -76,7 +77,7 @@ export function createTale({host=document.querySelector('#track'),sound=silent,c
   if(active)return
   clearTimeout(gone);active=true;scene=from=-1;flight=-1;t=0;slide=1;clock=0;shown='';before=performance.now()
   root.hidden=false;root.classList.remove('gone','playing');said.firstElementChild.textContent=said.lastElementChild.textContent=''
-  for(const el of host.children)if(el!==root&&el.id!=='sound')el.inert=true
+  for(const el of host.children)if(el!==root&&el.id!=='sound'&&el.id!=='language')el.inert=true
   addEventListener('keydown',keys);sound.prepare('tale');sound.music('song',.5)
   root.focus({preventScroll:true})
   if(!cover){root.classList.add('playing');remember();show(0)}

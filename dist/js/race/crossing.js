@@ -1,5 +1,5 @@
 import {profiles,samples} from './clearance.js'
-import {jumpTiles,laneAt,offset,SPACING} from '../world/circuit.js'
+import {laneAt,SPACING} from '../world/circuit.js'
 const {abs,min,max,round}=Math
 // Retiming does not change the pose or the duration of a jump.
 export function leapTime(r){
@@ -44,22 +44,13 @@ export function cross(g,r,o){
     r.fail=.78;r.jump=-1;r.attack=null;r.shove=0;r.bump=null;r.hit=0;r.v*=.39
     r.guard=max(r.guard,.98)
    }
-   if(!r.i)g.events.push([k==='X'?'壁に接触':k==='U'?'頭が門に接触':k==='S'?'足を取られた！':k==='W'?'奥まで届かない！':'引っかかった！',.62])
+   if(!r.i)g.events.push([k==='X'?'wall':k==='U'?'gate':k==='S'?'slip':k==='W'?'short':'snag',.62])
    break
-  }
-  if(!r.mark){
-   const k=o.lanes[laneAt(r.x)]
-   if(rel>=offset(k)){
-    r.mark=k
-    r.precise=jumpTiles.includes(k)&&r.jump>=0&&abs(r.jump-.49)<.102
-   }
   }
  }
  if(r.d<o.end)return
  if(!r.fault){
   r.clears++
-  if(r.precise){if(!r.i)g.events.push(['好タイミング！',.5])}
-  else if(!r.i)g.events.push([jumpTiles.includes(r.mark)?'飛越成功':'すり抜けた！',.41])
  }
- r.obs++;r.fault='';r.mark='';r.precise=false;r.goal=r.l;r.think=0
+ r.obs++;r.fault='';r.goal=r.l;r.think=0
 }

@@ -4,6 +4,7 @@ import {gaitSeconds,travel,endTravel,walkSeconds} from './steps.js'
 import {palaceSteps,riser} from './palace.js'
 import {giveStaff} from './staff.js'
 import {places} from '../world/scenery.js'
+import {t as words} from '../words.js'
 const {PI,sin,cos,min,max}=Math
 const up=(t,start,end)=>T.MathUtils.smoothstep(t,start,end)
 const from=.53,to=-.771,depth=.182,angle=1.15
@@ -11,8 +12,9 @@ const honour=1.65,arrive=4.55,walk=3.62,invocation=7.62,cast=9.26,spell=9.38,hit
 export const change=11.47,duration=16.5
 export const glowIn=7.68,glowOut=14.4
 export function flashAt(t){return up(t,10.68,11.24)*(1-up(t,11.72,12.47))}
-export function captionAt(t,who='スロウタンケ'){
- return t<honour?who+'が優勝！':t<arrive?'王様「見事だ！ 約束どおり、元に戻そう」':t<invocation?'ケンタウロスが迎えに来た':t<9.94?'魔法使い「ふたりを元の姿に！」':t<12.15?'金色の光がふたりを包む':t<14.55?'人間「戻れた！ 元の姿に、戻れた！」':'人間と馬は、元の姿に戻りました'
+export function captionAt(t){
+ const say=(who,what)=>words('say',words(who),words(what))
+ return t<honour?words('won'):t<arrive?say('king','kept'):t<invocation?words('comes'):t<9.94?say('wizard','spell'):t<12.15?words('light'):t<14.55?say('human','free'):words('restored')
 }
 
 export const joy=[[.15,'hooray',.75],[.9,'neigh',.55],[honour,'promise',1],[change-1.7,'magic',.9],[11.92,'hooray',1],[12.17,'victory',.8],[12.62,'free',1],[14.57,'neigh',.9]]

@@ -52,6 +52,7 @@ const submit={capabilities:{maxVertexUniforms:Number(process.env.ROWS||1024)},re
  peak=Math.max(n,peak);total+=n
 }}
 const render=raster?soft:submit
+globalThis.localStorage={getItem:k=>k==='ruatnec.played'?'1':null,setItem(){throw Error('a show leaves no record')}}
 const race=createRace(render,()=>{})
 race.open(0);race.resize(W/H);race.frame(.025)
 const panel=all['#racePanel']
@@ -78,7 +79,7 @@ for(let r=0;r<runs;r++){
   }
   times.push(await frame(1/Hz))
   if(raster){
-   const n=Number(all['#passed'].textContent?.match(/通過 (\d+)/)?.[1])
+   const n=Number(race.cleared)
    if(n>=1&&!seen.has(n)){
     seen.add(n)
     if(check&&n%20===0)console.log('obstacle',n,'distance',all['#length'].textContent)
@@ -90,13 +91,14 @@ for(let r=0;r<runs;r++){
    writeFileSync('/tmp/snap'+i+'.png',c.toBuffer('image/png'))
   }
   if(!panel.hidden){
-   assert(panel.innerHTML.includes('800 m'))
+   assert(panel.innerHTML.includes('優勝！'))
+   const report=JSON.parse(panel.dataset.report);assert(report.auto&&report.of===50&&report.average>0&&report.sectors.length===10)
    assert(all['#length'].textContent==='800 / 800 m')
-   if(r===0)first=i+1;else assert.equal(i+1,first)
+   first=i+1
    break
   }
  }
- assert(first&&panel.innerHTML.includes('自動走行'))
+ assert(first);first=0
  // The bodies and the palace are both ready once the film can be replayed.
  for(let i=0;all['#againFilm'].disabled!==false&&i<2000;i++)await new Promise(resolve=>setTimeout(resolve,10))
  assert.equal(all['#againFilm'].disabled,false)

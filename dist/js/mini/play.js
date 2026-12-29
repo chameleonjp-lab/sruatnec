@@ -2,11 +2,12 @@ import {makeRun,STEP,GOAL} from './run.js'
 import {paint,placeAt} from './picture.js'
 import {silent} from '../audio/sound.js'
 import {icon} from '../ui.js'
+import {t as word} from '../words.js'
 // The small game on its own layer, like the story: it reads nothing from the
 // race and leaves nothing behind but the best distance, and the most carrots
 // brought to the goal. The easier course before this one had another key.
 const KEY='ruatnec.mini2',CROP='ruatnec.mini2.carrots',CARD=1.15,FEAST=1.9
-const words=d=>d<60?'もう終わりか！':d<300?'まだまだだな。':d<800?'なかなかやるな！':d<1500?'いい走りだ！':d<GOAL?'あと少しだったな！':'見事な走りだ！'
+const words=d=>word('w'+(d<60?1:d<300?2:d<800?3:d<1500?4:d<GOAL?5:6))
 export function createMini({host=document.querySelector('#track'),sound=silent,closed=()=>{},random=Math.random}={}){
  let root,canvas,g,play,far,record,note,card,halt,active=false,state='off',raf=0,before=0,rest=0,ratio=2,slow=0,gone=0
  let run,t=0,step=0,squash=0,air=0,stand=1,joy=0,shake=0,pop=0,fell=null,dust=[],said=0,mark=0,place='',best=0,crop=0,home=0,finger=null,shown='',late=[]
@@ -15,10 +16,10 @@ export function createMini({host=document.querySelector('#track'),sound=silent,c
  // Less motion: the picture neither shakes nor slides. Whoever is in it moves.
  const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches
  const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
- const metres=()=>Math.min(GOAL,Math.floor(run.d)),bestSaid=()=>best>=GOAL?'人参 '+crop+'本':best+' m'
+ const metres=()=>Math.min(GOAL,Math.floor(run.d)),bestSaid=()=>best>=GOAL?word('crop',crop):best+' m'
  function build(){
   root=document.createElement('section');root.id='mini';root.hidden=true;root.tabIndex=-1
-  root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','ミニゲーム　跳べ！スロウタンケ')
+  root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('data-label','mini');root.setAttribute('aria-label',word('mini'))
   root.innerHTML='<canvas aria-hidden="true"></canvas><div id="miniPlay"></div><div id="miniTop"><b id="miniFar"></b><small id="miniBest"></small></div><button id="miniHalt"></button><div id="miniNote" role="status"></div><div id="miniCard"></div>'
   host.append(root)
   const get=s=>root.querySelector(s);canvas=get('canvas');g=canvas.getContext('2d',{alpha:false});play=get('#miniPlay');far=get('#miniFar');record=get('#miniBest');note=get('#miniNote');card=get('#miniCard');halt=get('#miniHalt')
@@ -39,35 +40,35 @@ export function createMini({host=document.querySelector('#track'),sound=silent,c
  function say(text,seconds=1.6){note.textContent=text;said=seconds;note.classList.toggle('on',!!text)}
  function show(name){
   state=name;root.className=name;delete root.dataset.at;finger=null
-  halt.innerHTML=icon(name==='run'?'pause':'close');halt.setAttribute('aria-label',name==='run'?'一時停止':'出走画面へ');halt.title=halt.getAttribute('aria-label')
+  halt.innerHTML=icon(name==='run'?'pause':'close');halt.setAttribute('aria-label',word(name==='run'?'pause':'menu'));halt.title=halt.getAttribute('aria-label')
  }
  function buttons(action,other){
   const a=card.querySelector('.primary'),b=card.querySelector('.sub');a.onclick=action;b.onclick=other;a.focus?.({preventScroll:true,focusVisible:false})
  }
- function board(){const now=run.d<.01?'':metres()+' m',top=state==='run'||state==='pause'?run.done?'ゴール！':'ゴールまで '+(GOAL-metres())+' m':best?'自己ベスト '+bestSaid():'';if(now+top===shown)return;shown=now+top;far.textContent=now;record.textContent=top}
+ function board(){const now=run.d<.01?'':metres()+' m',top=state==='run'||state==='pause'?run.done?word('goal'):word('toGoal',GOAL-metres()):best?word('bestIs',bestSaid()):'';if(now+top===shown)return;shown=now+top;far.textContent=now;record.textContent=top}
  function fresh(){
   run=makeRun(random);rest=0;t=0;step=0;squash=air=shake=pop=0;stand=1;joy=.3;fell=null;dust=[];late=[];mark=home=0;place=placeAt(0);say('',0);shown='-';board()
  }
  function ready(){
   fresh();show('ready');sound.music('song',.5)
-  card.innerHTML='<h2>跳べ！<br>スロウタンケ</h2><p class="how"><b>押すとジャンプ</b>長押しで高く。ゴールは'+GOAL+' m先です。<br>一度でもぶつかるか落ちると、終わりです。</p><p class="tap"><span>画面を押すと、走り出します</span></p>'
+  card.innerHTML='<h2>'+word('jumpName').replace('{n}',' <br>')+'</h2><p class="how"><b>'+word('press')+'</b>'+word('longer',GOAL)+'<br>'+word('once')+'</p><p class="tap"><span>'+word('tap')+'</span></p>'
   root.focus({preventScroll:true})
  }
  function start(){
   show('run');card.textContent='';root.focus?.({preventScroll:true});joy=1
-  sound.music('race',.42,.4);sound.pace(1);sound.play({k:'cheer',gain:.4});sound.play({k:'nicker',gain:.6});say('ゴールは '+GOAL+' m先！',2)
+  sound.music('race',.42,.4);sound.pace(1);sound.play({k:'cheer',gain:.4});sound.play({k:'nicker',gain:.6});say(word('soon',GOAL),2)
  }
  function pause(){
   if(!active||state!=='run'||fell||run.done)return
   run.release();show('pause');sound.hush();sound.music('race',.1,.3)
-  card.innerHTML='<div class="plate"><h2>一時停止</h2><p>'+metres()+' m</p><button class="primary">続ける</button><button class="sub">出走画面へ</button></div>';buttons(resume,close)
+  card.innerHTML='<div class="plate"><h2>'+word('pause')+'</h2><button class="primary">'+word('resume')+'</button><button class="sub">'+word('menu')+'</button></div>';buttons(resume,close)
  }
  function resume(){if(state!=='pause')return;show('run');card.textContent='';root.focus?.({preventScroll:true});sound.music('race',.42,.3);stand=.75;say('')}
  function result(){
   const d=metres(),won=run.done,old=best,more=won&&run.eaten>crop,better=d>old||more
   if(d>old)keep(KEY,best=d);if(more)keep(CROP,crop=run.eaten)
   show('over');shown='-';board();say('')
-  card.innerHTML='<div class="plate" role="status"><p class="king">王様「'+words(d)+'」</p><h2>'+(won?'ゴール！':d+'<small> m</small>')+'</h2><p><span>'+(better&&old?'自己ベスト更新！':better?won?'はじめてのゴール':'はじめての記録です':'自己ベスト '+bestSaid())+'</span> ／ <span>人参 '+run.eaten+'本</span></p><button class="primary">もう一度</button><button class="sub">出走画面へ</button></div>'
+  card.innerHTML='<div class="plate" role="status"><p class="king">'+word('say',word('king'),words(d))+'</p><h2>'+(won?word('goal'):d+'<small> m</small>')+'</h2><p><span>'+(better&&old?word('newBest'):better?word(won?'firstGoal':'firstRecord'):word('bestIs',bestSaid()))+'</span> ／ <span>'+word('crop',run.eaten)+'</span></p><button class="primary">'+word('retry')+'</button><button class="sub">'+word('menu')+'</button></div>'
   if(better&&old&&!won)sound.play({k:'cheer',gain:.6})
   buttons(()=>{fresh();start()},close)
  }
@@ -78,7 +79,7 @@ export function createMini({host=document.querySelector('#track'),sound=silent,c
   else if(k==='land'){squash=1;sound.play({k:'land',gain:.5});puff(4)}
   else if(k==='carrot'){pop=1;sound.play({k:'crunch',gain:.75});drops(6,run.d+.2,run.y+1.1,'#ffb04a',2.4)}
   else if(k==='goal'){
-   say('ゴール！',2.4);sound.music('victory',.55,.3);sound.play({k:'hooray',gain:.8});sound.play({k:'cheer',gain:.6});sound.play({k:'nicker',gain:.8})
+   say(word('goal'),2.4);sound.music('victory',.55,.3);sound.play({k:'hooray',gain:.8});sound.play({k:'cheer',gain:.6});sound.play({k:'nicker',gain:.8})
   }
   else if(k==='over'){
    run.release();shake=1;fell={t:0,wet:v.k==='gap',from:run.y};joy=1;say('')
@@ -102,8 +103,8 @@ export function createMini({host=document.querySelector('#track'),sound=silent,c
    if(!run.done)stand=Math.max(0,stand-dt*1.6);rest+=dt*(run.done?1:1-stand*.9)
    while(rest>=STEP&&!run.over){rest-=STEP;run.step();if(run.events.length)for(const e of run.events.splice(0))react(e)}
    const foot=Math.floor(run.d/1.55);if(foot!==step&&!run.home){step=foot;if(!run.air&&!fell){sound.play({k:'step',gain:.55});if(foot%2)puff(1)}}
-   const m=Math.floor(run.d/100);if(m>mark&&!fell&&!run.done){mark=m;joy=1;say(m===GOAL/200?'半分！ あと '+GOAL/2+' m':m*100>=GOAL*.75?'あと '+(GOAL-m*100)+' m！':m*100+' m！',1.3);sound.play({k:'cheer',gain:.3})}
-   const p=placeAt(run.d);if(p!==place&&!run.done){place=p;if(!(said>.9))say(p);sound.pace(1+.02*Math.min(6,run.zone))}
+   const m=Math.floor(run.d/100);if(m>mark&&!fell&&!run.done){mark=m;joy=1;say(m===GOAL/200?word('half',GOAL/2):m*100>=GOAL*.75?word('soon',GOAL-m*100):m*100+' m',1.3);sound.play({k:'cheer',gain:.3})}
+   const p=placeAt(run.d);if(p!==place&&!run.done){place=p;sound.pace(1+.02*Math.min(6,run.zone))}
   }
   if(home>FEAST&&state==='run')result()
   air+=((run.air?1:0)-air)*Math.min(1,dt*18)

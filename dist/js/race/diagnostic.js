@@ -2,8 +2,11 @@ import {SECTION,LENGTH} from '../world/circuit.js'
 import {steer} from './strategy.js'
 // Same controls, fixed timestep and hit checks as a human player.
 export function pilot(g){steer(g,g.me,.01)}
-export function trial(){
- let seed=162
+// The horse of the public always wins a race that runs by itself. Each of these
+// starts leads to that end, whatever the speed of the screen; see show-check.
+export const shows=[162,7,31,8,63,117,173,78]
+export function trial(turn=0){
+ let seed=shows[turn%shows.length]
  return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 }
 export class Meter{
@@ -35,13 +38,12 @@ export class Meter{
    this.mark=this.ms;this.base=this.frames
   }
  }
- text(){
-  if(!this.frames||this.ms<=0)return ''
+ // Nothing of this is on the screen. The checks on a real phone read it.
+ report(){
+  if(!this.frames||this.ms<=0)return null
   let p=0,n=0
   while(n+this.bins[p]<this.frames*.95)n+=this.bins[p++]
-  const r=this.renderer,kind=r.soft?'補助描画'+(r.failed?'・単独':r.pool?.every(w=>w.accelerated)?'・並列Wasm':r.pool?'・並列':''):'WebGL 2'
-  const display=(1000*Math.min(this.frames,this.presentations+1)/this.ms).toFixed(1)
-  const extra=r.soft?'<br>ブラウザの更新に合った描画 '+display+' 回 / 秒':''
-  return '<small class="fps">'+kind+'　描画平均 '+(1000*this.frames/this.ms).toFixed(1)+' コマ / 秒'+extra+'<br>50ミリ秒超 '+this.gaps+' 回　最長 '+Math.round(this.worst)+' ミリ秒<br>95％が '+p+' ミリ秒以内　描画の切断 '+this.loss+' 回'+(this.sectors.length?'<br>'+SECTION+' m ごと　'+this.sectors.join(' ／ '):'')+'</small>'
+  const r=this.renderer
+  return {kind:r.soft?'soft'+(r.failed?' alone':r.pool?.every(w=>w.accelerated)?' wasm':''):'webgl2',average:+(1000*this.frames/this.ms).toFixed(1),shown:+(1000*Math.min(this.frames,this.presentations+1)/this.ms).toFixed(1),gaps:this.gaps,longest:Math.round(this.worst),p95:p,lost:this.loss,sectors:this.sectors.map(Number)}
  }
 }

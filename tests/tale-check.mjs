@@ -1,5 +1,6 @@
 // The opening story: every picture at every size, the words that go with it,
 // and the controls against a scripted page.
+import {t as words} from '../dist/js/words.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
@@ -13,12 +14,12 @@ assert.equal(pictures.length,11);assert.equal(score.length,11);assert.equal(beds
 const seconds=f=>{const b=readFileSync(f);let i=0,t=0;if(b.toString('latin1',0,3)==='ID3')i=10+(b[6]<<21|b[7]<<14|b[8]<<7|b[9]);while(i+4<b.length&&b[i]===255&&(b[i+1]&224)===224){const v1=(b[i+1]>>3&3)===3,rate=[[44100,48000,32000],[22050,24000,16000]][v1?0:1][b[i+2]>>2&3],kb=(v1?[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]:[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160])[b[i+2]>>4],n=v1?1152:576;t+=n/rate;i+=Math.floor(n/8*kb*1000/rate)+(b[i+2]>>1&1)}return t}
 const total=pictures.reduce((s,p)=>s+p.len,0);assert(total>85&&total<130,'length '+total)
 for(const [i,p] of pictures.entries()){
- assert(p.said.every(([t,,text],k)=>t<p.len-1.4&&text.length<=24&&(!k||t-p.said[k-1][0]>1.35)),'time to read '+i)
+ assert(p.said.every(([t,,text],k)=>t<p.len-1.4&&words(text).length<=24&&(!k||t-p.said[k-1][0]>1.35)),'time to read '+i)
  assert(score[i].every(([t,,gain,speed])=>t>=0&&t<p.len&&gain>0&&gain<=1&&speed>.3&&speed<3.5))
  assert(score[i].length<=14,'voices')
  const told=score[i].find(c=>c[1]==='tale'+(i+1)),long=seconds('dist/assets/sounds/tale'+(i+1)+'.mp3');assert(told&&told[0]===VOICE&&told[3]===1);assert(long>5&&VOICE+long<p.len+.6,'the narrator is cut off '+(i+1)+' '+long)
 }
-assert.equal(line(6,.1)[1],'');assert.equal(line(6,7)[1],'王様')
+assert.equal(line(6,.1)[1],'');assert.equal(line(6,7)[1],'king')
 for(const [w,h,safe] of [[320,568,0],[390,844,47],[430,932,59],[844,390,0],[568,320,0],[768,1024,0],[1280,720,0],[1920,1080,0]]){
  const L=layout(w,h,safe);assert(L.x>=0&&L.x+L.pw<=w+.01&&L.y>=safe&&L.said<h-(L.flat?52:112),[w,h,L.said].join());assert(L.pw>150&&L.ph>150)
  const c=createCanvas(w,h),g=c.getContext('2d'),seen=[]

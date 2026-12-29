@@ -5,6 +5,7 @@ import {restore} from '../dist/js/actors/celebrate.js'
 import {createCanvas,loadActor,T} from './headless.mjs'
 import {createRace} from '../dist/js/race/race.js'
 import {coats} from '../dist/js/ui.js'
+import {t} from '../dist/js/words.js'
 import {trial} from '../dist/js/race/diagnostic.js'
 import assert from 'node:assert/strict'
 const el=()=>({hidden:false,style:{},classList:{toggle(){},remove(){},add(){}},dataset:{},append(){},insertAdjacentHTML(){}})
@@ -52,7 +53,7 @@ const untilReady=async()=>{
 }
 const expect=(names,color)=>{
  assert.deepEqual(seen.slice().sort(),names.slice().sort())
- if(color>=0)for(const tone of colors)assert.deepEqual(tone,coats[color][3])
+ if(color>=0)for(const tone of colors)assert.deepEqual(tone,coats[color][2])
 }
 const before=['Ruatnec','Centaur'],after=['Horse','Human']
 const opening=['King','Wizard','Ruatnec'],transformed=['King','Wizard',...after]
@@ -87,13 +88,13 @@ side=false;race.resize(402/874)
 Math.random=trial()
 race.open(1);$('#begin').onclick()
 for(let j=0;j<19000&&panel.hidden;j++)race.frame(.025)
-assert(!panel.hidden&&panel.innerHTML.includes('800 m')&&!panel.innerHTML.includes('優勝！'))
+assert(!panel.hidden&&panel.innerHTML.includes('位</h2>')&&!panel.innerHTML.includes('優勝！'))
 race.frame(.012)
 // Not first: the winner is restored in the distance, in the winner's coat,
 // while the player stands in front. Then the player's own pair, unchanged.
-const marker=coats.findIndex(x=>$('#sceneLine').textContent.includes(x[0]+'の選手'))
+const marker=coats.findIndex((_,i)=>$('#sceneLine').textContent.includes(t('coat'+i)+'の選手'))
 assert(marker>=0&&marker!==1)
-const tones=n=>assert.deepEqual(colors.map(c=>coats.findIndex(x=>x[3].every((v,i)=>v===c[i]))).sort(),n.slice().sort())
+const tones=n=>assert.deepEqual(colors.map(c=>coats.findIndex(x=>x[2].every((v,i)=>v===c[i]))).sort(),n.slice().sort())
 const scene=()=>{expect(['Ruatnec',...before],-1);tones([marker,marker,1])
  for(let j=0;j<28;j++)race.frame(.1)
  expect(['Ruatnec',...after],-1);tones([marker,marker,1])
@@ -106,7 +107,7 @@ scene()
 $('#againFilm').onclick();race.frame(.012);scene()
 for(let j=0;j<140;j++)race.frame(.1)
 assert.equal($('#sceneLine').textContent,'まだ、元の姿には戻れない');assert(!race.needsFrame())
-assert.equal(writes,1)
+assert.equal(writes,2)
 $('#begin').onclick();race.frame(.1)
 expect(Array(6).fill('Ruatnec'),-1);assert(veil.hidden)
 console.log('PASS interrupt, replay, opacity at swap, resize, 6 coats, no preview records, CPU win and lament, restart')

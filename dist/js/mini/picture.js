@@ -2,13 +2,14 @@ import {puppet,upper,INK,CLAY,WINE,LINEN} from '../story/puppet.js'
 import {figures} from '../story/figures.js'
 import {GOLD,meander,tongues,rays,king,wizard,TORSO,cloak,spread} from '../story/pictures.js'
 import {ZONE,GOAL} from './run.js'
+import {t as word,serif} from '../words.js'
 // The small game as a band that runs round the vase, in the colours of the
 // story: black figures on clay. Whatever can be touched is painted in black,
 // everything behind it is only a darker clay.
 const {PI,sin,cos,min,max,abs,floor,ceil}=Math
 const clamp=v=>max(0,min(1,v)),mix=(a,b,k)=>a+(b-a)*k,up=(t,a,b)=>{const u=clamp((t-a)/(b-a));return u*u*(3-2*u)}
 const P={ink:INK,back:CLAY,far:'#bd673a',mid:'#a4552f',dim:'#8d4627',lin:LINEN,wine:WINE,water:'#7d3d24'}
-export const places=['競技場','オリーブの丘','神殿の道','海辺','ピラミッド']
+export const places=['stadium','olives','temples','shore','pyramids']
 // The course begins and ends in the stadium, and goes on there behind the goal.
 const zoneAt=d=>floor(max(0,min(GOAL-1,d))/ZONE)
 export const placeAt=d=>places[zoneAt(d)%places.length]
@@ -121,7 +122,7 @@ function podium(g,x,s,t,cheer){
 function goal(g,x,high,t){
  const top=min(high-1.1,3.7);for(const s of [-1,1])shaft(g,x+s*1.25,top,P.dim,P.back)
  slab(g,x-1.7,top,3.4,.62,P.dim);meander(g,x-1.62,-top-.13,3.24,.1,CLAY);meander(g,x-1.62,-top-.59,3.24,.1,CLAY)
- g.fillStyle='#ffe9bb';g.save();g.translate(x,-top-.31);g.scale(.01,.01);g.font='800 30px "Hiragino Mincho ProN","Noto Serif CJK JP",serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ゴール',0,1);g.restore()
+ g.fillStyle='#ffe9bb';g.save();g.translate(x,-top-.31);g.scale(.01,.01);const sign=word('sign');g.font='800 30px '+serif();g.textAlign='center';g.textBaseline='middle';const wide=g.measureText(sign).width;if(wide>88)g.scale(88/wide,88/wide);g.fillText(sign,0,1);g.restore()
  for(const s of [-1,1]){const w=.07*sin(t*3+s);poly(g,[[x+s*1.25,top+1.02],[x+s*1.25+.55,top+.9+w],[x+s*1.25,top+.72]],P.wine);rope(g,P.dim,.05,()=>{g.moveTo(x+s*1.25,-top-.6);g.lineTo(x+s*1.25,-top-1.05)})}
  for(let i=0;i<8;i++)for(let k=0;k<2;k++)slab(g,x-.24+k*.24,-.34+.04*i,.24,.04,(i+k)%2?P.lin:P.ink)
 }

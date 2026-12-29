@@ -12,7 +12,7 @@ export function frieze(canvas,chosen,t,dt=1/60){
  g.setTransform(r,0,0,r,0,0);g.fillStyle=CLAY;g.fillRect(0,0,w,h)
  const q=g.createRadialGradient(step*(chosen+.5),h*.5,0,step*(chosen+.5),h*.5,h*.9);q.addColorStop(0,'#ffd58aa8');q.addColorStop(1,'#ffd58a00');g.fillStyle=q;g.fillRect(0,0,w,h)
  g.fillStyle=INK;g.fillRect(0,h-11,w,11);meander(g,0,h-9,w,7,CLAY)
- coats.forEach(([,light,dark],i)=>{
+ coats.forEach(([light,dark],i)=>{
   const on=ready[i]=ready[i]+((i===chosen)-ready[i])*min(1,dt*9),x=step*(i+.5),c=t*1.35*2*PI,run=on,a=sin(t*1.9+i*1.3)
   g.save();g.translate(x,h-11);g.scale(k,k);g.lineJoin='round'
   if(on>.02){g.fillStyle=INK;g.fillRect(-.33,-.13*on,.66,.13*on);g.fillStyle=GOLD;g.fillRect(-.29,-.1*on,.58,.022)}

@@ -31,6 +31,8 @@ const baseline=process.argv.includes('--baseline')
 const root=resolve(baseline?'reference/dist':'dist')
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.glb':'model/gltf-binary','.wasm':'application/wasm','.mp3':'audio/mpeg','.wav':'audio/wav','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png'}
 function driver(){
+ // Somebody who has raced before may let the race run by itself.
+ localStorage.setItem('ruatnec.played','1');localStorage.setItem('ruatnec.lang','ja')
  const $=sel=>document.querySelector(sel)
  const log=(kind,detail)=>fetch('/report',{method:'POST',body:JSON.stringify({kind,detail})})
  const fail=msg=>log('fail',String(msg))
@@ -76,7 +78,7 @@ function driver(){
   const d=parseInt($('#length').textContent,10)
   if(!Number.isFinite(d)||d<distance){clearInterval(timer);return fail('Unexpected distance '+d)}
   distance=d
-  if(d>=sector*80){log('course',[d,$('#passed').textContent,$('#place').textContent]);sector++}
+  if(d>=sector*80){log('course',[d,$('#place').textContent]);sector++}
   if(!paused&&d>=238&&d<800){
    paused=true;$('#pauseRace').click()
    if(!$('#again')){clearInterval(timer);return fail('Could not pause')}
@@ -91,18 +93,20 @@ function driver(){
   if(line!==last){last=line;log('scene',line)}
   if(!line.includes('戻りました')){if(replayed)lastReplay=true;return}
   if(replayed&&!lastReplay)return
-  const metrics=$('#racePanel .fps')?.innerText
-  const summary=$('#racePanel .counts')?.textContent
+  let report=JSON.parse($('#racePanel').dataset.report||'null')
+  if(!report){
+   // The reference release writes its figures on the panel instead.
+   const metrics=$('#racePanel .fps')?.innerText||'',counts=$('#racePanel .counts')?.textContent.match(/(\d+) \/ (\d+)/)
+   report={cleared:+counts?.[1],of:+counts?.[2],kind:metrics.includes('WebGL 2')?'webgl2':'',lost:+(metrics.match(/描画の切断\s*(\d+)\s*回/)?.[1]??-1),average:Number(metrics.match(/描画平均\s*([\d.]+)/)?.[1]),sectors:metrics.split('m ごと').at(-1).trim().split('／').map(Number)}
+  }
   const won=$('#racePanel h2')?.textContent==='優勝！'
-  if(!won||distance!==800||!paused||!summary?.includes('50 / 50')||!metrics?.includes('WebGL 2')||
-     !/描画の切断\s*0\s*回/.test(metrics)||!$('#reveal').hidden){
-   clearInterval(timer);return fail(JSON.stringify({distance,paused,summary,metrics}))
+  if(!won||distance!==800||!paused||report.cleared!==50||report.of!==50||report.kind!=='webgl2'||report.lost!==0||!$('#reveal').hidden){
+   clearInterval(timer);return fail(JSON.stringify({distance,paused,report}))
   }
   if(!replayed){
-   const average=Number(metrics.match(/描画平均\s*([\d.]+)/)?.[1])
-   const sectors=metrics.split('m ごと').at(-1).trim().split('／').map(Number)
-   if(!(average>0)||sectors.length!==10||!sectors.every(x=>x>0))return fail('Incomplete frame statistics: '+metrics)
-   log('result',{summary,metrics,average,sectors,allAt60:average>=60&&sectors.every(x=>x>=60)})
+   const {average,sectors}=report
+   if(!(average>0)||sectors.length!==10||!sectors.every(x=>x>0))return fail('Incomplete frame statistics: '+JSON.stringify(report))
+   log('result',{report,allAt60:average>=60&&sectors.every(x=>x>=60)})
    replayed=true;$('#againFilm').click();last='';return
   }
   clearInterval(timer);$('#back').click()

@@ -48,7 +48,7 @@ export function forage(g,dt){
    // A second bite never weakens the first one.
    const [speed,time]=power[place];if(r.sweet<=0||speed>r.zest)r.zest=speed
    c.state='eaten';r.sweet=max(r.sweet,time);r.bites++;r.place=c.place=place
-   if(!r.i)g.events.push([place+'位の人参！ '+['','ちょっと加速','加速','ぐんと加速','大きく加速','猛加速'][place-1],.8])
+   if(!r.i)g.events.push(['carrot',.8])
    continue
   }
   // It has to come down in front of those who follow, so it flies faster than
@@ -64,7 +64,7 @@ export function forage(g,dt){
   if(!free.length)free=sides
   c.span=max(.2,(c.d-c.fd)/(r.v+4))
   c.l=free[floor(g.carrots.rand()*free.length)];c.x=xAt(c.l);c.state='fly';c.kicks++;r.kicks++
-  if(!r.i)g.events.push(['1位は拾えない！ 隣へ蹴った',.8])
+  if(!r.i)g.events.push(['kicked',.8])
  }
 }
 // Metres won by a bite in this place, compared with a usual one.
