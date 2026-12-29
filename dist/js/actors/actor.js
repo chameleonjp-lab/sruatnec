@@ -41,10 +41,24 @@ export function releaseActors(){
  }
  loads.clear();bodies.clear();prefetched.clear();raceIndex=null;farIndex=[]
 }
-async function download(type,priority='auto'){
+// `heard` is told how many bytes of a file have arrived.
+async function read(res,heard){
+ if(!heard||!res.body?.getReader)return res.arrayBuffer()
+ const reader=res.body.getReader(),parts=[]
+ let size=0,at=0
+ for(;;){
+  const {done,value}=await reader.read()
+  if(done)break
+  parts.push(value);heard(size+=value.length)
+ }
+ const all=new Uint8Array(size)
+ for(const part of parts){all.set(part,at);at+=part.length}
+ return all.buffer
+}
+async function download(type,priority='auto',heard){
  const res=await fetch(new URL('../../assets/models/'+type+'.glb',import.meta.url).href+revision,{signal:active.signal,priority})
  if(!res.ok)throw Error(type+' model')
- return res.arrayBuffer()
+ return read(res,heard)
 }
 // The bytes only, behind everything else on the network. loadActor() takes them
 // from here. A failure is forgotten, so that the next call asks again.
@@ -53,15 +67,16 @@ export async function fetchActor(name){
  if(!prefetched.has(name))prefetched.set(name,download(name,'low'))
  try{await prefetched.get(name)}catch(e){prefetched.delete(name);throw e}
 }
-async function decode(type){
+async function decode(type,heard){
  const task=prefetched.get(type)
  prefetched.delete(type)
- const bytes=await (task||download(type))
+ const bytes=await (task||download(type,'auto',heard))
  if(active.signal.aborted)throw Error('Closed')
  return new GLTFLoader().parseAsync(bytes,'')
 }
-export function loadActor(type='Ruatnec',renderer){
- if(!loads.has(type))loads.set(type,decode(type).then(g=>{
+export const runnerBytes=5636996
+export function loadActor(type='Ruatnec',renderer,heard){
+ if(!loads.has(type))loads.set(type,decode(type,heard).then(g=>{
   const src=g.scene
   let original
   src.traverse(o=>{if(o.isSkinnedMesh)original=o})

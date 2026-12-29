@@ -13,6 +13,7 @@ export default {
  yourCoat:"Votre robe",
  hint:"Sautez les haies. Évitez les murs marqués ×.",
  start:"Courir",
+ preparing:"Préparation {0} %",
  mini:"Mini-jeu",
  auto:"Voir une course",
  how:"Règles",

@@ -13,6 +13,7 @@ export default {
  yourCoat:"あなたの毛色",
  hint:"柵はジャンプ、×印の壁は左右でよけます。",
  start:"レース開始",
+ preparing:"レース準備中 {0}%",
  mini:"ミニゲーム",
  auto:"自動走行",
  how:"遊び方",

@@ -13,6 +13,7 @@ export default {
  yourCoat:"你的毛色",
  hint:"跳过栅栏，左右避开标有×的墙。",
  start:"开始比赛",
+ preparing:"比赛准备中 {0}%",
  mini:"小游戏",
  auto:"观看比赛",
  how:"玩法",

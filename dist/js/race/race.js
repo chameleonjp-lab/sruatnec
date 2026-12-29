@@ -3,13 +3,13 @@ import * as T from '../../vendor/three/three.module.min.js'
 import {restore,receive,champion,ceremonyCamera,buildCourt,duration,glowIn,glowOut,magic,captionAt,joy} from '../actors/celebrate.js'
 import {backstage} from './backstage.js'
 import {pilot,trial,Meter} from './diagnostic.js'
-import {t,nth,language} from '../words.js'
+import {t,nth} from '../words.js'
 import {CUE,offset,jumpTiles} from '../world/circuit.js'
 import {warmups} from '../actors/motion.js'
 import {actor,coarseness,packRacers} from '../actors/actor.js'
 import {arena} from '../world/arena.js'
 import {Meet,LENGTH,course,canStrike,strikePose,leapTime} from './meet.js'
-import {$,icon,coats} from '../ui.js'
+import {$,icon} from '../ui.js'
 import {stands} from '../world/stands.js'
 import {watch,noiseAt} from './reactions.js'
 import {silent} from '../audio/sound.js'
@@ -17,7 +17,7 @@ import {mood} from '../world/mood.js'
 import {life} from '../world/life.js'
 import {sparks} from '../world/sparks.js'
 import {patch} from '../world/carrots.js'
-import {frieze} from '../story/frieze.js'
+import {PLAYED,BEST,paintMenu,bindMenu,animateMenu} from '../menu.js'
 import {lament,lamentCamera,lamentCaption,gloom,score,nightAt,cut,over} from '../actors/lament.js'
 function field(renderer){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.13,135)
@@ -61,9 +61,6 @@ export async function prepareField(renderer,step,stopped){
  }
  return world
 }
-const LAB='https://chameleonjp.com/chameleonjp_lab/',PLAYED='ruatnec.played',BEST='ruatnec.time.slow2.'+LENGTH
-// Has this visitor ever run a race to its end? A time kept from before counts.
-const raced=()=>{try{return !!(localStorage.getItem(PLAYED)||localStorage.getItem(BEST))}catch{return false}}
 export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=>{},mini=()=>{},world=field(renderer)){
  const {scene,cam,showAhead,people,day,alive,bits,crop}=world,witness=watch()
  const calm=typeof window.matchMedia==='function'&&!!window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -131,17 +128,18 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   $('#begin').onclick=resume;$('#back').onclick=home;$('#again').onclick=()=>startRace(diagnostic)
   if(!sound.muted)$('#revive').onclick=()=>sound.refresh().then(heard=>{if(heard&&mode==='paused')sound.play({k:'nicker'})})
  }
- function reset(){
+ function reset(quietly=false){
   renderer.cancel?.();endRequested=false;clearEnd();meter.reset()
   game=new Meet(diagnostic?trial(shows++):Math.random);if(diagnostic)game.pilot=pilot
-  sound.hush();witness.reset(game);bits.clear();jolt=0
+  if(!quietly)sound.hush();witness.reset(game);bits.clear();jolt=0
   message=0;hold={};caption.textContent='';ring.visible=true
   subjects.forEach((a,i)=>{a.coat((selected+i)%6);a.group.visible=a.group.matrixWorldAutoUpdate=true})
   updateHUD()
  }
- function open(style,watch=false){
-
-  selected=style;mode='ready';diagnostic=false;reset();hud.hidden=true;sheet.className=''
+ // `standing`: the starting screen is there already, perhaps under the story.
+ // Take it over without touching what is seen or heard.
+ function open(style,watch=false,standing=false){
+  selected=style;mode='ready';diagnostic=false;reset(standing);hud.hidden=true;if(!standing)sheet.className=''
   preview=watch
   if(preview){
    mode='finish';ring.visible=false;renderer.stopPool?.();sound.music(null);sound.prepare()
@@ -151,33 +149,14 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
    $('#back').onclick=home;stageResult()
    return
   }
-  renderer.warm?.(subjects[0].mesh);sound.music('song',.6)
-  wings.relax();prime()
-  const figures=coats.map((_,i)=>'<button type="button" data-coat="'+i+'" aria-label="'+t('coat'+i)+'" aria-pressed="'+(i===selected)+'"></button>').join(''),veteran=raced()
-  sheet.hidden=false;sheet.className='start'
-  // Whoever has not raced yet is told the two rules; whoever has may also watch.
-  sheet.innerHTML='<header class="mast"><h1>'+t('name')+'</h1><p>'+t('tagline')+'</p></header>'+
-   '<section class="panel gridMenu">'+
-   '<div class="frieze"><canvas id="coatBand" aria-hidden="true"></canvas><div id="pickCoat" role="group" aria-label="'+t('pickCoat')+'">'+figures+'</div></div>'+
-   '<div class="chosen"><small>'+t('yourCoat')+'</small><strong id="coatName" aria-live="polite">'+t('coat'+selected)+'</strong></div>'+
-   (veteran?'':'<p>'+t('hint')+'</p>')+
-   '<div class="starts"><button id="begin" class="primary">'+icon('flag')+t('start')+'</button><button id="mini-game" class="second">'+icon('leap')+t('mini')+'</button></div>'+
-   '<div class="links">'+(veteran?'<button class="sub" id="testRun">'+t('auto')+'</button>':'')+'<button id="how" class="sub" aria-haspopup="dialog">'+t('how')+'</button><button id="story" class="sub">'+t('story')+'</button></div>'+
-   '<a id="more" class="button" href="'+LAB+'?lang='+language()+'">'+t('more')+'</a></section>'
-  const options=sheet.querySelectorAll?.('[data-coat]')||[]
-  for(const button of options)button.onclick=()=>{
-   if(mode!=='ready')return
-   selected=Number(button.dataset.coat)
-   remember(selected)
-   for(const opt of options)opt.setAttribute('aria-pressed',String(opt===button))
-   setText($('#coatName'),t('coat'+selected))
-   subjects.forEach((a,i)=>a.coat((selected+i)%6))
-  }
-  $('#begin').onclick=()=>startRace(false)
-  $('#how').onclick=()=>{const g=$('#guide');g.showModal();g.scrollTop=0}
-  if(veteran)$('#testRun').onclick=()=>startRace(true)
-  $('#story').onclick=()=>story()
-  $('#mini-game').onclick=()=>mini()
+  renderer.warm?.(subjects[0].mesh);if(!standing)sound.music('song',.6)
+  wings.relax();prime();rehearse()
+  if(!standing)paintMenu(sheet,selected)
+  bindMenu(sheet,{start:startRace,story,mini,pick(n){
+   if(mode!=='ready')return false
+   selected=n;remember(n)
+   subjects.forEach((a,i)=>a.coat((n+i)%6))
+  }})
  }
  function startRace(auto=false){
   preview=false;diagnostic=auto===true
@@ -191,12 +170,14 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   playerTag.hidden=true
   wings.relax();prime();rehearse()
  }
- // Start fetching the endings at the count. Build them in the background,
- // one short job at a time and only while nothing is happening to the player,
- // so that nobody waits after the finish. Without a GPU the memory goes to the
+ // The endings are fetched and built from the starting screen on, also behind
+ // the story. What is left goes on during the race, one short job at a time and
+ // only while nothing is happening to the player, so that nobody waits after
+ // the finish. Without a GPU the memory goes to the
  // race first, and all of it happens afterwards.
  const wings=backstage(()=>{
-  if(mode==='count'||mode==='ready')return !world.prepared
+  if(mode==='ready')return true
+  if(mode==='count')return !world.prepared
   const r=game.me,next=game.course[r.obs]
   return mode==='run'&&r.jump<0&&!r.attack&&!r.shove&&!r.hit&&!r.fail&&!(next&&next.d-r.d<5)
  },160)
@@ -240,6 +221,18 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   root.traverse(o=>{const g=o.geometry;if(g&&!held.has(g)){held.set(g,{...g.drawRange});g.setDrawRange(g.drawRange.start,3)}})
   return ()=>held.forEach((q,g)=>g.setDrawRange(q.start,q.count))
  }
+ // One pixel in a corner, painted over by the frame that follows.
+ function speck(scene,cam){
+  const view=renderer.getViewport(new T.Vector4())
+  renderer.setScissorTest(true);renderer.setScissor(0,0,1,1);renderer.setViewport(0,0,1,1)
+  try{renderer.render(scene,cam)}finally{renderer.setScissorTest(false);renderer.setViewport(view)}
+ }
+ // The story covers the starting screen: nothing is drawn, the work goes on.
+ function tend(){
+  if(mode!=='ready')return
+  const strike=wings.turn()
+  if(strike){speck(scene,cam);strike()}
+ }
  let dressed=false
  async function rehearse(){
   if(renderer.soft||dressed)return
@@ -260,13 +253,10 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
    }
    for(const prop of court.props){
     await wings.soon(()=>renderer.compileAsync(prop,lens,court.scene))
-    // One pixel in a corner, painted over by the frame that follows.
     await wings.draw(()=>{
-     const view=renderer.getViewport(new T.Vector4())
      const full=slim(prop)
-     court.only(prop);renderer.setScissorTest(true);renderer.setScissor(0,0,1,1);renderer.setViewport(0,0,1,1)
-     try{renderer.render(court.scene,lens)}
-     finally{renderer.setScissorTest(false);renderer.setViewport(view);court.all();full()}
+     court.only(prop)
+     try{speck(court.scene,lens)}finally{court.all();full()}
     })
    }
   }catch{dressed=false}
@@ -446,7 +436,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   if(sweet&&(trail+=step)>.09){trail=0;bits.burst('spark',r.x,r.d-.3,.12+.12*(r.place-1),r.v*.4,.5,0xffa040)}
   rush+=((sweet&&!calm?r.zest:0)-rush)*Math.min(1,step*(sweet?9:3.5));if(rush<.004)rush=0
   ring.position.set(r.x,.029,-r.d)
-  if(ready){const band=$('#coatBand');if(band)frieze(band,selected,clock,step)}
+  if(ready)animateMenu(selected,step)
   if(ready){
    let dist=Math.max(sidePanel?6.2:8.6,(sidePanel?7.55:3.93)/cam.aspect/Math.tan(cam.fov*Math.PI/360))
    cam.position.set(-.5+Math.sin(clock*.31)*.42,1.78,-dist)
@@ -548,7 +538,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   clock+=dt;advance(dt)
   if(!renderer.pending)draw(dt)
  }
- return {frame,resize,open,pause,
+ return {frame,resize,open,pause,tend,
   get cleared(){return game.me.obs},
   get racing(){return mode==='run'||mode==='count'},
   needsFrame:()=>mode==='run'||mode==='count'||mode==='ready'||(mode==='finish'&&(pair?showTime<(lost?over+2:duration):lost)),

@@ -13,6 +13,7 @@ export default {
  yourCoat:"Dein Fell",
  hint:"Spring über Zäune. Weich den Mauern mit × aus.",
  start:"Rennen",
+ preparing:"Lädt … {0} %",
  mini:"Minispiel",
  auto:"Zuschauen",
  how:"Anleitung",

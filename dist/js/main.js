@@ -1,9 +1,10 @@
 import * as T from '../vendor/three/three.module.min.js'
-import {loadActor,loadDrawOrder,releaseActors,prepareRunner} from './actors/actor.js'
+import {loadActor,loadDrawOrder,releaseActors,prepareRunner,runnerBytes} from './actors/actor.js'
 import {makeClock} from './render/clock.js'
 import {makeEase} from './render/ease.js'
 import {createRace,prepareField} from './race/race.js'
 import {choice} from './navigation.js'
+import {animateMenu,bindMenu,paintMenu,prepared} from './menu.js'
 import {$,applyIcons,icon} from './ui.js'
 import {createSound} from './audio/sound.js'
 import {createTale} from './story/tale.js'
@@ -38,7 +39,7 @@ tongues.onclick=async e=>{
    // An address that names a language must not undo the choice on a reload.
    const url=new URL(location.href)
    if(url.searchParams.has('lang')){url.searchParams.set('lang',id);history.replaceState(history.state,'',url)}
-   reword();if(ready)race.open(selected)
+   reword();if(ready)race.open(selected);else if(loading.hidden)stand()
   }
  }catch{return}
  tongues.close()
@@ -53,13 +54,14 @@ for(const type of ['click','keydown','pointerup','touchend'])window.addEventList
 guardTouch(document,window)
 const keepPlace=guardBack(window,()=>{if(mini.active)mini.pause();else if(race?.racing)race.pause()})
 for(const type of ['click','keydown'])window.addEventListener(type,keepPlace)
-// The story covers the starting screen. The race draws nothing meanwhile.
-const tale=createTale({sound,closed(){sound.forget('tale');sound.music('song',.6);clock?.schedule();$('#begin')?.focus?.({preventScroll:true,focusVisible:false})}})
+// The story covers the starting screen. The race draws nothing meanwhile, but
+// it goes on getting ready.
+const tale=createTale({sound,closed(){sound.forget('tale');sound.music('song',.6);clock?.schedule();confess();$('#begin')?.focus?.({preventScroll:true,focusVisible:false})}})
 // So does the small game on the same vase.
-const mini=createMini({sound,closed(){sound.forget('mini');sound.pace(1);sound.music('song',.6,.6);clock?.schedule();$('#mini-game')?.focus?.({preventScroll:true,focusVisible:false})}})
+const mini=createMini({sound,closed(){sound.forget('mini');sound.pace(1);sound.music('song',.6,.6);clock?.schedule();confess();$('#mini-game')?.focus?.({preventScroll:true,focusVisible:false})}})
 const covered=()=>tale.active||mini.active
-const canvas=$('#canvas'),stage=$('#rCanvas'),loading=$('#loading')
-let renderer,race,clock,ready=false,started=false,disposed=false,lost=false,observer,resizeFrame=0
+const canvas=$('#canvas'),stage=$('#rCanvas'),loading=$('#loading'),sheet=$('#racePanel')
+let renderer,race,clock,ready=false,started=false,disposed=false,lost=false,broken=false,observer,resizeFrame=0
 let selected=0,saved
 try{saved=localStorage.getItem('ruatnec.coat')}catch{}
 selected=choice(location.hash,saved)
@@ -84,10 +86,11 @@ function aspect(){
  race.resize(w/h)
 }
 function update(dt,now){
- if(document.hidden||disposed||lost||covered())return
+ if(document.hidden||disposed||lost||mini.active)return
  // The browser tells of a lost context a little later than it happens. Drawing
  // in between would only throw. The event below stops or restores the game.
  if(renderer.getContext?.().isContextLost())return
+ if(tale.active){race.tend();return}
  race.frame(dt)
  if(!renderer.soft&&ease.tick(now,race.racing))aspect()
 }
@@ -125,8 +128,53 @@ canvas.addEventListener('webglcontextrestored',()=>{
  if(disposed)return
  lost=false;renderer.viewportKey=null;renderer.shadowMap.enabled=false;$('#lost').hidden=true;resume()
 })
+// The starting screen as it stands while the race is still on its way.
+function stand(){
+ paintMenu(sheet,selected)
+ bindMenu(sheet,{pick:remember,start(){},story:()=>tale.open(),mini:()=>mini.open()})
+}
+function front(){
+ stand();loading.hidden=true;sound.music('song',.6)
+ if(!tale.seen&&!location.hash)tale.open(true)
+ let before=performance.now(),late=0
+ const beat=now=>{
+  if(ready||broken||disposed)return
+  requestAnimationFrame(beat)
+  // Every picture of the band is paid for by the race that is being prepared.
+  // A device that is late already gets four a second instead of all.
+  const spent=now-before
+  if(spent>60)late=8
+  if(late&&spent<250)return
+  if(late)late--
+  before=now
+  if(!covered())animateMenu(selected,Math.min(.25,Math.max(0,spent/1000)))
+ }
+ requestAnimationFrame(beat)
+}
+// The least that a race needs, by its share of the usual waiting time. The
+// download of the runner is counted in bytes, the rest in finished steps.
+const shares={runner:.62,order:.04,shape:.08,field:.18,race:.08},got={}
+let told=0
+function gain(part,x){
+ got[part]=Math.max(got[part]||0,Math.min(1,x))
+ let sum=0
+ for(const k in got)sum+=shares[k]*got[k]
+ // Every new figure repaints the panel. Five a second are enough to read while
+ // the bytes come in.
+ const now=performance.now()
+ if(part==='runner'&&x<1&&now-told<200)return
+ told=now;prepared(Math.min(.99,sum))
+}
+// A failure waits for the end of the story or the small game.
+function confess(){
+ if(!broken||disposed||covered())return
+ loading.hidden=false
+ loading.innerHTML='<p>'+t('failed')+'</p><button class="primary">'+t('reload')+'</button>'
+ loading.querySelector('button').onclick=()=>location.reload()
+}
 async function build(){
  try{
+  prepared(null)
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,stencil:true,powerPreference:'high-performance'})
   if(gl)renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true})
   else{
@@ -136,32 +184,41 @@ async function build(){
   }
   document.documentElement.classList.toggle('cpu',!!renderer.soft)
   renderer.shadowMap.enabled=false
-  // Overlap work that does not depend on the runner model with its transfer.
   const stopped=()=>disposed||lost||gl?.isContextLost()
   const paint=()=>new Promise(resolve=>requestAnimationFrame(resolve))
-  // The runner must be ready right away. Give its one upload a separate
-  // turn while the course programs are being linked.
-  const models=loadActor('Ruatnec',renderer).then(async()=>{
+  // The downloads start first. The story and the starting screen need none of
+  // them, so they are shown at once, and the rest is done behind them.
+  const runner=loadActor('Ruatnec',renderer,size=>gain('runner',size/runnerBytes)).then(async()=>{
+   gain('runner',1)
+   // Give its one upload a separate turn while the course is being linked.
    if(gl&&!stopped()){await paint();if(!stopped())prepareRunner(renderer)}
+   gain('shape',1)
   })
-  const [,,world]=await Promise.all([models,gl?loadDrawOrder():renderer.ready,
-   gl?prepareField(renderer,paint,stopped):undefined,spoken])
+  const order=(gl?loadDrawOrder():Promise.resolve(renderer.ready)).then(()=>gain('order',1))
+  runner.catch(()=>{});order.catch(()=>{})
+  await spoken
+  if(disposed)return
+  front()
+  await paint()
+  let steps=0
+  const step=()=>{gain('field',++steps/5);return paint()}
+  const world=gl&&!stopped()?await prepareField(renderer,step,stopped):undefined
+  gain('field',1)
+  await Promise.all([runner,order])
   if(disposed)return
   race=createRace(renderer,goBack,remember,sound,()=>tale.open(),()=>mini.open(),world)
-  aspect();race.open(selected)
+  aspect();race.open(selected,false,true);gain('race',.5)
   // Do the first full menu draw before accepting a start tap.
   if(gl&&!stopped()){race.frame(0);await paint();if(disposed)return}
   observer=new ResizeObserver(queue);observer.observe(stage)
   clock=makeClock(renderer,update,()=>!document.hidden&&!lost&&!covered()&&race.needsFrame(),()=>race.refresh())
-  if(!tale.seen&&!location.hash)tale.open(true)
-  ready=true;loading.hidden=true
+  ready=true;prepared(1)
   remember(selected);if(!sound.muted)sound.preload()
   resume()
  }catch(error){
   if(disposed)return
   console.error(error)
-  loading.innerHTML='<p>'+t('failed')+'</p><button class="primary">'+t('reload')+'</button>'
-  loading.querySelector('button').onclick=()=>location.reload()
+  broken=true;confess()
  }
 }
 resume()

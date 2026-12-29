@@ -13,6 +13,7 @@ export default {
  yourCoat:"Il tuo mantello",
  hint:"Salta le staccionate. Evita i muri con la ×.",
  start:"Corri",
+ preparing:"Preparazione {0}%",
  mini:"Minigioco",
  auto:"Guarda una gara",
  how:"Come si gioca",

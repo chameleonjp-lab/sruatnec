@@ -13,6 +13,7 @@ export default {
  yourCoat:"Warna bulumu",
  hint:"Lompati pagar. Hindari tembok bertanda ×.",
  start:"Mulai",
+ preparing:"Menyiapkan {0}%",
  mini:"Gim mini",
  auto:"Tonton lomba",
  how:"Cara main",

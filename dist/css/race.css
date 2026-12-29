@@ -347,3 +347,7 @@ dialog,.panel{background:linear-gradient(145deg,#2a1b16,#17100e);color:var(--fg)
 .mast p{padding:0 14px}
 @media(min-aspect-ratio:6/5) and (min-width:560px) and (max-width:760px){.mast{left:132px;right:auto;width:calc(57vw - 3vw - 140px)}.mast h1{font-size:min(4.6vw,7.5dvh);letter-spacing:.04em}}
 @media(min-aspect-ratio:6/5) and (max-width:760px){.chosen{white-space:nowrap;gap:8px}.chosen strong{font-size:1rem;letter-spacing:.03em;min-width:0}#racePanel.start .starts svg{display:none}#taleKeys{gap:6px}#taleKeys .primary{padding:0 24px}#taleKeys .sub{font-size:.8rem;padding:0 6px}}
+/* The starting key fills up while the race is on its way. */
+#racePanel.start .starts [data-start]:disabled{opacity:1;color:#f7e3b8!important;border-color:#8a5a2c!important;background:linear-gradient(90deg,#a4602c var(--done,0%),#3a2016 var(--done,0%));box-shadow:inset 0 0 0 2px #1b1210,0 0 0 1.5px #8a5a2c;font-variant-numeric:tabular-nums;font-size:.92rem;letter-spacing:.03em}
+@media(max-width:359px){#racePanel.start .starts [data-start]:disabled{font-size:.8rem;letter-spacing:0}}
+@media(min-aspect-ratio:6/5) and (max-height:350px){#racePanel.start .starts [data-start]:disabled{flex-grow:1.6;font-size:.66rem;letter-spacing:0}}

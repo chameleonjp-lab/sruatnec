@@ -29,6 +29,25 @@ for(let t=0;t<over+1;t+=.05){
  ctx.clearRect(0,0,195,422);gloom(ctx,195,422,t,cam,LENGTH,[pair.centaur.b.Head,loser.b.Head])
  assert(lamentCaption(t,2+Math.floor(t)%5,'黒鹿毛の選手').length<24);assert(nightAt(t)>=0&&nightAt(t)<=1)
 }
+// The spell on the winner is golden and small. It must never light up like a
+// lamp, and still hide the moment in which the bodies are exchanged.
+{let brightest=0,widest=0
+ for(const [w,h,side] of [[195,422,false],[422,195,true]]){
+  const c=createCanvas(w,h),x=c.getContext('2d');cam.aspect=w/h
+  for(let t=.55;t<cut-.5;t+=.05){
+   lamentCamera(cam,t,LENGTH,.7,side);x.clearRect(0,0,w,h);gloom(x,w,h,t,cam,LENGTH,null)
+   const d=x.getImageData(0,0,w,h).data;let thick=0,sum=0
+   // White means that the weakest colour is strong as well: the mean of small squares.
+   for(let j=0;j+6<=h;j+=6)for(let i=0;i+6<=w;i+=6){let white=0;for(let q=0;q<36;q++){const k=4*((j+(q/6|0))*w+i+q%6);white+=Math.min(d[k],d[k+1],d[k+2])*d[k+3]/255/36}brightest=Math.max(brightest,white)}
+   for(let k=0;k<d.length;k+=4)if(d[k+3]>150&&d[k]>120)thick++
+   widest=Math.max(widest,thick/(w*h))
+  }
+  const swap=1.9;lamentCamera(cam,swap,LENGTH,.7,side);x.clearRect(0,0,w,h);gloom(x,w,h,swap,cam,LENGTH,null)
+  for(const [px,py] of [[-.05,1.15],[-.75,1.2],[.6,1.2],[-.05,1.8],[-.05,.5]]){v.set(px,py,-(LENGTH-1.1)).project(cam);const q=x.getImageData((1+v.x)*w/2,(1-v.y)*h/2,1,1).data;assert(q[3]>225,'the exchange can be seen at '+[px,py,q[3]])}
+ }
+ cam.aspect=390/844
+ console.log('whitest',brightest.toFixed(0),'of 255, covered',(100*widest).toFixed(1)+'%')
+ assert(brightest<130,'a white flash '+brightest);assert(widest<.12,'the light covers the scene')}
 for(const t of [cut]){ctx.clearRect(0,0,195,422);lamentCamera(cam,t,LENGTH,.8,false);gloom(ctx,195,422,t,cam,LENGTH,null);assert(cover()>=250,'uncovered change at '+t+' '+cover())}
 console.log(Object.fromEntries(Object.entries(low).map(([k,a])=>[k,a.map(x=>+x.toFixed(3))])),'largest step',jump.toFixed(3))
 assert.deepEqual([...sets.keys()].sort(),['loser,centaur','loser,human,horse','winner,loser,centaur'].sort())

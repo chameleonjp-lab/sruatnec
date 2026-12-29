@@ -13,6 +13,7 @@ export default {
  yourCoat:"Rengin",
  hint:"Çitlerden atla. × işaretli duvarlardan kaç.",
  start:"Başla",
+ preparing:"Hazırlanıyor %{0}",
  mini:"Mini oyun",
  auto:"Yarış izle",
  how:"Nasıl oynanır",

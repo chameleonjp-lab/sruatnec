@@ -34,10 +34,21 @@ function driver(){
  // Somebody who has raced before may let the race run by itself.
  localStorage.setItem('ruatnec.played','1');localStorage.setItem('ruatnec.lang','ja')
  const $=sel=>document.querySelector(sel)
- const log=(kind,detail)=>fetch('/report',{method:'POST',body:JSON.stringify({kind,detail})})
+ // A report that cannot be sent says nothing about the game, so it is sent again
+ // and never counts as a failure of the game. If 'pass' itself is never heard,
+ // the run still ends as timed out.
+ let unsent=0
+ const log=async(kind,detail)=>{
+  const body=JSON.stringify({kind,detail})
+  for(let i=0;i<8;i++){
+   try{const res=await fetch('/report',{method:'POST',body});if(res.ok){if(unsent&&kind!=='unsent'){const n=unsent;unsent=0;log('unsent',n)}return}}catch{}
+   unsent++
+   await new Promise(done=>setTimeout(done,500))
+  }
+ }
  const fail=msg=>log('fail',String(msg))
  addEventListener('error',e=>{if(e.message)fail(e.message+' '+e.filename+':'+e.lineno)})
- addEventListener('unhandledrejection',e=>fail(e.reason))
+ addEventListener('unhandledrejection',e=>fail(e.reason+' '+(e.reason?.stack||'').slice(0,500)))
  log('opening',[navigator.userAgent,innerWidth,innerHeight,devicePixelRatio])
  // Long stops, told apart: the page alone (a frame is late, the worker is not),
  // or the whole machine (the worker, or even the server, is late as well).
@@ -61,13 +72,15 @@ function driver(){
   requestAnimationFrame(watch)
  }
  requestAnimationFrame(watch)
- let started=false,paused=false,replayed=false,lastReplay=false,sector=0,last='',distance=0
+ let told='',started=false,paused=false,replayed=false,lastReplay=false,sector=0,last='',distance=0
  const startTime=performance.now(),startTimeWall=Date.now()
  const timer=setInterval(()=>{
   if(!$('#lost').hidden){clearInterval(timer);return fail('WebGL context lost')}
   if(!started){
-   if(performance.now()-startTime>90000){clearInterval(timer);return fail('Start timeout: '+$('#loading').textContent)}
-   if(!$('#testRun')||!$('#loading').hidden)return
+   const share=$('#loading').hidden&&$('#begin')?.textContent||''
+   if(share!==told){told=share;log('preparing',[Date.now()-startTimeWall,share])}
+   if(performance.now()-startTime>90000){clearInterval(timer);return fail('Start timeout: '+($('#loading').hidden?$('#begin')?.textContent:$('#loading').textContent))}
+   if(!$('#testRun')||$('#testRun').disabled||!$('#loading').hidden)return
    const canvas=$('#canvas')
    canvas.addEventListener('webglcontextlost',()=>fail('WebGL context lost'))
    log('start',[canvas.width,canvas.height,document.documentElement.className])
@@ -185,11 +198,22 @@ server.listen(0,'127.0.0.1',async()=>{
   console.log('Machine calm for',Date.now()-calm,'ms after',Date.now()-from,'ms')
   opening=setTimeout(late,360000)
   console.log('Launching Safari')
-  openTask=execFile('xcrun',['simctl','openurl',udid,url],{timeout:360000},err=>{
-   if(stopped)return
-   if(err&&!opened){console.error('Could not launch Safari',err.message);finish(1)}
-   else console.log('Launcher returned, document requested:',opened)
-  })
+  // The command can time out before Safari has asked for the page. Nothing of
+  // the game has run by then, so open it again. A page that did open once and
+  // fails is never given a second chance.
+  const launch=tries=>{
+   openTask=execFile('xcrun',['simctl','openurl',udid,url],{timeout:360000},async err=>{
+    if(stopped)return
+    console.log('Launcher returned, document requested:',opened,err?err.message.slice(0,200):'')
+    if(!err||opened)return
+    // The request may still be on its way.
+    for(let i=0;i<40&&!opened&&!stopped;i++)await new Promise(r=>setTimeout(r,500))
+    if(opened||stopped)return
+    if(tries>1)return launch(tries-1)
+    console.error('Could not launch Safari',err.message);finish(1)
+   })
+  }
+  launch(3)
   return
  }
  const page=await browser.newPage({viewport:{width:402,height:874},deviceScaleFactor:3,isMobile:true,hasTouch:true})

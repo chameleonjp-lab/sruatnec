@@ -13,6 +13,7 @@ export default {
  yourCoat:"Your coat",
  hint:"Jump the fences. Steer around the walls marked ×.",
  start:"Start race",
+ preparing:"Loading race {0}%",
  mini:"Mini game",
  auto:"Watch a race",
  how:"How to play",
