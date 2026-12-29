@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 const {createCanvas,Path2D}=createRequire(import.meta.url)('@napi-rs/canvas')
 globalThis.Path2D=Path2D
+const {watch}=await import('../dist/js/story/puppet.js')
 const {pictures,line,score,beds,VOICE,paint,vase,layout}=await import('../dist/js/story/pictures.js')
 const random=Math.random;let draws=0;Math.random=()=>{draws++;return random()}
 assert.equal(pictures.length,11);assert.equal(score.length,11);assert.equal(beds.length,11)
@@ -30,6 +31,25 @@ for(const [w,h,safe] of [[320,568,0],[390,844,47],[430,932,59],[844,390,0],[568,
  assert.equal(new Set(seen).size,33,'pictures must differ')
  vase(g,w,h,1,.5,false,createCanvas);paint(g,w,h,1,.1,{from:0,slide:.4,make:createCanvas});paint(g,w,h,1,.1,{from:0,slide:.4,calm:true,make:createCanvas})
 }
+// Everybody moves, all the time, and shows a face. A phone between the bars of
+// its browser, a small one, one on its side and a desk; with and without the
+// wish for less motion.
+const ends={man:['head','handL','handR','footL','footR'],centaur:['head','handL','handR','foreLowL','foreL'],horse:['face','tail','foreLowL'],slow:['face','footL','footR']}
+const reach=(p,a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],u=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p[0]-a[0]-u*x,p[1]-a[1]-u*y)}
+for(const [w,h,calm] of [[393,645,false],[393,645,true],[320,568,false],[844,390,false]]){
+ const c=createCanvas(w,h),g=c.getContext('2d'),L=layout(w,h,0);let seen
+ watch.each=(g,name,at,o)=>{const m=g.getTransform(),u=Math.hypot(m.a,m.b)*o.s,to=(k,x,y)=>{const q=at[k],X=o.x+(q.x+x*Math.cos(q.a)-y*Math.sin(q.a))*o.s*o.face/1000,Y=-o.y+(q.y+x*Math.sin(q.a)+y*Math.cos(q.a))*o.s/1000;return [m.a*X+m.c*Y+m.e,m.b*X+m.d*Y+m.f]}
+  const f={name,u,ends:ends[name].map(k=>to(k,0,/head|face/.test(k)?-150:/hand/.test(k)?200:0))};if(at.head){f.face=to('head',75,-95);f.hid=reach(f.face,to('armL',0,0),to('handL',0,0))<.115*u||reach(f.face,to('handL',0,0),to('handL',0,215))<.1*u}seen.push(f)}
+ const inside=p=>p[0]>L.x+4&&p[0]<L.x+L.pw-4&&p[1]>L.y&&p[1]<L.y+L.ph
+ for(let i=0;i<11;i++){const film=[],still={},hidden={}
+  for(let t=0;t<pictures[i].len;t+=.125){seen=[];paint(g,w,h,i,t,{make:createCanvas,calm});film.push(seen);const k=film.length-1
+   seen.forEach((f,n)=>{const id=n+f.name;hidden[id]=f.hid?(hidden[id]||0)+1:0;assert(hidden[id]<=4,'an arm stays before the face in picture '+(i+1)+' at '+t)
+    if(k<8||!f.ends.some(inside))return
+    let far=0;for(let b=1;b<=8;b++){const old=film[k-b];if(old.length!==seen.length||old[n].name!==f.name){far=9;break}f.ends.forEach((p,j)=>{far=Math.max(far,Math.hypot(p[0]-old[n].ends[j][0],p[1]-old[n].ends[j][1])/f.u)})}
+    still[id]=far<.05?(still[id]||0)+1:0;assert(still[id]<=8,'nothing moves on '+id+' in picture '+(i+1)+' at '+t+(calm?' for those who asked for less motion':''))})}
+ }
+}
+watch.each=null
 assert.equal(draws,0)
 // ---- controls ----
 const store={};globalThis.localStorage={getItem:k=>store[k]??null,setItem(k,v){store[k]=v}}

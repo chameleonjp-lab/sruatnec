@@ -306,7 +306,7 @@ export function obstacle(P,o,t=0){
   box(stone,x,.875,d,.218,1.75,.221)
   box(flag,x,1.63,d,.305,.29,.297)
   box(gold,x,1.811,d,.337,.074,.31)
-  if(wheels.has(id)&&!P.turning)wheel(4.32*s,1.93,d,1.13,t*2.88)
+  if(wheels.has(id)&&!P.turning)wheel(4.95*s,1.93,d,1.13,t*2.88)
   if(id===73&&P.turning)box(wood,x+s*1.45,2.1,d,.3,4.2,.4)
   else if(id===73){
    box(wood,x,2.51,d,.216,1.44,.31)
@@ -316,12 +316,12 @@ export function obstacle(P,o,t=0){
    }
    disc(red,x,3.12,d-.31,.31,.157)
   }
-  if(id===93||id===10||id===91)laurel(x,2.47,d,1.38,id===93?bronze:gold)
+  if(id===93||id===10||id===91)laurel(x+.58*s,2.47,d,1.38,id===93?bronze:gold)
   if(id===79){
    const drop=t*.62
    for(let n=0;n<3;n++)box(0x5abbcf,3.61*s,.19+drop*.45,d-.28-n*.18,.066,.18+drop*(1-n*.16),.078,s*.15)
   }
-  if(id===77)box(wood,x+s*(1-t)*.42,2.36,d,.112,1.34,.11,s*(.5-t))
+  if(id===77)box(wood,x+s*(.3+(1-t)*.42),2.36,d,.112,1.34,.11,s*(.5-t))
   if(id===81||id===94){
    for(let j=-1;j<=1;j++)box(gold,x+j*.231,2.51,d,.081,1.61-.42*abs(j),.11)
    box(gold,x,1.97,d,.6,.102,.131)
@@ -344,13 +344,14 @@ export function obstacle(P,o,t=0){
   ring(gold,3.1,1.85,d,.6,.6,.7)
   for(let s of [-1,1])box(gold,3.1+.32*s,.37,d-.27,.47,.09,.096,s*.62)
  }
- if(id===56)for(let x of [-3.1,3.1])wheel(x,1.52,d-.25,1.13,.28)
+ // Spare wheels of the carts lean on the posts outside: the outer lanes are free.
+ if(id===56)for(let x of [-4.95,4.95])wheel(x,.62,d-1.5,1.13,.28)
  if(id===57)for(let x of [-3.1,3.1])box(0xc19965,x,.014,d,.94,.022,1.04)
  if(id===60)for(let j=0;j<4;j++)box(0x985234,1.86,.023,d+j*.43-.64,1.076,.028,.386)
  if(id===69)for(let s of [-1,1])for(let n=0;n<3;n++)box(bark,s*3.09,.63+n*.175,d+.58,.139,.139,1.25,0,.33)
  if(id===73)for(let j of [-1,1])for(let q of [-1,1]){
   const a=t*1.57
-  box(ivory,j*(1.86+q*.52*cos(a)),1.92+q*.52*sin(a),d,.94,.099,.104,a)
+  box(ivory,j*(1.86+q*.52*cos(a)),2.14+q*.52*sin(a),d,.94,.099,.104,a)
  }
  if(id===81||id===85)for(let j of [-1,1])box(gold,3.1*j,2.463,d,.18,.55,.19)
  if(id===88)for(let j of [-1,1])for(let q=0;q<3;q++)box(gold,j*(3.83+(q%2)*.174),2.08+q*.324,d,.106,.41,.087,(-1)**q*.53)

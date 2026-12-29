@@ -69,7 +69,7 @@ function figure({box,col,bush},x,y,d,robe){
 // runners who come towards them. The tip of the staff is where the light starts.
 export const seat={y:1.24,d:LENGTH+6,tip:[1.78,3.86,LENGTH+5.7]}
 export function royalBox(P){
- const {box,col,bush}=P,{y,d}=seat,king=-.86,wizard=1.18
+ const {box,col,bush}=P,{y,d}=seat,king=-.86
  // Steps with a carpet lead up to a platform of stone.
  for(let i=0;i<4;i++){box(i%2?0xd9c79f:ivory,0,.13+i*.13,d-2.7+i*.34,2.5,.26+i*.26,.36);box(0x8f2f33,0,.27+i*.26,d-2.7+i*.34,1.3,.02,.37)}
  box(stone,0,.55,d,5.5,1.1,2.7);box(ivory,0,1.13,d,5.7,.1,2.9);box(0x7c2a2f,0,y-.03,d,4.9,.06,2.4)
@@ -82,8 +82,13 @@ export function royalBox(P){
  }
  box(0x8f2f33,0,y+3.3,d,5.7,.18,2.7,0);box(0xa93b3a,0,y+3.58,d,4.3,.42,1.9);bush(gold,0,y+3.98,d,.34,.4,.34)
  for(let i=0;i<13;i++)box(i%2?gold:0x8f2f33,-2.64+i*.44,y+3.06,d-1.36,.42,.38,.07)
- // Throne, King, crown.
+ // Throne.
  box(0x6a1f28,king,y+1.35,d+.48,1.2,2.4,.18);box(gold,king,y+2.6,d+.48,1.3,.16,.24);bush(gold,king,y+2.8,d+.48,.3,.3,.24)
+}
+// Seen from the track. After the race the real bodies take their places.
+export const places={king:[-.86,seat.y,seat.d-.12],wizard:[1.18,seat.y,seat.d]}
+export function hosts(P){
+ const {box,col,bush}=P,{y,d}=seat,king=places.king[0],wizard=places.wizard[0]
  figure(P,king,y,d,0x7a3f86);box(ivory,king,y+.75,d-.36,.2,1,.06);bush(0xf1e8d6,king,y+1.2,d-.2,.36,.52,.24);for(const q of [-1,1]){box(0x2a1c18,king+q*.085,y+1.66,d-.215,.05,.055,.04);box(0xf1e8d6,king+q*.09,y+1.72,d-.22,.1,.03,.04)}
  col(gold,king,y+1.87,d,.46,.14,.46);for(let i=0;i<5;i++)box(gold,king+.2*sin(i*1.257),y+2.01,d-.2*cos(i*1.257),.09,.26,.09)
  // Wizard with a pointed hat and the staff that does all the harm.

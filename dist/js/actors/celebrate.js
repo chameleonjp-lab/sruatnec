@@ -3,6 +3,7 @@ import {fetchActor,loadActor,actor,stageMap} from './actor.js'
 import {gaitSeconds,travel,endTravel,walkSeconds} from './steps.js'
 import {palaceSteps,riser} from './palace.js'
 import {giveStaff} from './staff.js'
+import {places} from '../world/scenery.js'
 const {PI,sin,cos,min,max}=Math
 const up=(t,start,end)=>T.MathUtils.smoothstep(t,start,end)
 const from=.53,to=-.771,depth=.182,angle=1.15
@@ -92,6 +93,25 @@ function play(a,t,id,start,seconds,period){
  if(t<start)a.motion('idle',(t/period)%1)
  else if(t<start+seconds)a.motion(id,(t-start)/seconds)
  else a.motion('idle',((t-start-seconds)/period)%1)
+}
+// The King and the Wizard again, for the box behind the finish line. They share
+// everything heavy with those of the court, so they come after them.
+export async function receive(soon=at){
+ const king=await soon(()=>actor(0,true,'King')),wizard=await soon(()=>actor(0,true,'Wizard'))
+ const staff=await soon(()=>giveStaff(wizard)),bodies=[king,wizard]
+ const put=(a,[x,y,d],turn)=>{a.group.position.set(x,y,-d);a.group.rotation.y=turn;a.group.visible=false}
+ put(king,places.king,.1);put(wizard,places.wizard,-.12)
+ // t: seconds of the scene, light: when the winner is restored, word: when the King speaks.
+ function frame(t,light,word){
+  play(king,t,'decree',word-.25,3.8,5.6)
+  const s=t-light+change
+  play(wizard,s+6.2,'cast',7.55+6.2,4.32,6.2)
+  staff.grip(s,up(s,7.66,8.99)*(1-up(s,10.62,11.81)),up(s,9.04,9.77)*(1-up(s,10.47,11.81)))
+ }
+ function show(scene){for(const a of bodies){if(a.group.parent!==scene)scene.add(a.group);a.group.visible=true}}
+ function hide(){for(const a of bodies){a.group.visible=false;a.group.removeFromParent()}}
+ function dispose(){hide();for(const a of bodies){a.mesh.skeleton.dispose();a.mesh.material.dispose()}staff.mesh.geometry.dispose();staff.mesh.material.dispose()}
+ return {bodies,staff,frame,show,hide,dispose}
 }
 // The palace needs no download, so it can be built during the count.
 export async function buildCourt(renderer,arrival,soon=at){

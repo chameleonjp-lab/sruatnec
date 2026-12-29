@@ -1,6 +1,6 @@
 import {takeoffTime} from './pace.js'
 import * as T from '../../vendor/three/three.module.min.js'
-import {restore,champion,ceremonyCamera,buildCourt,duration,glowIn,glowOut,magic,captionAt,joy} from '../actors/celebrate.js'
+import {restore,receive,champion,ceremonyCamera,buildCourt,duration,glowIn,glowOut,magic,captionAt,joy} from '../actors/celebrate.js'
 import {backstage} from './backstage.js'
 import {pilot,trial,Meter} from './diagnostic.js'
 import {CUE,offset,jumpTiles} from '../world/circuit.js'
@@ -77,7 +77,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  const effects=Array.from({length:6},()=>{const el=document.createElement('div');el.className='burst';el.hidden=true;el.innerHTML=icon('burst');hud.append(el);return el})
  const setText=(el,text)=>{if(el.textContent!==text)el.textContent=text}
  const meter=new Meter(renderer),veil=$('#reveal'),phases=new Float64Array(6)
- let diagnostic=false,pair,court,arrival,set,request=0,winner,results='',savedMetrics='',showTime=0
+ let diagnostic=false,pair,hosts,guests=null,court,arrival,set,request=0,winner,results='',savedMetrics='',showTime=0
  let endRequested=false,preview=false,endingAudio=false
  let effectsCtx,space=.65,title,finishLabel
  function updateSpace(){
@@ -98,7 +98,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(veil.width!==w||veil.height!==h){veil.width=w;veil.height=h}
   effectsCtx??=veil.getContext('2d')
   effectsCtx.clearRect(0,0,w,h)
-  if(lost)gloom(effectsCtx,w,h,showTime,cam,LENGTH,[pair.centaur.b.Head,subjects[0].b.Head],renderer.soft?.18:0)
+  if(lost)gloom(effectsCtx,w,h,showTime,cam,LENGTH,[pair.centaur.b.Head,subjects[0].b.Head],renderer.soft?.18:0,guests?.staff.tip)
   else magic(effectsCtx,w,h,showTime,cam,court.staff.tip)
  }
  function stageResult(){
@@ -119,7 +119,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
  if(renderer.soft)renderer.onPresent=completed
  const speedText=()=>meter.text()
  const clearEnd=()=>{
-  cardSize?.disconnect();pair?.hide();clearGlow();sheet.classList.remove('result','sorrow');request++;lost=false
+  cardSize?.disconnect();pair?.hide();greet(false);clearGlow();sheet.classList.remove('result','sorrow');request++;lost=false
   if(cam.view?.enabled)cam.clearViewOffset()
   cam.fov=cam.aspect<.85?62:51;cam.updateProjectionMatrix()
  }
@@ -218,6 +218,13 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   task.catch(()=>{if(set===task)set=null})
   return task
  }
+ // The real King and Wizard take their places behind the finish line, if they
+ // are ready by then. If not, the small figures of the course stay.
+ const greet=on=>{
+  const next=on&&hosts||null
+  if(guests&&!next)guests.hide()
+  guests=next;showAhead.received=!!next;next?.show(scene)
+ }
  // Shaders of all that the course will ever show, one at a time from the start
  // screen on. Otherwise the first sight of each thing would stop the race.
  const primed=new Set()
@@ -242,15 +249,16 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   dressed=true
   try{
    await raise()
+   hosts??=await receive(wings.soon)
    if(!renderer.compileAsync)return
    const lens=new T.PerspectiveCamera()
    ceremonyCamera(lens,0)
-   for(const a of pair.bodies){
+   for(const a of [...pair.bodies,...hosts.bodies]){
     await wings.soon(()=>renderer.compileAsync(a.group,cam,scene))
     await wings.draw(()=>{
-     scene.add(a.group);a.group.position.copy(cam.position).y+=60;a.group.visible=true
+     const home=a.group.position.clone();scene.add(a.group);a.group.position.copy(cam.position).y+=60;a.group.visible=true
      const full=slim(a.group)
-     return ()=>{full();a.group.visible=false;scene.remove(a.group)}
+     return ()=>{full();a.group.position.copy(home);a.group.visible=false;scene.remove(a.group)}
     })
    }
    for(const prop of court.props){
@@ -279,9 +287,9 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   const ready=()=>{
    if(key!==request||mode!=='finish')return
    const cast=lost?pair:court
-   cast.setCoat((selected+winner.i)%6);showTime=0;played=0;script=lost?score(rank):joy;settled=space
+   cast.setCoat((selected+winner.i)%6);showTime=0;played=0;script=lost?score(rank):joy;settled=space;greet(lost)
    $('#againFilm').textContent=preview||lost?'もう一度見る':'再会を再生'
-   $('#againFilm').disabled=false;$('#againFilm').onclick=()=>{showTime=0;played=0;pair.hide();clearGlow();sound.hush();sound.music(null,0,.3);if(lost){sheet.classList.add('sorrow')}}
+   $('#againFilm').disabled=false;$('#againFilm').onclick=()=>{showTime=0;played=0;pair.hide();greet(lost);clearGlow();sound.hush();sound.music(null,0,.3);if(lost){sheet.classList.add('sorrow')}}
   }
   if(lost?pair:court){ready();return}
   // A request abandoned via Back or Restart may finish, but never start a film.
@@ -445,7 +453,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   if(sweet&&(trail+=step)>.09){trail=0;bits.burst('spark',r.x,r.d-.3,.12+.12*(r.place-1),r.v*.4,.5,0xffa040)}
   rush+=((sweet&&!calm?r.zest:0)-rush)*Math.min(1,step*(sweet?9:3.5));if(rush<.004)rush=0
   ring.position.set(r.x,.029,-r.d)
-  if(ready){const band=$('#coatBand');if(band)frieze(band,selected,clock,step,calm)}
+  if(ready){const band=$('#coatBand');if(band)frieze(band,selected,clock,step)}
   if(ready){
    let dist=Math.max(sidePanel?6.2:8.6,(sidePanel?7.55:3.93)/cam.aspect/Math.tan(cam.fov*Math.PI/360))
    cam.position.set(-.5+Math.sin(clock*.31)*.42,1.78,-dist)
@@ -456,7 +464,7 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
     settled+=(space-settled)*Math.min(1,step*2.2)
     lamentCamera(cam,pair?showTime:0,LENGTH,settled,sidePanel)
     if(pair){
-     pair.setCoat((selected+(showTime<cut?winner.i:0))%6);lament(pair,subjects[winner.i],subjects[0],showTime,LENGTH);illuminate()
+     pair.setCoat((selected+(showTime<cut?winner.i:0))%6);lament(pair,subjects[winner.i],subjects[0],showTime,LENGTH,guests);illuminate()
      setText(title,lamentCaption(showTime,rank,finishLabel))
     }
    }else{
@@ -551,6 +559,6 @@ export function createRace(renderer,leave,note=()=>{},interrupted='',remember=()
   get racing(){return mode==='run'||mode==='count'},
   needsFrame:()=>mode==='run'||mode==='count'||mode==='ready'||(mode==='finish'&&(pair?showTime<(lost?over+2:duration):lost)),
   refresh(){if(mode==='run')meter.refresh()},
-  dispose(){mode='closed';sound.hush();request++;cardSize?.disconnect();clearGlow();pair?.hide();court?.dispose();renderer.stopPool?.();scene.clear()},
+  dispose(){mode='closed';sound.hush();request++;cardSize?.disconnect();clearGlow();pair?.hide();guests=null;hosts?.dispose();court?.dispose();renderer.stopPool?.();scene.clear()},
   checkpoint(){if(mode==='run')note('run|'+Math.floor(game.me.d)+'|'+(renderer.soft?'cpu':'gl'))},contextLost(){world.prepared=false;primed.clear();dressed=false;meter.loss++;pause();note('lost')}}
 }

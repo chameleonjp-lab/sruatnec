@@ -128,8 +128,9 @@ export function comforter(a,t,z){
  shade(a,.7)
 }
 // Far group first. Returns which bodies are on stage.
-export function lament(pair,winner,loser,t,length){
+export function lament(pair,winner,loser,t,length,hosts){
  const {human,horse,centaur}=pair
+ if(hosts){if(t<cut)hosts.frame(t,WIN,2.35);else hosts.hide()}
  if(t<cut){
   const z=-(length-1.1),clock=t+6.2-WIN
   winner.group.visible=t<WIN
@@ -167,13 +168,13 @@ export function lamentCamera(cam,t,length,space,side){
 }
 const p=new Vector3()
 // Darkness, the light of the staff and the tears, over the finished picture.
-export function gloom(ctx,w,h,t,cam,length,bodies,flat=0){
+export function gloom(ctx,w,h,t,cam,length,bodies,flat=0,staff){
  const project=(x,y,z)=>{p.set(x,y,z).project(cam);return [(1+p.x)*w/2,(1-p.y)*h/2]}
  const orb=(x,y,r,a,inner,outer)=>{if(a<=.003)return;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,inner);g.addColorStop(1,outer);ctx.globalAlpha=min(1,a);ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
  ctx.save()
  const black=max(hump(t,cut-.45,cut-.05,cut+.05,cut+.7),1-up(t,-.01,.5))
  if(t<cut){
-  const z=-(length-1.1),[x,y]=project(-.05,1.15,z),unit=abs(project(-.05,2.15,z)[1]-y),[sx,sy]=project(seat.tip[0],seat.tip[1],-seat.tip[2])
+  const z=-(length-1.1),[x,y]=project(-.05,1.15,z),unit=abs(project(-.05,2.15,z)[1]-y),[sx,sy]=staff?project(staff.x,staff.y,staff.z):project(seat.tip[0],seat.tip[1],-seat.tip[2])
   // The staff sends the light down to one runner only.
   const beam=hump(t,WIN-1.25,WIN-.45,WIN+.5,WIN+1.9),shine=hump(t,WIN-.7,WIN-.12,WIN+.18,WIN+1.7)
   if(beam>0){

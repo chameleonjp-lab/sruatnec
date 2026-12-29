@@ -113,7 +113,7 @@ export function life(scene,soft,mat){
  function mechanism(o,front){
   const zone=o.section,gap=o.d-front,t=o.states.length>1?max(0,min(1,(CUE+10-gap)/10)):-1
   for(const s of [-1,1]){
-   if(wheels.has(o.id)&&!soft)wheel(4.32*s,1.93,o.d,1.13,time*(t>0&&t<1?5:1.1)*s)
+   if(wheels.has(o.id)&&!soft)wheel(4.95*s,1.93,o.d,1.13,time*(t>0&&t<1?5:1.1)*s)
    if(o.id===73&&!soft)sails(5.35*s,3.7,o.d-.4,1.42,time*(t>0&&t<1?4.5:1.2)*s,0xc8513f)
    if(t>=0){
     // Amber beats while the stop can still change, green once it is final.
