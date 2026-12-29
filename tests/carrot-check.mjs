@@ -30,7 +30,7 @@ function set(lead,l=2){
 const won=[]
 for(let place=2;place<7;place++){ // Behind: eat, speed up by place, and only for a while.
  const {g,c,a}=set(false),[SWEET]=power[place];g.list.slice(1).forEach((r,i)=>{r.d=i<place-1?22+i:8-i});assert.equal(g.rank(),place);let top=0,start=a.d
- while(c.state==='lie')g.tick(.01);assert.equal(c.state,'eaten');assert.equal(a.bites,1);assert.equal(a.place,place);assert(g.events.some(e=>e[0].startsWith(place+'位の人参')))
+ while(c.state==='lie')g.tick(.01);assert.equal(c.state,'eaten');assert.equal(a.bites,1);assert.equal(a.place,place);assert(g.events.some(e=>e[0]==='carrot'))
  const d=a.d;g.list.slice(1).forEach(r=>r.d=2);for(let i=0;i<240;i++){g.tick(.01);top=Math.max(top,a.v)}
  assert(Math.abs(top-7.55-SWEET)<.01);won.push(a.d-d-7.55*2.4);assert.equal(a.sweet,0);assert.equal(c.state,'gone');assert(a.v<8)
 }

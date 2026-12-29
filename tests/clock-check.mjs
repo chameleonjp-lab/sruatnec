@@ -44,5 +44,5 @@ const meter=new Meter({soft:true})
 meter.last=1
 for(let i=1;i<=120;i++){meter.sample(1+i*1000/60);if(i%60===0)meter.refresh()}
 assert.equal(meter.frames,120);assert.equal(meter.presentations,2)
-assert(meter.text().includes('60.0 コマ'))
+const report=meter.report();assert.equal(report.kind.slice(0,4),'soft');assert.equal(report.average,60);assert.equal(report.lost,0)
 console.log('one clock, no backlog, no hidden frames, separate refresh counts')

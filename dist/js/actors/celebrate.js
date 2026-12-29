@@ -3,6 +3,8 @@ import {fetchActor,loadActor,actor,stageMap} from './actor.js'
 import {gaitSeconds,travel,endTravel,walkSeconds} from './steps.js'
 import {palaceSteps,riser} from './palace.js'
 import {giveStaff} from './staff.js'
+import {places} from '../world/scenery.js'
+import {t as words} from '../words.js'
 const {PI,sin,cos,min,max}=Math
 const up=(t,start,end)=>T.MathUtils.smoothstep(t,start,end)
 const from=.53,to=-.771,depth=.182,angle=1.15
@@ -10,8 +12,9 @@ const honour=1.65,arrive=4.55,walk=3.62,invocation=7.62,cast=9.26,spell=9.38,hit
 export const change=11.47,duration=16.5
 export const glowIn=7.68,glowOut=14.4
 export function flashAt(t){return up(t,10.68,11.24)*(1-up(t,11.72,12.47))}
-export function captionAt(t,who='スロウタンケ'){
- return t<honour?who+'が優勝！':t<arrive?'王様「見事だ！ 約束どおり、元に戻そう」':t<invocation?'ケンタウロスが迎えに来た':t<9.94?'魔法使い「ふたりを元の姿に！」':t<12.15?'金色の光がふたりを包む':t<14.55?'人間「戻れた！ 元の姿に、戻れた！」':'人間と馬は、元の姿に戻りました'
+export function captionAt(t){
+ const say=(who,what)=>words('say',words(who),words(what))
+ return t<honour?words('won'):t<arrive?say('king','kept'):t<invocation?words('comes'):t<9.94?say('wizard','spell'):t<12.15?words('light'):t<14.55?say('human','free'):words('restored')
 }
 
 export const joy=[[.15,'hooray',.75],[.9,'neigh',.55],[honour,'promise',1],[change-1.7,'magic',.9],[11.92,'hooray',1],[12.17,'victory',.8],[12.62,'free',1],[14.57,'neigh',.9]]
@@ -92,6 +95,25 @@ function play(a,t,id,start,seconds,period){
  if(t<start)a.motion('idle',(t/period)%1)
  else if(t<start+seconds)a.motion(id,(t-start)/seconds)
  else a.motion('idle',((t-start-seconds)/period)%1)
+}
+// The King and the Wizard again, for the box behind the finish line. They share
+// everything heavy with those of the court, so they come after them.
+export async function receive(soon=at){
+ const king=await soon(()=>actor(0,true,'King')),wizard=await soon(()=>actor(0,true,'Wizard'))
+ const staff=await soon(()=>giveStaff(wizard)),bodies=[king,wizard]
+ const put=(a,[x,y,d],turn)=>{a.group.position.set(x,y,-d);a.group.rotation.y=turn;a.group.visible=false}
+ put(king,places.king,.1);put(wizard,places.wizard,-.12)
+ // t: seconds of the scene, light: when the winner is restored, word: when the King speaks.
+ function frame(t,light,word){
+  play(king,t,'decree',word-.25,3.8,5.6)
+  const s=t-light+change
+  play(wizard,s+6.2,'cast',7.55+6.2,4.32,6.2)
+  staff.grip(s,up(s,7.66,8.99)*(1-up(s,10.62,11.81)),up(s,9.04,9.77)*(1-up(s,10.47,11.81)))
+ }
+ function show(scene){for(const a of bodies){if(a.group.parent!==scene)scene.add(a.group);a.group.visible=true}}
+ function hide(){for(const a of bodies){a.group.visible=false;a.group.removeFromParent()}}
+ function dispose(){hide();for(const a of bodies){a.mesh.skeleton.dispose();a.mesh.material.dispose()}staff.mesh.geometry.dispose();staff.mesh.material.dispose()}
+ return {bodies,staff,frame,show,hide,dispose}
 }
 // The palace needs no download, so it can be built during the count.
 export async function buildCourt(renderer,arrival,soon=at){

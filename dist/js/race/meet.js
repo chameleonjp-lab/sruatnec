@@ -26,7 +26,7 @@ export class Meet{
   this.rand=random;this.time=0;this.done=false;this.finishers=[];this.events=[];this.debt=0;this.impacts=[]
   this.course=buildCourse(random);this.front=0;this.carrots=sow(this.course,random)
   for(let o of this.course)o.bands=makeBands(o)
-  this.list=[2,3,1,4,0,5].map((l,i)=>({i,l,x:xAt(l),d:0,v:0,scale:1,slow:0,ramp:0,jumps:0,top:7.55,phase:random(),facing:0,dashMix:0,apex:.52,step:i,obs:0,clears:0,strikes:0,butts:0,attempts:0,shoves:0,want:'',patience:0,attack:null,hitDir:1,hit:0,cd:i?1.2+random()*2.4:0,shove:0,jump:-1,fail:0,guard:0,boost:0,sweet:0,zest:0,place:0,bites:0,kicks:0,move:0,lean:0,think:1+random(),decided:-1,draft:0,goal:l,threat:0,wet:0,replans:0,dodges:0,mark:'',fault:'',precise:false,finish:0,xPush:0}))
+  this.list=[2,3,1,4,0,5].map((l,i)=>({i,l,x:xAt(l),d:0,v:0,scale:1,slow:0,ramp:0,jumps:0,top:7.55,phase:random(),facing:0,dashMix:0,apex:.52,step:i,obs:0,clears:0,strikes:0,butts:0,attempts:0,shoves:0,want:'',patience:0,attack:null,hitDir:1,hit:0,cd:i?1.2+random()*2.4:0,shove:0,jump:-1,fail:0,guard:0,boost:0,sweet:0,zest:0,place:0,bites:0,kicks:0,move:0,lean:0,think:1+random(),decided:-1,draft:0,goal:l,threat:0,wet:0,replans:0,dodges:0,fault:'',finish:0,xPush:0}))
   this.me=this.list[0]
  }
  rank(r=this.me){return r.finish?this.finishers.indexOf(r)+1:this.position(r)}
@@ -90,7 +90,7 @@ export class Meet{
   if(a.spent||a.t<duration*.304)return
   if(a.t>duration*.524){
    a.spent=true
-   if(!r.i)this.events.push(['空振り',.45])
+   if(!r.i)this.events.push(['miss',.45])
    return
   }
   const contact=strikePose(r)
@@ -107,8 +107,8 @@ export class Meet{
   o.v*=strong?.27:.68
   if(strong)r.boost=.52
   this.impacts.push({x,y,d,t:0,strong,player:!r.i||!o.i})
-  if(!r.i)this.events.push([strong?'頭突き命中！':'体当たり成功',.67])
-  if(!o.i)this.events.push([strong?'頭突きで失速！':'押された！',.74])
+  if(!r.i)this.events.push([strong?'buttHit':'shoveHit',.67])
+  if(!o.i)this.events.push([strong?'buttTaken':'shoveTaken',.74])
  }
  push(r){
   if(!canStrike(r))return false
@@ -119,7 +119,7 @@ export class Meet{
  }
  bump(r){
   if(r.bump==null||r.shove>.426)return
-  if(r.shove<.246){if(r.bump<0&&!r.i)this.events.push(['空振り',.45]);r.bump=null;return}
+  if(r.shove<.246){if(r.bump<0&&!r.i)this.events.push(['miss',.45]);r.bump=null;return}
   const o=(r.bump<0?this.list.filter(o=>o!==r):[this.list[r.bump]]).find(o=>vulnerable(o)&&abs(o.x-r.x)<=.918&&abs(o.d-r.d)<=.54&&sign(o.x-r.x)===r.lean)
   if(!o)return
   r.bump=null

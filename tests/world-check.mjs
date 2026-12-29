@@ -9,7 +9,7 @@ import {sparks} from '../dist/js/world/sparks.js'
 import {watch} from '../dist/js/race/reactions.js'
 import {Meet} from '../dist/js/race/meet.js'
 import {pilot,trial} from '../dist/js/race/diagnostic.js'
-import {LENGTH,course,CUE} from '../dist/js/world/circuit.js'
+import {LENGTH,course,CUE,buildCourse,xAt} from '../dist/js/world/circuit.js'
 const random=Math.random;let draws=0;Math.random=()=>{draws++;return random()}
 const box=new T.Box3(),unit=new T.Box3(),m=new T.Matrix4()
 for(const soft of [false,true]){
@@ -28,6 +28,18 @@ for(const soft of [false,true]){
    }
   }
  }
+ // What stands in a free lane would look like something to jump, and could be
+ // run through. Rays of light are no such thing.
+ const all=[];scene.traverse(o=>{if(o.isInstancedMesh&&!o.material.transparent)all.push(o)})
+ for(const state of [0,1]){const rows=buildCourse(()=>state?.9:.1);for(const r of rows)for(const gap of [8,3,1]){
+  const d=r.d-gap;show(d,true,false,rows,d);L.show(d,d,rows,.03,true)
+  for(const o of all){if(!o.visible)continue;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();for(let i=0;i<o.count;i++){
+   o.getMatrixAt(i,m);unit.copy(o.geometry.boundingBox).applyMatrix4(m)
+   if(-unit.min.z<r.d-1.7||-unit.max.z>r.d+1.7||unit.max.y<.3||unit.min.y>1.9)continue
+   for(let l=0;l<6;l++)if((gap<4||r.states.length<2)&&r.lanes[l]==='.'&&unit.max.x>xAt(l)-.3&&unit.min.x<xAt(l)+.3)assert.fail('something without a hit in a free lane: '+r.name+' '+l+' '+JSON.stringify(unit))
+   if(unit.min.x<0?unit.max.x>-3.55&&unit.min.x<-4.2:unit.min.x<3.55&&unit.max.x>4.2)assert.fail('reaches over the rail: '+r.name+' '+JSON.stringify(unit))
+  }}
+ }}
  // Sails, wheels and animals keep to the outside as well, at every angle.
  const loose=new Set([36,54,88]),rows=course.filter(o=>!loose.has(o.id))
  for(let d=0;d<=LENGTH;d+=soft?16:5){

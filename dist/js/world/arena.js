@@ -3,7 +3,7 @@ import * as T from '../../vendor/three/three.module.min.js'
 import {LENGTH,SECTION,sections,course,SPACING,xAt,CUE} from './circuit.js'
 import {obstacle,flags} from './obstacles.js'
 import {tiers,CLOSE} from './stands.js'
-import {dress,gateway,royalBox,brazier} from './scenery.js'
+import {dress,gateway,royalBox,hosts,brazier} from './scenery.js'
 import {worked,worn,plain,matter,casts,shade,outline} from './surface.js'
 const {min,max,floor,ceil,abs,PI}=Math
 const color9=flags[9],ivory=0xf4e2bb,gold=0xddaa4e,teal=0x176057,stone=0xc7b897
@@ -177,6 +177,8 @@ export function arena(scene,soft){
  // The ground comes after the runners and the obstacles, so what they hide is not worked out.
  if(!soft)for(const m of field.entries)m.renderOrder=2
  active.turning=!soft
+ // King and Wizard as they are seen from the track, apart from their box.
+ const court=new T.Group(),two=batch(court,mat,{box:28,col:16,bush:12});scene.add(court)
  let lastIndex,wasReverse,lastLo,lastHi,lastMoving,lastRows,activeT
  // Assemble the next 16 m window a few metres per frame. These buffers
  // stay off the scene. Do not replace the live view until the exact same
@@ -222,6 +224,9 @@ export function arena(scene,soft){
    ends(field,lo,hi,reverse)
    field.flush();lastIndex=idx;wasReverse=reverse;nextIndex=undefined
   }else if(!soft&&!reverse&&visible&&idx>=0&&distance<LENGTH&&distance>idx*16)prepare(idx+1)
+  const near=!reverse&&!showAhead.received&&(idx+7)*16>LENGTH
+  if(near&&!two.filled){two.filled=true;hosts(two);two.flush()}
+  if(court.visible!==near)court.visible=near
   let from=max(0,floor(distance/SECTION)*sections[0].rows.length-2),to,moving=-1
   while(from<rows.length&&distance>rows[from].end+.12)from++
   to=from

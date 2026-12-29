@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict'
 import {T,actor,loadActor,createCanvas} from './headless.mjs'
 import {lament,lamentCamera,lamentCaption,gloom,score,nightAt,cut,fall,over} from '../dist/js/actors/lament.js'
-import {restore} from '../dist/js/actors/celebrate.js'
+import {seat} from '../dist/js/world/scenery.js'
+import {restore,receive} from '../dist/js/actors/celebrate.js'
 const LENGTH=800,scene=new T.Scene(),pair=await restore(scene),winner=actor(3,true),loser=actor(0,true)
 for(const a of [winner,loser])scene.add(a.group)
 const cam=new T.PerspectiveCamera(35,390/844,.13,106),canvas=createCanvas(195,422),ctx=canvas.getContext('2d')
@@ -36,4 +37,13 @@ assert(jump<.16,'pose jump')
 for(let rank=2;rank<7;rank++){const list=score(rank);assert(list.every(([t,k,gain],i)=>(!i||t>=list[i-1][0])&&t<over+1&&gain>0&&gain<=1&&k),'cues of place '+rank);assert.equal(list.filter(c=>/^king/.test(c[1])).length,1)}
 assert.equal(new Set([2,3,6].map(r=>JSON.stringify(score(r)))).size,3,'every place is answered in its own way')
 assert(sets.get('loser,human,horse')<cut,'only the winner is restored')
+// The King and the Wizard stand on the platform, in the picture, and only until the cut.
+{await loadActor('King');await loadActor('Wizard');const hosts=await receive(),stage=new T.Scene(),p=new T.Vector3();hosts.show(stage);let far=0,last=null
+ for(let t=0;t<cut;t+=.1){
+  hosts.show(stage);lament(pair,winner,loser,t,LENGTH,hosts);stage.updateMatrixWorld(true)
+  for(const side of [false,true]){cam.aspect=side?844/390:390/844;lamentCamera(cam,t,LENGTH,.7,side);for(const a of hosts.bodies){a.b.Head.getWorldPosition(p).project(cam);assert(Math.abs(p.x)<.95&&Math.abs(p.y)<.95&&p.z<1,'out of the picture '+t)}}
+  if(Math.round(t*10)%8===0)for(const a of hosts.bodies){const y=lowest(a)-seat.y;assert(y>-.06&&y<.06,'feet '+y)}
+  if(last)assert(last.distanceTo(hosts.staff.tip)<.45,'staff jumps '+t);last=hosts.staff.tip.clone();far=Math.max(far,last.y)
+ }
+ assert(far>seat.y+1.7);lament(pair,winner,loser,cut+.1,LENGTH,hosts);assert(hosts.bodies.every(a=>!a.group.visible&&!a.group.parent));hosts.dispose()}
 console.log('PASS lament')

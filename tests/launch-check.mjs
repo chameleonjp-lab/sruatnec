@@ -6,6 +6,7 @@ import {prepareField,createRace} from '../dist/js/race/race.js'
 const el=()=>({style:{},hidden:false,classList:{toggle(){},remove(){},add(){}},append(){}})
 const all={},get=s=>all[s]??=el()
 globalThis.document={createElement:k=>k==='canvas'?createCanvas(1,1):el(),querySelector:get}
+globalThis.localStorage={getItem:k=>k==='ruatnec.played'?'1':null,setItem(){}}
 globalThis.window={addEventListener(){},matchMedia(){return {matches:false}}}
 for(const cancel of [0,1,2,3]){
  let clock=0,links=0,draws=0,live=true,scene
@@ -41,7 +42,7 @@ for(const cancel of [0,1,2,3]){
  let first=0,prime=0
  renderer.compileAsync=async()=>{prime++}
  renderer.render=s=>{assert.equal(s,scene);first++}
- const race=createRace(renderer,()=>{},undefined,'',undefined,undefined,undefined,undefined,field)
+ const race=createRace(renderer,()=>{},undefined,undefined,undefined,undefined,field)
  race.resize(402/874);race.open(2);race.frame(0)
  assert.equal(first,1);assert.equal(prime,0);assert(!race.racing)
  get('#testRun').onclick();race.frame(1/60)

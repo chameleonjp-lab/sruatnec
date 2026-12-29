@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101c1d">
-<title>スロウタンケ ｜ 神殿の障害物レース</title>
-<meta name="description" content="人間の脚で800 m。6匹のスロウタンケが50種類の障害を越え、元の姿を目指します。">
+<title>スロウタンケ</title>
+<meta name="description" content="馬の頭と人間の脚をもつ6匹が、元の姿に戻るために走ります。">
 <link rel="canonical" href="https://chameleonjp.com/sruatnec/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="スロウタンケ ｜ 神殿の障害物レース">
-<meta property="og:description" content="人間の脚で800 m。6匹で50種類の障害を越え、優勝して馬と人間に戻ろう。">
+<meta property="og:title" content="スロウタンケ">
+<meta property="og:description" content="優勝して、元の姿に戻ろう。">
 <meta property="og:url" content="https://chameleonjp.com/sruatnec/">
 <meta property="og:image" content="https://chameleonjp.com/sruatnec/assets/images/share.jpg">
 <meta property="og:image:width" content="1200">
@@ -18,99 +18,115 @@
 <meta property="og:image:alt" content="馬の頭と人間の脚をもつスロウタンケが神殿のコースを走る様子">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./assets/images/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/race.css?v=20261229f">
+<link rel="stylesheet" href="./css/race.css?v=20261230a">
 <link rel="preload" as="image" href="./assets/images/olympia.png">
 </head>
 <body>
-<main id="track" aria-label="神殿の障害物レース">
+<main id="track" data-label="name">
  <div id="sky" aria-hidden="true" hidden></div>
- <div id="rCanvas"><canvas id="canvas" aria-label="6匹の障害物レース"></canvas></div>
+ <div id="rCanvas"><canvas id="canvas" data-label="name"></canvas></div>
  <div id="hud" hidden>
-  <div class="stats"><div id="place"></div><div id="length"></div><div id="passed"></div></div>
+  <div class="stats"><div id="place"></div><div id="length"></div></div>
   <div class="dashline"><div id="progress"></div></div>
-  <button id="pauseRace" class="glass" data-ico="pause" aria-label="レースを一時停止"></button>
+  <button id="pauseRace" class="glass" data-ico="pause" data-label="pause"></button>
   <div id="banner" role="status"></div>
-  <div id="gameButtons"><span id="brake" hidden></span>
-   <div id="move"><button id="left" data-ico="left" aria-label="左へ移動"></button><button id="right" data-ico="right" aria-label="右へ移動"></button></div>
-   <div id="attack"><div id="fight"><button id="shove">体当たり</button><button id="butt" data-ico="burst">頭突き</button></div><button id="leap" data-ico="leap">ジャンプ</button></div>
+  <div id="gameButtons">
+   <div id="move"><button id="left" data-ico="left" data-label="left"></button><button id="right" data-ico="right" data-label="right"></button></div>
+   <div id="attack"><div id="fight"><button id="shove"><span data-t="shove"></span></button><button id="butt" data-ico="burst"><span data-t="butt"></span></button></div><button id="leap" data-ico="leap"><span data-t="leap"></span></button></div>
   </div>
  </div>
- <button id="sound" class="glass" aria-label="音" aria-pressed="true"></button>
+ <button id="sound" class="glass" aria-pressed="true"></button>
+ <button id="language" class="glass" aria-haspopup="dialog">🌏language</button>
  <canvas id="reveal" width="1" height="1" aria-hidden="true" hidden></canvas><div id="racePanel" hidden></div>
 </main>
 <dialog id="guide" aria-labelledby="guide-title">
  <form method="dialog">
-  <h2 id="guide-title">遊び方</h2>
-  <p>自動で前に進みます。6匹の中で最初にゴールすると、馬と人間に戻れます。</p>
+  <h2 id="guide-title" data-t="how"></h2>
+  <p data-t="g0"></p>
   <dl>
-   <dt>左右で列を選ぶ</dt><dd>長押しで続けて移動できます。×印の壁がある列は通れません。</dd>
-   <dt>走るか、跳ぶか</dt><dd>何もない列と門は、そのまま走り抜けます。柵や水濠は、ジャンプのボタンが金色に光ったら跳びます。跳ぶと2秒間、少し遅くなります。</dd>
-   <dt>動くしかけ</dt><dd>後半の障害は、全部動きます。灯りが橙色の間はまだ変わります。緑になったら、形が決まった合図です。</dd>
-   <dt>人参</dt><dd>2位から6位は、拾うと加速します。後ろの順位ほど速く、長く加速します。1位は拾えず、隣の列へ蹴ってしまいます。</dd>
-   <dt>頭突きと体当たり</dt><dd>頭突きは前か横の相手を減速させ、体当たりは隣の相手を押します。ボタンはいつでも押せます。光っている時は、相手に届く距離です。跳んでいる間に押すと、着地してすぐに出します。</dd>
+   <dt data-t="gMove"></dt><dd data-t="gMoveText"></dd>
+   <dt data-t="leap"></dt><dd data-t="gJumpText"></dd>
+   <dt data-t="gMoving"></dt><dd data-t="gMovingText"></dd>
+   <dt data-t="gCarrot"></dt><dd data-t="gCarrotText"></dd>
+   <dt data-t="gFight"></dt><dd data-t="gFightText"></dd>
   </dl>
-  <p>「自動走行」では操作を任せて観戦できます。自己ベストは更新されません。</p>
-  <p>「ミニゲーム」は、横に走り続ける短いゲームです。押すとジャンプし、長く押すと高く跳びます。一度でもぶつかるか落ちると終わりで、走った距離を競います。</p>
-  <p class="keys">キーボード　← → で移動、スペースでジャンプ、J で頭突き、X で体当たり、Esc で一時停止。</p>
-  <button class="primary" autofocus>出走画面へ</button>
+  <p class="keys" data-t="gKeys"></p>
+  <button class="primary" autofocus data-t="menu"></button>
  </form>
 </dialog>
-<div class="loading" id="loading" role="status"><img src="assets/images/mark.svg" alt=""><b>RUATNEC</b><span>出走の準備中…</span></div>
+<dialog id="languages" aria-label="Language"><div></div></dialog>
+<div class="loading" id="loading" role="status"><img src="assets/images/mark.svg" alt=""><span data-t="wait"></span></div>
 <noscript>プレイにはJavaScriptが必要です。</noscript>
 <script type="importmap">
 {
  "imports": {
-  "./js/actors/actor.js": "./js/actors/actor.js?v=20261229f",
-  "./js/actors/celebrate.js": "./js/actors/celebrate.js?v=20261229f",
-  "./js/actors/atelier.js": "./js/actors/atelier.js?v=20261229f",
-  "./js/actors/staff.js": "./js/actors/staff.js?v=20261229f",
-  "./js/actors/palace.js": "./js/actors/palace.js?v=20261229f",
-  "./js/actors/lament.js": "./js/actors/lament.js?v=20261229f",
-  "./js/actors/motion.js": "./js/actors/motion.js?v=20261229f",
-  "./js/actors/steps.js": "./js/actors/steps.js?v=20261229f",
-  "./js/audio/sound.js": "./js/audio/sound.js?v=20261229f",
-  "./js/main.js": "./js/main.js?v=20261229f",
-  "./js/mini/picture.js": "./js/mini/picture.js?v=20261229f",
-  "./js/mini/play.js": "./js/mini/play.js?v=20261229f",
-  "./js/mini/run.js": "./js/mini/run.js?v=20261229f",
-  "./js/navigation.js": "./js/navigation.js?v=20261229f",
-  "./js/race/backstage.js": "./js/race/backstage.js?v=20261229f",
-  "./js/race/carrots.js": "./js/race/carrots.js?v=20261229f",
-  "./js/race/clearance.js": "./js/race/clearance.js?v=20261229f",
-  "./js/race/crossing.js": "./js/race/crossing.js?v=20261229f",
-  "./js/race/diagnostic.js": "./js/race/diagnostic.js?v=20261229f",
-  "./js/race/forehead.js": "./js/race/forehead.js?v=20261229f",
-  "./js/race/meet.js": "./js/race/meet.js?v=20261229f",
-  "./js/race/pace.js": "./js/race/pace.js?v=20261229f",
-  "./js/race/race.js": "./js/race/race.js?v=20261229f",
-  "./js/race/reactions.js": "./js/race/reactions.js?v=20261229f",
-  "./js/race/strategy.js": "./js/race/strategy.js?v=20261229f",
-  "./js/render/clock.js": "./js/render/clock.js?v=20261229f",
-  "./js/render/ease.js": "./js/render/ease.js?v=20261229f",
-  "./js/render/fast.js": "./js/render/fast.js?v=20261229f",
-  "./js/render/kernels.js": "./js/render/kernels.js?v=20261229f",
-  "./js/render/software.js": "./js/render/software.js?v=20261229f",
-  "./js/story/figures.js": "./js/story/figures.js?v=20261229f",
-  "./js/story/frieze.js": "./js/story/frieze.js?v=20261229f",
-  "./js/story/pictures.js": "./js/story/pictures.js?v=20261229f",
-  "./js/story/puppet.js": "./js/story/puppet.js?v=20261229f",
-  "./js/story/tale.js": "./js/story/tale.js?v=20261229f",
-  "./js/touch.js": "./js/touch.js?v=20261229f",
-  "./js/ui.js": "./js/ui.js?v=20261229f",
-  "./js/world/arena.js": "./js/world/arena.js?v=20261229f",
-  "./js/world/carrots.js": "./js/world/carrots.js?v=20261229f",
-  "./js/world/circuit.js": "./js/world/circuit.js?v=20261229f",
-  "./js/world/clip.js": "./js/world/clip.js?v=20261229f",
-  "./js/world/life.js": "./js/world/life.js?v=20261229f",
-  "./js/world/mood.js": "./js/world/mood.js?v=20261229f",
-  "./js/world/obstacles.js": "./js/world/obstacles.js?v=20261229f",
-  "./js/world/scenery.js": "./js/world/scenery.js?v=20261229f",
-  "./js/world/sky.js": "./js/world/sky.js?v=20261229f",
-  "./js/world/sparks.js": "./js/world/sparks.js?v=20261229f",
-  "./js/world/stands.js": "./js/world/stands.js?v=20261229f",
-  "./js/world/surface.js": "./js/world/surface.js?v=20261229f"
+  "./js/actors/actor.js": "./js/actors/actor.js?v=20261230a",
+  "./js/actors/celebrate.js": "./js/actors/celebrate.js?v=20261230a",
+  "./js/actors/atelier.js": "./js/actors/atelier.js?v=20261230a",
+  "./js/actors/staff.js": "./js/actors/staff.js?v=20261230a",
+  "./js/actors/palace.js": "./js/actors/palace.js?v=20261230a",
+  "./js/actors/lament.js": "./js/actors/lament.js?v=20261230a",
+  "./js/actors/motion.js": "./js/actors/motion.js?v=20261230a",
+  "./js/actors/steps.js": "./js/actors/steps.js?v=20261230a",
+  "./js/audio/sound.js": "./js/audio/sound.js?v=20261230a",
+  "./js/main.js": "./js/main.js?v=20261230a",
+  "./js/mini/picture.js": "./js/mini/picture.js?v=20261230a",
+  "./js/mini/play.js": "./js/mini/play.js?v=20261230a",
+  "./js/mini/run.js": "./js/mini/run.js?v=20261230a",
+  "./js/navigation.js": "./js/navigation.js?v=20261230a",
+  "./js/race/backstage.js": "./js/race/backstage.js?v=20261230a",
+  "./js/race/carrots.js": "./js/race/carrots.js?v=20261230a",
+  "./js/race/clearance.js": "./js/race/clearance.js?v=20261230a",
+  "./js/race/crossing.js": "./js/race/crossing.js?v=20261230a",
+  "./js/race/diagnostic.js": "./js/race/diagnostic.js?v=20261230a",
+  "./js/race/forehead.js": "./js/race/forehead.js?v=20261230a",
+  "./js/race/meet.js": "./js/race/meet.js?v=20261230a",
+  "./js/race/pace.js": "./js/race/pace.js?v=20261230a",
+  "./js/race/race.js": "./js/race/race.js?v=20261230a",
+  "./js/race/reactions.js": "./js/race/reactions.js?v=20261230a",
+  "./js/race/strategy.js": "./js/race/strategy.js?v=20261230a",
+  "./js/render/clock.js": "./js/render/clock.js?v=20261230a",
+  "./js/render/ease.js": "./js/render/ease.js?v=20261230a",
+  "./js/render/fast.js": "./js/render/fast.js?v=20261230a",
+  "./js/render/kernels.js": "./js/render/kernels.js?v=20261230a",
+  "./js/render/software.js": "./js/render/software.js?v=20261230a",
+  "./js/story/figures.js": "./js/story/figures.js?v=20261230a",
+  "./js/story/frieze.js": "./js/story/frieze.js?v=20261230a",
+  "./js/story/pictures.js": "./js/story/pictures.js?v=20261230a",
+  "./js/story/puppet.js": "./js/story/puppet.js?v=20261230a",
+  "./js/story/tale.js": "./js/story/tale.js?v=20261230a",
+  "./js/touch.js": "./js/touch.js?v=20261230a",
+  "./js/ui.js": "./js/ui.js?v=20261230a",
+  "./js/words.js": "./js/words.js?v=20261230a",
+  "./js/words/ja.js": "./js/words/ja.js?v=20261230a",
+  "./js/words/en.js": "./js/words/en.js?v=20261230a",
+  "./js/words/es.js": "./js/words/es.js?v=20261230a",
+  "./js/words/pt-BR.js": "./js/words/pt-BR.js?v=20261230a",
+  "./js/words/zh-Hans.js": "./js/words/zh-Hans.js?v=20261230a",
+  "./js/words/fr.js": "./js/words/fr.js?v=20261230a",
+  "./js/words/de.js": "./js/words/de.js?v=20261230a",
+  "./js/words/ko.js": "./js/words/ko.js?v=20261230a",
+  "./js/words/ru.js": "./js/words/ru.js?v=20261230a",
+  "./js/words/it.js": "./js/words/it.js?v=20261230a",
+  "./js/words/zh-Hant.js": "./js/words/zh-Hant.js?v=20261230a",
+  "./js/words/id.js": "./js/words/id.js?v=20261230a",
+  "./js/words/tr.js": "./js/words/tr.js?v=20261230a",
+  "./js/words/vi.js": "./js/words/vi.js?v=20261230a",
+  "./js/words/th.js": "./js/words/th.js?v=20261230a",
+  "./js/world/arena.js": "./js/world/arena.js?v=20261230a",
+  "./js/world/carrots.js": "./js/world/carrots.js?v=20261230a",
+  "./js/world/circuit.js": "./js/world/circuit.js?v=20261230a",
+  "./js/world/clip.js": "./js/world/clip.js?v=20261230a",
+  "./js/world/life.js": "./js/world/life.js?v=20261230a",
+  "./js/world/mood.js": "./js/world/mood.js?v=20261230a",
+  "./js/world/obstacles.js": "./js/world/obstacles.js?v=20261230a",
+  "./js/world/scenery.js": "./js/world/scenery.js?v=20261230a",
+  "./js/world/sky.js": "./js/world/sky.js?v=20261230a",
+  "./js/world/sparks.js": "./js/world/sparks.js?v=20261230a",
+  "./js/world/stands.js": "./js/world/stands.js?v=20261230a",
+  "./js/world/surface.js": "./js/world/surface.js?v=20261230a"
  }
 }
 </script>
-<script type="module" src="./js/main.js?v=20261229f"></script>
-<div id="lost" hidden role="alert"><p>3D描画が一時停止しました。復旧を待っています。</p><button class="primary" onclick="location.reload()">再読み込み</button></div></body></html>
+<script type="module" src="./js/main.js?v=20261230a"></script>
+<div id="lost" hidden role="alert"><p data-t="stopped"></p><button class="primary" onclick="location.reload()" data-t="reload"></button></div></body></html>

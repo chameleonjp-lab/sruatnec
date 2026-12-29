@@ -1,4 +1,5 @@
 import {figures} from './figures.js'
+const {max}=Math
 // Jointed flat figures in the manner of a black-figure vase. One unit is a
 // metre, the ground is y=0, up is positive, every figure looks to the right.
 export const INK='#1b1210',CLAY='#cd7440',WINE='#74271f',LINEN='#f0dfbd'
@@ -42,10 +43,18 @@ function eye(g,name,shut,look){
  else{g.beginPath();g.moveTo(-22,1);g.quadraticCurveTo(-2,-19,21,-1);g.quadraticCurveTo(0,15,-22,1);g.fill();g.fillStyle=INK;g.beginPath();g.arc(1+look*7,-2,6.5,0,7);g.fill()}
  g.restore()
 }
+// A near arm that is held high would hide the face. So the shoulder stops where
+// the upper arm points forward, and the elbow does the rest of the way. An arm
+// that only swings past may take the whole way: free.
+const REACH=-88
+const kind=pose=>pose.armL<REACH?{...pose,armL:REACH,handL:max(-150,(pose.handL||0)+pose.armL-REACH)}:pose
+// For the checks: hears of every figure as it is drawn.
+export const watch={each:null}
 // tone: the colour of single parts instead of black, and of the mane.
 // pose: degrees by part, clockwise. x,y: place of the feet. s: size, face: 1 or -1.
-export function puppet(g,name,pose,{x=0,y=0,s=1,face=1,turn=0,only,without,edge=CLAY,shut=false,look=0,dress={},tone={}}={}){
- const parts=shapes(name),at=solve(name,pose)
+export function puppet(g,name,pose,{x=0,y=0,s=1,face=1,turn=0,only,without,free=false,edge=CLAY,shut=false,look=0,dress={},tone={}}={}){
+ const parts=shapes(name),at=solve(name,free?pose:kind(pose))
+ watch.each?.(g,name,at,{x,y,s,face,turn,only,without,dress})
  g.save();g.translate(x,-y);g.scale(s*face/1000,s/1000);if(turn)g.rotate(turn*Math.PI/180)
  g.lineJoin='round'
  for(const group of order[name]){

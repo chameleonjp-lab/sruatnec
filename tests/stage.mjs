@@ -39,7 +39,8 @@ for(let soft of [false,true]){
   for(let i=0;i<=LENGTH*2;i++){
    const d=i/2
    show(d,true,false,rows,d)
-   assert.equal(s.children.length,objects.length+3)
+   // Three lights, and the two in the box behind the finish line.
+   assert.equal(s.children.length,objects.length+4)
    let n=0,items=0
    objects.forEach((o,i)=>{
     assert(o.count<=o.instanceMatrix.count)

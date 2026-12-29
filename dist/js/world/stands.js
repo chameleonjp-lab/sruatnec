@@ -80,7 +80,7 @@ export function stands(scene,soft){
    if(k===2&&!waves)return
    const i=m.count++
    m.setMatrixAt(i,pen.matrix)
-   m.setColorAt(i,k===2?tone.fromArray(coats[side][5]):tone.setHex(k?skin:dress))
+   m.setColorAt(i,k===2?tone.fromArray(coats[side][4]):tone.setHex(k?skin:dress))
    m.geometry.attributes.seat.setXY(i,phase,shy)
   })
  }
