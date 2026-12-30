@@ -4,10 +4,10 @@
 // counts as a new stroke, so "to the right, then up" is one movement. A turn has
 // to be longer than a stroke: the way back of a thumb is not meant to steer.
 export const STROKE=24,TURN=52
-export function createSwipe(surface,act){
+export function createSwipe(surface,act,enabled=()=>true){
  const held=new Map()
  surface.onpointerdown=e=>{
-  if(e.pointerType==='mouse')return
+  if(!enabled()||e.pointerType==='mouse')return
   try{surface.setPointerCapture?.(e.pointerId)}catch{}
   held.set(e.pointerId,{x:e.clientX,y:e.clientY,last:''})
  }
@@ -21,7 +21,9 @@ export function createSwipe(surface,act){
   h.x=e.clientX;h.y=e.clientY;h.last=way
   if(way!=='down')act(way)
  }
- surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>held.delete(e.pointerId)
+ const release=e=>held.delete(e.pointerId)
+ surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=release
+ return {release,clear:()=>held.clear()}
 }
 // A steering button or key that is kept down goes on lane by lane. Browsers inside
 // apps do not always tell that the finger has gone, so nothing here waits for that

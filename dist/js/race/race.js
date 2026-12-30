@@ -123,7 +123,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   if(cam.view?.enabled)cam.clearViewOffset()
   cam.fov=cam.aspect<.85?62:51;cam.updateProjectionMatrix()
  }
- const home=()=>{if(mode==='ready')return;mode='away';sound.hush();renderer.cancel?.();clearEnd();sheet.hidden=hud.hidden=true;hold.clear();leave(selected)}
+ const home=()=>{if(mode==='ready')return;mode='away';sound.hush();renderer.cancel?.();clearEnd();sheet.hidden=hud.hidden=true;clearInput();leave(selected)}
  function resume(){hud.hidden=false;sheet.hidden=true;mode=previous;sound.music('race',.5,.5);if(mode==='run')meter.start();renderer.idle?.()}
  function halt(){
   sheet.hidden=false;sheet.classList.toggle('start',false)
@@ -135,7 +135,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   renderer.cancel?.();endRequested=false;clearEnd();meter.reset()
   game=new Meet(diagnostic?trial(shows++):Math.random);if(diagnostic)game.pilot=pilot
   if(!quietly)sound.hush();witness.reset(game);bits.clear();jolt=0
-  message=0;hold.clear();caption.textContent='';ring.visible=true
+  message=0;clearInput();caption.textContent='';ring.visible=true
   subjects.forEach((a,i)=>{a.coat((selected+i)%6);a.group.visible=a.group.matrixWorldAutoUpdate=true})
   updateHUD()
  }
@@ -266,7 +266,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
  }
  function pause(){
   if(mode!=='run'&&mode!=='count')return
-  previous=mode;mode='paused';meter.stop();sound.hush();sound.music('race',0,.3);renderer.cancel?.();hold.clear();hud.hidden=true
+  previous=mode;mode='paused';meter.stop();sound.hush();sound.music('race',0,.3);renderer.cancel?.();clearInput();hud.hidden=true
   halt()
  }
  $('#pauseRace').onclick=pause
@@ -292,7 +292,7 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
  }
  function finish(){
   meter.segment(LENGTH);meter.stop();sheet.dataset.report=JSON.stringify({...meter.report(),cleared:game.me.clears,of:total,auto:diagnostic})
-  mode='finish';showTime=0;hud.hidden=true;hold.clear()
+  mode='finish';showTime=0;hud.hidden=true;clearInput()
   renderer.cancel?.();renderer.stopPool?.();ring.visible=false
   const me=game.me,winnerId=game.finishers[0].i
   rank=game.rank();lost=rank>1
@@ -322,11 +322,17 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   b.onpointercancel=b.onpointerup=b.onlostpointercapture=e=>hold.release(e.pointerId)
   b.onclick=e=>{if(e.detail===0)act(key)}
  }
- for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>hold.release(e.pointerId),true)
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,e=>{
+  hold.release(e.pointerId);swipe.release(e)
+ },true)
  for(const type of ['touchstart','touchend','touchcancel'])window.addEventListener(type,e=>hold.touches(e.touches),{capture:true,passive:true})
  // The same steering by strokes over the picture; the buttons stay. While a
  // finger holds a steering button, another one does not steer against it.
- createSwipe($('#rCanvas'),key=>{if(!(hold.on&&(key==='left'||key==='right')))act(key)})
+ const swipe=createSwipe($('#rCanvas'),key=>{if(!(hold.on&&(key==='left'||key==='right')))act(key)},()=>mode==='run')
+ // A contact that began in another race or before a break cannot steer.
+ function clearInput(){hold.clear();swipe.clear()}
+ window.addEventListener('orientationchange',clearInput)
+ window.screen?.orientation?.addEventListener?.('change',clearInput)
  let keys={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',Space:'leap',ArrowUp:'leap',KeyC:'butt',KeyJ:'butt',KeyX:'shove'}
  window.addEventListener('keydown',e=>{
   if(mode==='away'||mode==='ready'||$('#guide').open||e.ctrlKey||e.metaKey||e.altKey)return
@@ -334,8 +340,8 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   if(e.code==='Enter'&&!e.repeat&&(mode==='paused'||mode==='finish')&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();$('#begin')?.click();return}
   if(mode==='run'&&keys[e.code]){e.preventDefault();if(!e.repeat){let k=keys[e.code];act(k);if(k==='left'||k==='right')hold.press(k,e.code)}}
  })
- window.addEventListener('keyup',e=>hold.release(e.code))
- window.addEventListener('blur',()=>{hold.clear();pause()})
+ window.addEventListener('keyup',e=>hold.release(e.code),true)
+ window.addEventListener('blur',()=>{clearInput();pause()})
  function updateHUD(){
   let r=game.me
   setText(place,nth(game.rank()))
@@ -555,6 +561,6 @@ export function createRace(renderer,leave,remember=()=>{},sound=silent,story=()=
   get racing(){return mode==='run'||mode==='count'},
   needsFrame:()=>mode==='run'||mode==='count'||mode==='ready'||(mode==='finish'&&(pair?showTime<(lost?over+2:duration):lost)),
   refresh(){if(mode==='run')meter.refresh()},
-  dispose(){mode='closed';sound.hush();request++;cardSize?.disconnect();clearGlow();pair?.hide();guests=null;hosts?.dispose();court?.dispose();renderer.stopPool?.();scene.clear()},
+  dispose(){mode='closed';clearInput();sound.hush();request++;cardSize?.disconnect();clearGlow();pair?.hide();guests=null;hosts?.dispose();court?.dispose();renderer.stopPool?.();scene.clear()},
   contextLost(){world.prepared=false;primed.clear();dressed=false;meter.loss++;pause()}}
 }

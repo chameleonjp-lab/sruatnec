@@ -32,5 +32,24 @@ e=event();left.onpointerdown(e);taken();pad.onpointerdown(xy(200,300,900));pad.o
 // Keys: the last one down counts, and its release ends it.
 tell('keydown',{code:'ArrowRight'});tell('keydown',{code:'ArrowLeft'});run(.5);tell('keyup',{code:'ArrowRight'});run(.2);assert.deepEqual(taken(),[1,-1,-1,-1]);tell('keyup',{code:'ArrowLeft'});run(1);taken();run(1);assert.deepEqual(taken(),[])
 // A pause forgets it.
-right.onpointerdown(event());race.pause();get('#begin').onclick();taken();run(1);assert.deepEqual(taken(),[]);race.dispose()
+right.onpointerdown(event());race.pause();get('#begin').onclick();taken();run(1);assert.deepEqual(taken(),[])
+// Resume, retry and rotation forget both the old contact and any down while inactive.
+for(const action of ['begin','again','orientationchange']){
+ const old=xy(120,300,901),during=xy(120,300,902)
+ pad.onpointerdown(old)
+ if(action==='orientationchange')tell(action)
+ else{
+  race.pause();pad.onpointerdown(during);get('#'+action).onclick()
+  if(action==='again'){pad.onpointerdown(xy(120,300,903));run(4)}
+ }
+ for(const id of [901,902,903])pad.onpointermove(xy(200,300,id))
+ assert.deepEqual(taken(),[],action+' reused a stale swipe')
+ pad.onpointerdown(xy(120,300,904));pad.onpointermove(xy(200,300,904));pad.onpointerup(xy(200,300,904))
+ assert.deepEqual(taken(),[1],action+' ignored a new swipe')
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+ pad.onpointerdown(xy(120,300,905));tell(type,{pointerId:905})
+ pad.onpointermove(xy(200,300,905));assert.deepEqual(taken(),[],type+' outside')
+}
+race.dispose()
 console.log('PASS steering ends with the finger')
